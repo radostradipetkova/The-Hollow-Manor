@@ -500,7 +500,7 @@ def light_night():
 def light_lantern():
     """the same room as a lantern would show it: warm, from above and in front"""
     world('#e8c9a0', .42)
-    area(P(320, 300, 7), 5.5, '#ffd9ab', 900, P(320, 190))
+    area(P(320, 300, 7), 5.5, '#ffd9ab', 1080, P(320, 190))
 
 
 for o in bpy.data.objects:

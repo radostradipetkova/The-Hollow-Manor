@@ -8,7 +8,7 @@ for(const n of['foyer-night','foyer-lit','foyer-eyes-night','foyer-eyes-lit','fo
 }
 const paintedHall=()=>roomId==='foyer'&&artLeft===0;
 /* where her flame is, from her feet, for each direction */
-const HLAMP={down:[-18,-34],right:[12,-29],up:[18,-52],left:[-12,-57]};
+const HLAMP={down:[-12,-20],right:[8.5,-18],up:[12,-32],left:[-8.5,-35]};
 const HDIR={down:0,right:1,up:2,left:3};
 const LITC=mkCv(W*2,H*2),ltx=LITC.getContext('2d');
 /* c: where to draw; k: 0 the night painting, 1 the lantern painting */
@@ -42,9 +42,12 @@ function drawPaintedHall(){
     shadows(lx,ly,r);lnx.globalCompositeOperation='destination-out';lnx.imageSmoothingQuality='high';lnx.globalAlpha=.8;lnx.drawImage(SHAD,0,0,W,H);lnx.globalAlpha=1;
   }
   /* eyes grown used to the dark: a trace of the second painting everywhere */
-  lnx.globalCompositeOperation='destination-over';rect(lnx,0,0,W,H,'rgba(255,255,255,'+(.1+OPT.bright*.2)+')');lnx.globalCompositeOperation='source-over';
+  lnx.globalCompositeOperation='destination-over';rect(lnx,0,0,W,H,'rgba(255,255,255,'+(OPT.bright*.34)+')');lnx.globalCompositeOperation='source-over';
   c.globalCompositeOperation='destination-in';c.imageSmoothingQuality='high';c.drawImage(LANT,0,0,W,H);
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.drawImage(LITC,0,0,W,H);
+  if(lamp){ /* and once more, close to the flame */
+    lnx.clearRect(0,0,W,H);pool(lnx,lx,ly,r*.62,'255,255,255',1);c.drawImage(LANT,0,0,W,H);ctx.drawImage(LITC,0,0,W,H);
+  }
   /* the one candle still burning on the wall is never quite still */
   if(!OPT.calm)rglow(ctx,271.5,32,26,'255,176,96',.05+.03*Math.sin(time*8.3)+.02*Math.sin(time*13.7));
   if(lamp)rglow(ctx,player.x+h[0],player.y+h[1],13,'255,184,104',.16*flick);

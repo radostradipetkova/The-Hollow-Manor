@@ -39,6 +39,7 @@ window.rug=()=>{size(1760,1200);const w=1760,h=1200;s=91;
   for(let i=0;i<80;i++){const t=i/80;blot(t*w,700-t*260+Math.sin(t*5)*60,150,'118,92,70',.022,5);if(i%2)blot(1040-t*260+Math.sin(t*4)*50,t*h,140,'118,92,70',.022,5)}
   blot(1500,1020,170,'12,8,6',.6,18);blot(420,250,120,'12,8,6',.35,12);
   for(let i=0;i<420;i++){const x=500+J(470)+400,y=590+J(150);c.fillStyle=`rgba(150,130,100,${R()*.1})`;c.fillRect(x,y,8+R()*34,2)}
+  c.fillStyle='rgba(20,16,15,.34)';c.fillRect(0,0,w,h); /* a century of soot */
   speck(.07)};
 
 window.paper=()=>{size(4608,724);const w=4608,h=724;s=23;

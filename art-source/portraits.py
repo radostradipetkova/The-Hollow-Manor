@@ -88,6 +88,14 @@ def sitter(i):
     COAT = mat('coat', S['coat'], .9, var=.14, scale=8, spec=.12)
     x, y, z = H
     ax = np.abs(x)
+    # what a painter would state firmly, because the picture is read from across a room
+    m_ = [ax, y, z]
+    w_ = S['w']
+    inner, outer = [(.031, .0265), (.037, .027), (.033, .031)][i]  # stern, sad, level
+    sculpt('brows', smin(capsule(m_, (.013, -.1, inner), (.03 * w_, -.097, .036), .0042, .0048), capsule(m_, (.03 * w_, -.097, .036), (.05 * w_, -.08, outer), .0048, .0026), .004), lo, STEP, mat('brow', ['#3a3530', '#1a100c', '#3a281b'][i], .9, var=.2))
+    sculpt('lash', smin(capsule(m_, (.0155 * w_, -.0885, .0085), (.03 * w_, -.0915, .0135), .0026, .003), capsule(m_, (.03 * w_, -.0915, .0135), (.0475 * w_, -.083, .0075), .003, .0024), .003), lo, STEP, mat('lash', '#120b08', .9, var=0))
+    if i:
+        sculpt('lips', np.maximum(np.minimum(ellipsoid(H, (0, -.0888, -.0585), (.021, .0125, .0054)), ellipsoid(H, (0, -.0878, -.0687), (.0165, .0125, .0058))), -ellipsoid(H, (0, -.103, -.0635), (.022, .012, .0012))), lo, STEP, mat('lips', ['', '#8c4a40', '#a0675a'][i], .5, var=.1))
     skull = ellipsoid(H, (0, .016, .034), (.081, .1, .097))
     strand = .0011 * np.sin(x * 520 + np.sin(z * 40) * 3) + .0009 * np.sin(x * 310 + z * 70)
     shoulders = smin(capsule([np.abs(g[0]), g[1], g[2]], (.0, .04, -.27), (.2, .05, -.345), .055, .07), ellipsoid(g, (0, .04, -.47), (.25, .13, .2)), .07)
@@ -144,8 +152,8 @@ def sitter(i):
     cam.lens, cam.sensor_width = 85, 24
     co = bpy.data.objects.new('c', cam)
     sc.collection.objects.link(co)
-    z0 = [-.085, -.085, -.115][i]
-    co.location = (0, [-1.62, -1.6, -1.72][i], z0 + .03)
+    z0 = [-.06, -.06, -.125][i]
+    co.location = (0, [-1.3, -1.28, -1.7][i], z0 + .03)
     co.rotation_euler = (math.radians(90 - 1), 0, 0)
     sc.camera = co
     iw, ih = 46 / PX / 2 - .115 + .01, (wallz(3) - wallz(47)) / 2 - .115 + .01
@@ -164,6 +172,7 @@ def sitter(i):
         yy, xx = np.mgrid[0:h, 0:w]
         v = np.clip(1.12 - (((xx / w - .42) / .75) ** 2 + ((yy / h - .42) / .8) ** 2) * .75, .2, 1)
         a_[..., :3] = a_[..., :3] * v[..., None] * np.array([1.03, 1.0, .92])  # old varnish
+        a_[..., :3] = np.clip(a_[..., :3], 0, 1) ** .74  # hung in a dark hall: lift the clothes and the ground  # old varnish
         save(a_, os.path.join(OUT, 'portrait%d_%d.png' % (i, k_ if len(GAZE) > 1 else 1)))
 
 
