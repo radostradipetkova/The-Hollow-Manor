@@ -142,7 +142,7 @@ function asmMsg(s){$('aOut').textContent=s}
 function asmNextPart(){return [0,1,2,3].find(k=>!T.asmP[k])}
 function asmPos(e){const r=AS.cv.getBoundingClientRect();AS.px=(e.clientX-r.left)*AW/r.width;AS.py=(e.clientY-r.top)*AH/r.height}
 function asmHome(k){return k<4?ASM_PARTS[k][2]:asmPilePos(k-4)}
-function asmPick(k){if(AS.done)return;AS.held=k;sfx.step();asmMsg(k<4?'You pick up the '+ASM_PARTS[k][0]+'.':'You pick up the scrap marked '+ASM_NOTE[k-4][0]+'.')}
+function asmPick(k){if(AS.done)return;AS.held=k;sfx.lift();asmMsg(k<4?'You pick up the '+ASM_PARTS[k][0]+'.':'You pick up the scrap marked '+ASM_NOTE[k-4][0]+'.')}
 function asmBack(k,msg){const [x,y]=asmHome(k);AS.bounce={k,x:AS.px,y:AS.py,tx:x,ty:y,t:performance.now()/1000};AS.held=null;if(msg)asmMsg(msg)}
 function asmDrop(){
   const k=AS.held;if(k===null)return;

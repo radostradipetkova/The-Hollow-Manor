@@ -12,7 +12,7 @@ const CARDS=[
   ['RECORDING CONTINUES','\u00a0']
 ];
 /* voice-over: recorded files if present, otherwise the browser voice, more frightened each message */
-let voiceOn=true,VA=null,vq=0;
+let voiceOn=OPT.voice,VA=null,vq=0;
 function stopVoice(){vq++;try{speechSynthesis.cancel()}catch(e){}if(VA){VA.pause();VA=null}}
 function pickVoice(){
   let v=[];try{v=speechSynthesis.getVoices()}catch(e){}
@@ -208,10 +208,10 @@ function quitToTitle(){
 }
 $('bMenu').onclick=e=>{e.currentTarget.blur();if(mode==='play')openMenu();else if(modal&&modal.id==='menu')closeModal()};
 $('mResume').onclick=closeModal;$('mStage').onclick=restartStage;$('mQuit').onclick=quitToTitle;$('bQuit2').onclick=quitToTitle;
-$('bVoice').onclick=e=>{e.currentTarget.blur();voiceOn=!voiceOn;e.currentTarget.textContent='Voice-over: '+(voiceOn?'on':'off');if(!voiceOn)stopVoice()};
+$('bVoice').onclick=e=>{e.currentTarget.blur();voiceOn=OPT.voice=!voiceOn;saveOpts();e.currentTarget.textContent='Voice-over: '+(voiceOn?'on':'off');if(!voiceOn)stopVoice()};
 $('oBright').oninput=e=>{OPT.bright=e.target.value/100;saveOpts()};
 $('bCalm').onclick=e=>{OPT.calm=!OPT.calm;e.currentTarget.textContent='Reduced effects: '+(OPT.calm?'on':'off');document.body.classList.toggle('calm',OPT.calm);saveOpts()};
 document.body.classList.toggle('calm',OPT.calm);
 $('bRetry').onclick=restartStage;$('bContinue').onclick=continueGame;
-$('vol').oninput=e=>{vol=e.target.value/100;if(master&&!muted)master.gain.value=vol};
+$('vol').oninput=e=>{vol=OPT.vol=e.target.value/100;saveOpts();if(master&&!muted)master.gain.value=vol};
 

@@ -38,11 +38,13 @@ $('bSound').onclick=e=>{e.currentTarget.blur();initAudio();toggleMute()};
 $('noteX').onclick=closeModal;$('jX').onclick=closeModal;$('safeX').onclick=closeModal;
 $('clkM').onclick=()=>clkTurn(-1);$('clkP').onclick=()=>clkTurn(1);$('clkSet').onclick=setClock;
 $('safeTry').onclick=trySafe;
-document.querySelectorAll('[data-hold]').forEach(b=>{
-  const k=b.dataset.hold;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{keys[k]=false}));
-});
+/* the pad follows the thumb: slide between arrows, or rest on a corner to walk diagonally */
+{const pad=document.querySelector('.dpad'),hs=[...document.querySelectorAll('[data-hold]')];let id=null;
+ const set=(x,y)=>{const m={KeyW:y<-.38,KeyS:y>.38,KeyA:x<-.38,KeyD:x>.38};hs.forEach(b=>{const k=b.dataset.hold,v=!!m[k];keys[k]=v;b.classList.toggle('down',v)})};
+ const move=e=>{const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y);if(d<12)set(0,0);else set(x/d,y/d)};
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{pad.setPointerCapture(id)}catch(x){}move(e)});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(v=>pad.addEventListener(v,e=>{if(e.pointerId===id){id=null;set(0,0)}}));}
 document.querySelectorAll('[data-tap]').forEach(b=>{
   b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();handleKey(b.dataset.tap)});
 });

@@ -4,8 +4,8 @@ const W=640,H=384;
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
 /* display options live apart from the save, so an old save never loses them */
-const OPT={bright:.5,calm:false};
-try{OPT.calm=matchMedia('(prefers-reduced-motion: reduce)').matches;const o=JSON.parse(localStorage.getItem('hmOpts'));if(o){if(Number.isFinite(o.bright))OPT.bright=Math.max(0,Math.min(1,o.bright));if(typeof o.calm==='boolean')OPT.calm=o.calm}}catch(e){}
+const OPT={bright:.5,calm:false,vol:.8,voice:true};
+try{OPT.calm=matchMedia('(prefers-reduced-motion: reduce)').matches;const o=JSON.parse(localStorage.getItem('hmOpts'));if(o){if(Number.isFinite(o.bright))OPT.bright=Math.max(0,Math.min(1,o.bright));if(Number.isFinite(o.vol))OPT.vol=Math.max(0,Math.min(1,o.vol));for(const k of['calm','voice'])if(typeof o[k]==='boolean')OPT[k]=o[k]}}catch(e){}
 function saveOpts(){try{localStorage.setItem('hmOpts',JSON.stringify(OPT))}catch(e){}}
 const rect=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -13,13 +13,18 @@ const rdist=(px,py,o)=>Math.hypot(Math.max(o.x-px,0,px-(o.x+o.w)),Math.max(o.y-p
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* ================= AUDIO ================= */
-let AC=null,master=null,muted=false,vol=.8;
+let AC=null,master=null,bed=null,wet=null,muted=false,vol=OPT.vol;
 function initAudio(){
   if(AC){if(AC.state==='suspended')AC.resume();return}
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
-    master=AC.createGain();master.gain.value=muted?0:vol;master.connect(AC.destination);
-    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=170;lp.connect(master);
+    master=AC.createGain();master.gain.value=muted?0:vol;
+    /* a compressor keeps scares loud but never clipped; a short synthetic echo gives the rooms size */
+    const sq=AC.createDynamicsCompressor();sq.threshold.value=-20;sq.ratio.value=5;sq.attack.value=.004;sq.release.value=.22;master.connect(sq);sq.connect(AC.destination);
+    bed=AC.createGain();bed.connect(master);
+    const n=AC.sampleRate*1.8|0,ib=AC.createBuffer(2,n,AC.sampleRate);for(let k=0;k<2;k++){const d=ib.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+    const cv2=AC.createConvolver();cv2.buffer=ib;wet=AC.createGain();wet.gain.value=.1;wet.connect(cv2);cv2.connect(master);
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=170;lp.connect(bed);
     const g=AC.createGain();g.gain.value=0.07;g.connect(lp);
     [43,43.7,64.5].forEach((f,i)=>{const o=AC.createOscillator();o.type=i<2?'sawtooth':'triangle';o.frequency.value=f;o.connect(g);o.start()});
     const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=0.07;lg.gain.value=0.035;lfo.connect(lg);lg.connect(g.gain);lfo.start();
@@ -31,7 +36,7 @@ function tone(f,d,type='sine',v=0.2,slide=0){
   o.type=type;o.frequency.setValueAtTime(f,t);
   if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+d+0.03);
+  o.connect(g);g.connect(master);if(wet)g.connect(wet);o.start(t);o.stop(t+d+0.03);
 }
 function noise(d,v=0.2,freq=800){
   if(!AC||muted)return;
@@ -40,15 +45,16 @@ function noise(d,v=0.2,freq=800){
   const s=AC.createBufferSource();s.buffer=b;
   const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;
   const g=AC.createGain();g.gain.value=v;
-  s.connect(f);f.connect(g);g.connect(master);s.start();
+  s.connect(f);f.connect(g);g.connect(master);if(wet)g.connect(wet);s.start();
 }
 const sfx={
-  door(){noise(.5,.25,500);tone(90,.4,'sawtooth',.06,-30)},
+  door(){noise(.06,.16,2600);tone(150,.55,'sawtooth',.022,90);setTimeout(()=>{noise(.4,.3,320);tone(64,.3,'sine',.3,-24)},330)},
   pick(){tone(660,.5,'sine',.15);tone(990,.7,'sine',.08)},
   solve(){[392,494,587,784].forEach((f,i)=>setTimeout(()=>tone(f,.8,'triangle',.12),i*140))},
   bad(){tone(120,.5,'sawtooth',.12,-60)},
   scare(){noise(.9,.5,3000);tone(70,1,'sawtooth',.25,-40);tone(900,.5,'square',.08,-600)},
   beat(){tone(62,.16,'sine',.5,-25);setTimeout(()=>tone(54,.18,'sine',.4,-20),170)},
+  lift(){noise(.12,.07,900);tone(180,.07,'sine',.04,60)},
   light(){noise(.25,.12,2500)},
   step(){tone(60+Math.random()*25,.05,'square',.025)},
   page(){noise(.16,.1,3800);setTimeout(()=>noise(.1,.05,2600),70)},

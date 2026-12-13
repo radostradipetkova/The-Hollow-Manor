@@ -273,7 +273,7 @@ function dhPieceAt(x,y){
   return null;
 }
 function dhPos(e){const r=DH.cv.getBoundingClientRect();DH.px=(e.clientX-r.left)*DHW/r.width;DH.py=(e.clientY-r.top)*DHH/r.height}
-function dhPick(id,from){DH.held=id;DH.from=from;if(from!=null)dollSlots[from]=null;sfx.step();$('dollMsg').textContent='You lift the little '+dollLabel(id).toLowerCase()+'.'}
+function dhPick(id,from){DH.held=id;DH.from=from;if(from!=null)dollSlots[from]=null;sfx.lift();$('dollMsg').textContent='You lift the little '+dollLabel(id).toLowerCase()+'.'}
 function dhCancel(){const id=DH.held;if(id===null)return;if(DH.from!=null&&!dollSlots[DH.from])dollSlots[DH.from]=id;DH.held=null;DH.from=null}
 function dhToTray(id){const k=DOLL_ITEMS.findIndex(x=>x.id===id);DH.bounce={id,x:DH.px,y:DH.py+26,tx:DTRAY[k][0],ty:DTRAY[k][1]+28,t:performance.now()/1000}}
 function dhDropAt(i){

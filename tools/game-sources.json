@@ -41,6 +41,7 @@
   "src/art/09-surfaces.js",
   "src/core/03-gameplay.js",
   "src/core/04-renderer.js",
+  "src/core/08-soundscape.js",
   "src/core/05-keyboard-and-controls.js",
   "src/core/06-intro-and-menu.js",
   "src/core/07-loop.js"

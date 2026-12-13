@@ -164,7 +164,8 @@ body[data-mode=modal] :is(#msg,#toast){opacity:0}
 .vol input::-moz-range-thumb{width:17px;height:26px;border-radius:3px;border:1px solid #2d1f0c;background:linear-gradient(90deg,rgba(255,240,200,.4),rgba(0,0,0,.35)),var(--tx-brass) #a27c3c}
 #over{background:radial-gradient(ellipse at 50% 46%,rgba(44,8,6,.55),rgba(5,2,2,.97) 70%)}
 :is(#choice,#final5,#hand){background:linear-gradient(90deg,rgba(6,4,3,.96) 20%,rgba(6,4,3,.72) 60%,rgba(6,4,3,.5))}
-@media(min-width:800px){:is(#choice,#final5,#hand,#menu,#over,#win) .card{margin-left:clamp(40px,12vw,200px)}}
+#hand{background:linear-gradient(270deg,rgba(4,5,6,.94) 24%,rgba(4,5,6,.5) 52%,transparent 74%)}
+@media(min-width:800px){#hand .card{max-width:400px;margin-left:auto!important;margin-right:clamp(30px,7vw,120px)}:is(#choice,#final5,#hand,#menu,#over,#win) .card{margin-left:clamp(40px,12vw,200px)}}
 
 /* ---------- number drums ---------- */
 .wheels{display:flex;gap:10px;justify-content:center;flex-wrap:nowrap;padding:26px 24px}

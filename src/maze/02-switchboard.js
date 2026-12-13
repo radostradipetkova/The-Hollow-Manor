@@ -87,7 +87,7 @@ function wgLoop(){
 }
 function wgPos(e){const r=WG.cv.getBoundingClientRect();WG.px=(e.clientX-r.left)*WGW/r.width;WG.py=(e.clientY-r.top)*WGH/r.height}
 function wgMsg(s){$('wOut').textContent=s}
-function wgPick(k){if(WG.done||T.wire[k]!=null)return;WG.held=k;sfx.step();wgMsg('You lift the '+CAB[k][0]+' cable. Find the socket it belongs in.')}
+function wgPick(k){if(WG.done||T.wire[k]!=null)return;WG.held=k;sfx.lift();wgMsg('You lift the '+CAB[k][0]+' cable. Find the socket it belongs in.')}
 function wgDrop(){
   const k=WG.held;if(k===null)return;
   let j=-1;for(let i=0;i<4;i++)if(Math.hypot(WG.px-WGR,WG.py-wgY(i))<34)j=i;

@@ -102,7 +102,7 @@ function update(dt){
   if(player.moving){
     player.step+=dt*10;
     if(Math.abs(mx)>Math.abs(my))player.dir=mx>0?'right':'left';else player.dir=my>0?'down':'up';
-    stepT-=dt;if(stepT<=0){sfx.step();stepT=.34}
+    stepT-=dt;if(stepT<=0){footstep();stepT=.34}
   }
   const sp=118;
   tryMove(mx*sp*dt,0);tryMove(0,my*sp*dt);

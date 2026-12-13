@@ -247,7 +247,8 @@ dress('thresh','Touch the seal',(c,o,k)=>{const on=!!(T.sl||[])[k];stamp(c,'tsea
 dress('thresh','Open the machine door',(c,o)=>{doorLike(284,72,'steel',T.seals3?.9:0)(c);if(T.seals3){c.save();c.globalCompositeOperation='lighter';rglow(c,320,42,44,'90,225,225',.6);c.restore()}});
 /* the tank: she floats, and her hair moves against the current */
 function tankFigure(c,x,y,s=1){c.save();c.translate(x,y+Math.sin(time*.8)*2);c.scale(s,s);
-  c.strokeStyle='#2c1a12';c.lineWidth=1.5;for(let i=0;i<11;i++){const a=-1.25+i*.25,w=Math.sin(time*.9+i)*3;c.beginPath();c.moveTo(a*4,-40);c.bezierCurveTo(a*9,-50,a*14+w,-50,a*15+w*1.6,-41+Math.abs(a)*6);c.stroke()}
+  /* her hair drifts upward as if she were sinking */
+  c.lineCap='round';for(let i=0;i<34;i++){const a=(i/33-.5)*2,l=13+(i*7%6)*1.700,w=Math.sin(time*.7+i*.7)*2.600,x=a*4.800,y=-44+Math.abs(a)*5;c.strokeStyle=i%3?'#2a1912':'#4a2f20';c.lineWidth=i%2?.9:.55;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+a*4,y-l*.4,x+a*5+w,y-l*.6,x+a*8+w*1.500,y-l*(1.100-Math.abs(a)*.35));c.stroke()}
   drawWalker(c,0,0,'down',0,false,'mara',false);c.restore()}
 function glassTank(c,x,y,w,h,k,fig,key){
   stamp(c,key,x,y,w,h,(d)=>{oval(d,w/2,h+8,w*.66,7,'rgba(0,0,0,.55)');block(d,-6,h-2,w+12,13,'#46555a','metal',1);block(d,-6,-10,w+12,12,'#52636a','metal',1);for(const a of[4,w/2,w-4]){screw(d,a,-4,1.4);screw(d,a,h+5,1.4)}for(const a of[8,w-8])cable(d,[[a,-10],[a+(a<w/2?-9:9),-24],[a,-40]],'#1a2224',3)},{pad:44,tex:'metal',amt:.4});
