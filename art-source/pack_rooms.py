@@ -53,7 +53,9 @@ def pack(rid):
                 y0, x0 = max(0, y - 24), max(0, x - 24)
                 part = finish(full[y0:y + h + 24, x0:x + w + 24], t)[y - y0:y - y0 + h, x - x0:x - x0 + w]
                 a = np.ones((h, w), np.float32)
-                if s[5]:  # a pool of light: fades out before its edge
+                if s[5] == 2:  # cut along its outline
+                    a = load(os.path.join(OUT, 'r_%s_a_%s.png' % (rid, s[0])))[..., 3]
+                elif s[5]:  # a pool of light: fades out before its edge
                     v, u = np.mgrid[0:h, 0:w]
                     a = np.clip((1 - np.sqrt(((u + .5) / w * 2 - 1) ** 2 + ((v + .5) / h * 2 - 1) ** 2)) * 4, 0, 1).astype(np.float32)
                 sheet[py:py + h, px:px + w] = np.dstack([part, a])

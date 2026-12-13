@@ -9,7 +9,7 @@ from lib import *
 
 TEX = os.path.join(HERE, 'textures')
 R = random.Random(1890)
-SOLID, STATE, NIGHT, FLAMES, VARIANT = [], [], [], [], []
+SOLID, STATE, NIGHT, FLAMES, VARIANT, SPRITE = [], [], [], [], [], []
 M = {}
 
 
@@ -129,7 +129,7 @@ def materials():
         sand=('#6d6047', .95, 0, dict(var=.2, scale=12, bump=.3, bscale=90, dirt='#17130c')),
     )
     for k, (c, r, mt, a) in q.items():
-        M[k] = mat(k, c, r, mt, **a)
+        M[k] = M[k + 'h'] = mat(k, c, r, mt, **a)
 
 
 def glass(name, col, rough=.06, k=.0):
@@ -224,6 +224,20 @@ def floor(kind, col=None, **k):
         else:
             rc = [(c, d, a, b, q) for a, b, c, d, q in courses(FY0, FY1, FX0, FX1, 3.4, w, .004, .41, .3, .14)]
         return cells('boards', rc, lambda u, v, h: Vector((u, v, h - .012)), m, .012, .004)
+    if kind == 'parquet':  # squares of four blocks, laid by turns along and across
+        s, n, a, b = .56, 4, [], []
+        for j in range(int((FY1 - FY0) / s) + 1):
+            for i in range(int((FX1 - FX0) / s) + 1):
+                u, v = FX0 + i * s, FY0 + j * s
+                for q in range(n):
+                    c, e = u + s * q / n, v + s * q / n
+                    if (i + j) % 2:
+                        a.append((u + .002, u + s - .002, e + .002, e + s / n - .002, grey(.7, 1.15)))
+                    else:
+                        b.append((c + .002, c + s / n - .002, v + .002, v + s - .002, grey(.6, 1.0)))
+        for rc, st in ((a, (.8, 11, 1)), (b, (11, .8, 1))):
+            cells('parquet', rc, lambda u, v, h: Vector((u, v, h - .01)), tinted(mat('parq', col or '#4a3020', .42, var=.17, scale=1.8, stretch=st, bump=.08, bscale=22), k.get('stain', .4)), .009, .004)
+        return
     if kind == 'flags':
         m = tinted(mat('flags', col or '#514d45', .7, var=.2, scale=3, bump=.35, bscale=26, spec=.25, dirt='#0d0b09'), .5)
         return cells('flags', courses(FX0, FX1, FY0, FY1, k.get('w', 1.25), k.get('h', .8), .02, .45, .28, .2, lambda: grey(.65, 1.2)), lambda u, v, h: Vector((u, v, h - .03)), m, .03, .02)
@@ -612,6 +626,17 @@ def light(fn):
     NIGHT.append(fn)
 
 
+def sprite(name, fn, at=None):
+    """a piece the game places itself: painted here, cut out along its own outline"""
+    n = len(FLAMES)
+    g = group(fn)
+    del FLAMES[n:]
+    for o in g:
+        o.hide_render = True
+    SPRITE.append((name, g))
+    return g
+
+
 def variant(name, *fns):
     """the same room under other lights, used in place of the night painting"""
     VARIANT.append((name, fns))
@@ -667,6 +692,9 @@ def output(rid, mode):
     sc = bpy.context.scene
     spp = sc.cycles.samples
     if mode == 'look':  # every state shown at once
+        for n, g in SPRITE:
+            for o in g:
+                o.hide_render = False
         for n, g, hide, *_ in STATE:
             if os.environ.get('HM_STATES'):
                 for o in g:
@@ -697,30 +725,42 @@ def output(rid, mode):
                 o.hide_render = True
             for o in hide:
                 o.hide_render = False
+    bits = [(n, g, bounds(g, 2)) for n, g in SPRITE]
+    for tag in ('night', 'lit'):
+        lights(tag)
+        for n, g, q in bits:
+            for o in g:
+                o.hide_render = False
+            crop(q)
+            render('r_%s_s_%s_%s' % (rid, n, tag))
+            for o in g:
+                o.hide_render = True
     for v, _ in VARIANT:
         lights(v)
         crop(None)
         render('r_%s_%s' % (rid, v))
     lights('night')
-    meta['s'] = [[s[0], *q, 1 if s[5] else 0] for s, q in zip(STATE, rects)]
+    meta['s'] = [[s[0], *q, 1 if s[5] else 0] for s, q in zip(STATE, rects)] + [[n, *q, 2] for n, g, q in bits]
     # depth masks: the outline of each piece she can stand behind
     sc.render.film_transparent = True
     sc.cycles.samples, sc.cycles.use_denoising = 24, False
     every = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
-    for i, (y, g, st) in enumerate(SOLID):
+    for i, (y, g, st) in enumerate(SOLID + [(0, g, n) for n, g in SPRITE]):
         keep = set(g)
         for o in every:
             o.visible_camera = o in keep
         if st:
             for o in g:
                 o.hide_render = False
-        q = bounds(g, 1)
+        cut = i >= len(SOLID)
+        q = bounds(g, 2 if cut else 1)
         crop(q)
-        render('r_%s_m%d' % (rid, i))
+        render('r_%s_a_%s' % (rid, st) if cut else 'r_%s_m%d' % (rid, i))
         if st:
             for o in g:
                 o.hide_render = True
-        meta['m'].append([y, *q] + ([st] if st else []))
+        if not cut:
+            meta['m'].append([y, *q] + ([st] if st else []))
     sc.render.film_transparent = False
     sc.cycles.samples, sc.cycles.use_denoising = spp, True
     json.dump(meta, open(os.path.join(OUT, 'r_%s.json' % rid), 'w'))

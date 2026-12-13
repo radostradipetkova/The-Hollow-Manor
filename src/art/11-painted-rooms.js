@@ -57,12 +57,16 @@ const pieceOn=n=>{const f=(PSTATE[roomId]||{})[n];return !!(f&&f())};
 function paintBack(c,k){
   const r=PIMG[roomId],t=k?'lit':'night',v=!k&&PVAR[roomId]&&PVAR[roomId]();
   c.drawImage(r[v||t],0,0,W,H);
-  for(const s of PAINTED[roomId].s)if(pieceOn(s[0])){
+  for(const s of PAINTED[roomId].s)if(s[5]!==2&&pieceOn(s[0])){
     if(s[5]){c.globalCompositeOperation='lighten';if(!OPT.calm)c.globalAlpha=.9+.06*Math.sin(time*8.3+s[1])+.04*Math.sin(time*13.7+s[2])}
     c.drawImage(r['bits-'+t],s[6],s[7],s[3]*2,s[4]*2,s[1],s[2],s[3],s[4]);c.globalAlpha=1;c.globalCompositeOperation='source-over';
   }
   if(PMORE[roomId]&&PMORE[roomId].back)PMORE[roomId].back(c,k);
 }
+/* draw a cut-out piece; x,y move it from where it was painted */
+function piece(c,k,n,x=0,y=0){const s=PAINTED[roomId].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[roomId]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}
+/* engraved or chalked lettering, dim by night */
+function letters(c,k,t,x,y,size,col,font,night=.3){c.save();c.globalAlpha=k?1:night;txt(c,t,x,y,size,col,font);c.restore()}
 const liveObj=o=>{const L=LIVE[roomId];if(!L||!o.draw||!visO(o))return false;const t=typeof o.label==='function'?o.label():o.label||'';return L.test?L.test(t):L(o,t)};
 function drawPaintedRoom(){
   const R=room(),c=ltx,out=lightsOut>0,cand=roomId==='corr',fs=cand?flameState().s:1,has=carriesLight(),lamp=!out&&!T.hide;
@@ -93,7 +97,7 @@ function drawPaintedRoom(){
       shadows(lx,ly,r);lnx.globalCompositeOperation='destination-out';lnx.imageSmoothingQuality='high';lnx.globalAlpha=.8;lnx.drawImage(SHAD,0,0,W,H);lnx.globalAlpha=1;
     }else if(T.hide)pool(lnx,player.x,player.y-10,90,'255,255,255',.16);
     /* eyes grown used to the dark: a trace of the second painting everywhere */
-    lnx.globalCompositeOperation='destination-over';rect(lnx,0,0,W,H,'rgba(255,255,255,'+(OPT.bright*(cand?.2:.34))+')');lnx.globalCompositeOperation='source-over';
+    lnx.globalCompositeOperation='destination-over';rect(lnx,0,0,W,H,'rgba(255,255,255,'+(OPT.bright*(cand?.3:.34))+')');lnx.globalCompositeOperation='source-over';
     c.globalCompositeOperation='destination-in';c.imageSmoothingQuality='high';c.drawImage(LANT,0,0,W,H);
   }
   paintBack(ctx,0);
@@ -113,16 +117,3 @@ function drawPaintedRoom(){
   if(PMORE[roomId]&&PMORE[roomId].over)PMORE[roomId].over(ctx);
   drawMotes();if(ghost.on&&ghostRoom()&&ghost.a>.25)drawGhostEyes();if(T.fig>0)drawWatcher();
 }
-/* ---------- what changes, room by room ---------- */
-PMORE.foyer={ /* three portraits whose eyes follow her, dead roses, a chair that rocks by itself */
-  back(c,k){const g=player.x<110?0:player.x>190?2:1;if(g!==1)c.drawImage(PIMG.foyer['eyes-'+(k?'lit':'night')],0,g?96:0,400,96,48,2,200,48)},
-  figs:()=>[[332,542,(c,k)=>c.drawImage(PIMG.foyer['props-'+(k?'lit':'night')],0,0,120,208,512,232,60,104)],[334,78,(c,k)=>{
-    const s=PIMG.foyer['props-'+(k?'lit':'night')],d=T.dread||0,a=Math.sin(time*(1.4+d*.5))*(OPT.calm?.6:1),q=(a+1)*2.5,i=Math.min(4,q|0),f=q-i;
-    for(const[n,al]of[[i,1],[i+1,f]]){c.globalAlpha=al;c.drawImage(s,120+n*168,0,168,168,36,250,84,84)}c.globalAlpha=1}]]
-};
-{const bk=i=>(S.bk||[]).includes(i)||S.books;
-PSTATE.library={b0:()=>bk(0),b1:()=>bk(1),b2:()=>bk(2),b3:()=>bk(3),out:()=>S.books&&!S.page,gap:()=>S.page}}
-LIVE.dining=o=>false;
-PMORE.dining={back(c,k){ /* the clock hands */
-  const a=(S.clockHour%12)*Math.PI/6,x=560,y=30.5;c.save();c.lineCap='round';for(const[t,l,w]of[[a,5.2,1.1],[0,7.8,.7]])line(c,[[x,y],[x+Math.sin(t)*l,y-Math.cos(t)*l*.707]],k?'#17100b':'#050403',w);circ(c,x,y,.8,'#17100b');c.restore()}};
-PSTATE.cellar={safe:()=>S.safe,altar:()=>S.altar,c0:()=>lit[0],c1:()=>lit[1],c2:()=>lit[2],c3:()=>lit[3]};
