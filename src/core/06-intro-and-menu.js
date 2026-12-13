@@ -114,6 +114,8 @@ function repairProgress(){
   if(chapter===2&&T.door||chapter===3&&T.tape||chapter===4&&T.done||chapter===5&&T.truth){later(stageEnd,2200);return}
   if(chapter===4){
     if(T.doorShut){T.doorShut=false;addNote('Round 6',ROUND6)}
+    /* the seance used to switch this on too, which closed the sixth hiding place for good */
+    if(T.sixth&&!notes.some(n=>n.title==='Round 6'))T.sixth=false;
     if(T.dollsDone&&!T.thud)later(afterFifth,1200);
     if(T.sqp===1)sqStartDemo(1800);
   }

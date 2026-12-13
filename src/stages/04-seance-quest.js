@@ -17,7 +17,7 @@ function sqHolder(i){
     const q=T.sin=T.sin||[];q.push(i);sfx.light();T.fl[i]=1;const TT=T;setTimeout(()=>{if(T===TT&&T.sqp===2)T.fl[i]=0},350);
     if(q[q.length-1]!==SQ_SEQ[q.length-1]){sfx.bad();say('The flames flare back to life. Not that order. Watch again.',4);sqStartDemo(1200);return}
     if(q.length===SQ_SEQ.length){
-      T.sqp=3;T.sixth=true;heal();sfx.scare();lightsOut=.5;say('"There are still six of us."',8);
+      T.sqp=3;heal();sfx.scare();lightsOut=.5;say('"There are still six of us."',8);
       setTimeout(()=>{addNote('Seance symbol',SQ_TEXT);showNote('The Unfinished Seance',SQ_TEXT)},1600);
     }
     return;
@@ -32,7 +32,7 @@ const sqHolderObj=i=>({x:SQ_POS[i][0],y:SQ_POS[i][1],w:20,h:26,solid:true,label:
 ROOMS.seance={name:'The Seance Room',paint:PAINT.seance,lights:()=>{const L=[{x:320,y:210,r:130,a:.55}];(T.fl||[]).forEach((f,i)=>{if(f)L.push({x:SQ_POS[i][0]+10,y:SQ_POS[i][1],r:60,a:.8})});return L},objs:[
   {x:260,y:190,w:120,h:56},
   ...[[320,138],[392,180],[366,262],[274,262],[248,180]].map(([x,y])=>({x:x-12,y:y-10,w:24,h:20})),
-  {x:290,y:290,w:30,h:26,when:()=>T.sixth},
+  {x:290,y:290,w:30,h:26,when:()=>T.sqp===3},
   {x:240,y:8,w:160,h:52,label:'Study the ritual diagram',
     
     act:()=>say('A pentagon drawn in ash. Each point is marked with a colored candle. The top point is the holder nearest the wall; the rest follow clockwise.',7)},

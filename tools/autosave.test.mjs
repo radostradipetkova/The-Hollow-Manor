@@ -132,6 +132,11 @@ test('a reload in the middle of a scripted scene does not trap the player',()=>{
   assert.deepEqual(reloadWith(4,{sqp:1}).calls,['seance']);
 });
 
+test('finishing the seance first no longer closes the sixth hiding place',()=>{
+  assert.equal(reloadWith(4,{sixth:true,sqp:3,doorShut:false}).T.sixth,false);
+  assert.equal(reloadWith(4,{sixth:true,doorShut:true}).T.sixth,true);
+});
+
 test('maze parts that were earned but never handed over are granted once',()=>{
   assert.deepEqual(reloadWith(8,{parts:[1],p1:1,p3:1,cranked:1}).calls,['part2','part6']);
 });
