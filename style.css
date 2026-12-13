@@ -311,7 +311,6 @@ body:not([data-chapter="3"]) [data-tap=KeyR]{display:none}
   #inv{order:3;flex-basis:100%;min-height:26px}
   .hud-l{flex:1}.hb kbd{display:none}.hb{padding:0 8px}
   #stageName{font-size:15px}
-  #msg{position:absolute;top:100%;bottom:auto;padding:14px 18px;background:none;font-size:18px}
   .tcard{width:auto;margin:0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));justify-content:flex-end;gap:16px;background:linear-gradient(transparent 20%,rgba(4,5,7,.88) 62%)}
   #title h1{font-size:clamp(54px,19vw,96px)}
   body:is([data-mode=title],[data-mode=intro]) #view>canvas{object-position:60% 50%}
@@ -328,6 +327,11 @@ body:not([data-chapter="3"]) [data-tap=KeyR]{display:none}
   .wheels{gap:7px;padding:24px 14px}
   .radio-console{padding:16px 14px}.radio-cloth{min-height:84px}
   #kRow{gap:2px;padding:20px 8px 0}#kRow .btn{font-size:14px}
+}
+/* upright windows have room for the words under the picture, where they take the place of the controls line */
+@media(max-width:700px) and (max-aspect-ratio:9/10){
+  #msg{top:100%;bottom:auto;padding:14px 18px;background:none;font-size:18px}
+  #view:has(#msg.show)+#help{visibility:hidden}
 }
 @media(max-height:560px){
   .card h2{font-size:26px}.sub{font-size:16px}.row{margin:8px 0 4px}.thing{margin:8px auto}
