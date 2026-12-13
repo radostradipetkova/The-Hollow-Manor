@@ -7,9 +7,9 @@ function start(skip){
   if(skip===true){beginPlay();return}
   runIntro();
 }
-function beginPlay(){mode='play';fade=1;say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
+function beginPlay(){mode='play';fade=1;chapterPlate();say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
 function changeRoom(to,sx,sy){
-  sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;
+  sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
   ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;
   if(to==='foyer')say('The hall is quiet. Nothing has ever followed you here.',3);
   saveGame();
@@ -102,7 +102,7 @@ function update(dt){
   if(player.moving){
     player.step+=dt*10;
     if(Math.abs(mx)>Math.abs(my))player.dir=mx>0?'right':'left';else player.dir=my>0?'down':'up';
-    stepT-=dt;if(stepT<=0){sfx.step();stepT=.34}
+    stepT-=dt;if(stepT<=0){footstep();stepT=.34}
   }
   const sp=118;
   tryMove(mx*sp*dt,0);tryMove(0,my*sp*dt);

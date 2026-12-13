@@ -1,6 +1,6 @@
 # Gameplay regression checklist
 
-This source-only restructure does **not** change the game's executable bundle. Use these checks when making later gameplay edits.
+Use these checks after any change to gameplay, rendering or the interface. Passing `npm test` does not replace them.
 
 - [ ] Title, Start, Continue, options and saved progress work
 - [ ] Intro cards advance and Mara's voice-over plays (or falls back cleanly)
@@ -8,7 +8,7 @@ This source-only restructure does **not** change the game's executable bundle. U
 - [ ] Stage 2: corridors, carried candle, paranoia and portrait logic work
 - [ ] Stage 3: bottle A and decoy B appear immediately; bottle C only appears with emergency lighting (R)
 - [ ] Stage 3: red-light board, correct A+C combination and pressure/experiment puzzles work
-- [ ] Stage 4: nursery, music box, seance and hide-and-seek dolls work
+- [ ] Stage 4: nursery, music box, seance and hide-and-seek dolls work, with the two side quests in either order
 - [ ] Stage 5: mirror-realm logic and letter side quest work
 - [ ] Stage 6: memory shards, final confrontation, choices and ending screens work
 - [ ] Cycle 02: Cell A accepts **105**; **104** gives ACCESS DENIED
@@ -17,4 +17,34 @@ This source-only restructure does **not** change the game's executable bundle. U
 - [ ] Sound/music toggles, touch controls, keyboard input and pause/menu behavior work
 - [ ] No console errors; latest deployment serves the new `game.js` and audio assets
 
-Avoid treating passing the bundle check as a replacement for browser playtesting after behavior changes.
+## Visual remaster, December 2026
+
+Compared with production commit `13a34c8e0a68fb8eec55af54341a23a4389030dd`.
+
+### Played
+
+An automated player ran the local build in Chrome on Windows. It walked with the real movement keys, so collision and locks applied, and it worked the puzzle screens through their own keys and buttons.
+
+- New Game to the "remember" ending, through every stage, Cycle 02 and all ten maze rooms. The run was done in parts, each continuing the save from the part before.
+- Both Stage 4 side quests, the Stage 5 letter, and the journal being wiped and recovered.
+- Reload and Continue at least once in every stage.
+- The "accept" ending from the final choice, and the "rescue" ending from the last scene with fewer than five fragments.
+- Stage 3: A and B visible at first, C only with R, A+B rejected, A+C accepted. Cell A: 104 denied, 105 accepted.
+- Saves written by the production version, one per chapter, and the older stage-only saves.
+- Game over and retry, brightness, and the thumb pad on an emulated phone, including sliding between arrows.
+- Every room and puzzle screen was looked at on desktop, and a selection in portrait and landscape phone sizes.
+
+### Not played
+
+- A real phone or tablet, Safari or Firefox.
+- A complete playthrough by touch.
+- The sound was not judged by ear. It was only checked to run without errors.
+- Screen readers.
+- Endings `destroy` and `together`, which cannot be reached in the current story route.
+
+### Known limits
+
+- `audio/mara4.mp3`, `audio/whisper.mp3` and `audio/child.mp3` are requested but do not exist in the repository, so the console shows a 404 and the browser's voice reads those lines. Production does the same.
+- The title counts endings "of 5", but three can be reached.
+
+Before and after pictures are in [docs/remaster](remaster).

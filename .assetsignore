@@ -1,0 +1,16 @@
+# Files Cloudflare must not publish: the game needs only
+# index.html, style.css, game.js, favicon.svg and audio/.
+.git
+.github
+.gitignore
+.wrangler
+.claude
+node_modules
+docs
+src
+tools
+*.md
+package.json
+package-lock.json
+bun.lock
+wrangler.jsonc

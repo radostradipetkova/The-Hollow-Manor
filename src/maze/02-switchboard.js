@@ -34,25 +34,29 @@ function wgPlug(c,k,x,y,lift){
   c.strokeStyle='rgba(60,25,8,.6)';c.lineWidth=1;for(let i=11;i<20;i+=3){c.beginPath();c.moveTo(i,-4);c.lineTo(i,4);c.stroke()}
   c.restore();
 }
+const switchArt=()=>tile('switchboard',()=>{
+  const cv=mkCv(WGW*2,WGH*2),c=cv.getContext('2d');c.scale(2,2);cover(c,'walnut',0,0,WGW,WGH,.6);panel(c,10,10,WGW-20,WGH-20);
+  c.save();c.beginPath();c.rect(14,14,WGW-28,WGH-28);c.clip();cover(c,'iron',14,14,WGW-28,WGH-28,.8);rect(c,14,14,WGW-28,WGH-28,'rgba(8,10,12,.5)');stain(c,14,14,WGW-28,WGH-28,'#6b3417',.7,21,1);stain(c,14,14,WGW-28,WGH-28,'#05070a',.8,5,1.2);c.restore();
+  /* dead rows of older sockets between the two strips */
+  for(let j=0;j<7;j++)for(let i=0;i<9;i++){const x=150+i*34,y=66+j*36;circ(c,x,y,7.500,'#0b0b0b');ring(c,x,y,6.500,6.500,'rgba(168,130,70,.42)',1.600);circ(c,x,y,3,'#000')}
+  /* scorch where it failed */
+  rglow(c,330,190,120,'0,0,0',.75);
+  plate(c,WGW/2-128,21,256,19,'Vane Estate. House exchange No. 4',11);
+  for(const[x,y]of[[26,26],[WGW-26,26],[26,WGH-26],[WGW-26,WGH-26]])screw(c,x,y,4.500);
+  rect(c,16,46,50,WGH-72,'#07080a');hgrad(c,16,46,50,WGH-72,[[0,'rgba(255,255,255,.07)'],[1,'rgba(0,0,0,0)']]);
+  block(c,WGR-34,44,108,WGH-70,'#3a2817');panel(c,WGR-34,44,108,WGH-70);
+  for(let j=0;j<4;j++){const y=wgY(j);c.save();c.beginPath();c.roundRect(WGR+19,y-14,42,28,3);c.clip();cover(c,'card',WGR+19,y-14,42,28,.4);c.restore()}
+  pool1(c,WGW,WGH,WGW/2,WGH/2,390);return cv;
+});
 function wgDraw(){
   const c=WG.cx,t=performance.now()/1000,wire=T.wire,ord=T.wireOrd;
   c.save();c.clearRect(0,0,WGW,WGH);
   if(WG.shk>0){c.translate((Math.random()-.5)*WG.shk*10,(Math.random()-.5)*WG.shk*10)}
   /* panel: dark wood frame, slate face */
-  let g=c.createLinearGradient(0,0,0,WGH);g.addColorStop(0,'#2a1d16');g.addColorStop(1,'#140d0a');c.fillStyle=g;c.fillRect(0,0,WGW,WGH);
-  g=c.createLinearGradient(0,0,WGW,WGH);g.addColorStop(0,'#1d2126');g.addColorStop(1,'#101317');c.fillStyle=g;c.fillRect(14,14,WGW-28,WGH-28);
-  c.strokeStyle='#4a3626';c.lineWidth=2;c.strokeRect(14,14,WGW-28,WGH-28);
-  for(const [x,y] of [[24,24],[WGW-24,24],[24,WGH-24],[WGW-24,WGH-24]]){c.fillStyle='#8a6a34';c.beginPath();c.arc(x,y,4,0,6.3);c.fill();c.fillStyle='#d9b36a';c.beginPath();c.arc(x-1,y-1,1.6,0,6.3);c.fill()}
-  /* faint scratched lettering */
-  c.fillStyle='rgba(229,194,121,.35)';c.font='bold 11px Georgia';c.textAlign='center';c.fillText('VANE ESTATE  ·  HOUSE EXCHANGE  No. 4',WGW/2,34);
-  /* left rail where the loose cables hang */
-  c.fillStyle='#0b0d10';c.fillRect(14,40,52,WGH-62);c.strokeStyle='#2c3138';c.strokeRect(14,40,52,WGH-62);
-  /* right jack strip */
-  c.fillStyle='#24201a';c.fillRect(WGR-34,44,108,WGH-70);c.strokeStyle='#5a4630';c.strokeRect(WGR-34,44,108,WGH-70);
+  let g;c.drawImage(switchArt(),0,0,WGW,WGH);
   for(let j=0;j<4;j++){
     const y=wgY(j),k=ord[j],lit=wire[k]===j,fl=lit?1:Math.max(0,Math.sin(t*(2.1+j*.37)+j*1.9))**3*.8+.06*Math.random();
     /* enamel label with the socket's symbol */
-    c.fillStyle='#d9cfb4';c.beginPath();c.roundRect(WGR+20,y-13,40,26,4);c.fill();
     wgSym(c,WSYM[k],WGR+31,y,6,'#2b2117',2.2);
     /* indicator lamp (flickers until wired) */
     const col=CAB[k][3];
@@ -83,7 +87,7 @@ function wgLoop(){
 }
 function wgPos(e){const r=WG.cv.getBoundingClientRect();WG.px=(e.clientX-r.left)*WGW/r.width;WG.py=(e.clientY-r.top)*WGH/r.height}
 function wgMsg(s){$('wOut').textContent=s}
-function wgPick(k){if(WG.done||T.wire[k]!=null)return;WG.held=k;sfx.step();wgMsg('You lift the '+CAB[k][0]+' cable. Find the socket it belongs in.')}
+function wgPick(k){if(WG.done||T.wire[k]!=null)return;WG.held=k;sfx.lift();wgMsg('You lift the '+CAB[k][0]+' cable. Find the socket it belongs in.')}
 function wgDrop(){
   const k=WG.held;if(k===null)return;
   let j=-1;for(let i=0;i<4;i++)if(Math.hypot(WG.px-WGR,WG.py-wgY(i))<34)j=i;
@@ -107,7 +111,7 @@ function openWires(ok){
   let el=$('wires');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='wires';
-    el.innerHTML='<div class="card" style="max-width:680px;text-align:center;padding:clamp(12px,2.4vw,24px)"><h2 style="margin:0 0 .2em">The switchboard</h2><canvas id="wCv" style="display:block;width:100%;aspect-ratio:600/340;margin:8px 0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div id="wOut" role="status" aria-live="polite" style="min-height:1.6em;font-family:var(--ui)"></div><p class="small" style="margin:.3em 0 .6em">Drag each cable to the socket with the same colour and symbol, or tap a cable and then a socket. Keys: 1\u20134 picks a cable, then 1\u20134 picks a socket.</p><div class="row"><button class="btn" id="wX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card" style="max-width:900px"><h2>The switchboard</h2><canvas id="wCv" class="bench" style="aspect-ratio:600/340;--ar:1.765"></canvas><div id="wOut" class="out" role="status" aria-live="polite"></div><p class="small">Drag each cable to the socket with the same colour and symbol, or tap a cable and then a socket. Keys: 1\u20134 picks a cable, then 1\u20134 picks a socket.</p><div class="row"><button class="btn" id="wX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     const cv=WG.cv=el.querySelector('#wCv'),dpr=Math.min(2,window.devicePixelRatio||1);
     cv.width=WGW*dpr;cv.height=WGH*dpr;WG.cx=cv.getContext('2d');WG.cx.setTransform(dpr,0,0,dpr,0,0);

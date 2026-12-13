@@ -12,7 +12,7 @@ const CARDS=[
   ['RECORDING CONTINUES','\u00a0']
 ];
 /* voice-over: recorded files if present, otherwise the browser voice, more frightened each message */
-let voiceOn=true,VA=null,vq=0;
+let voiceOn=OPT.voice,VA=null,vq=0;
 function stopVoice(){vq++;try{speechSynthesis.cancel()}catch(e){}if(VA){VA.pause();VA=null}}
 function pickVoice(){
   let v=[];try{v=speechSynthesis.getVoices()}catch(e){}
@@ -43,11 +43,19 @@ function runIntro(deck,done){DECK=deck||CARDS;DONE=done||null;
   let el=$('intro');
   if(!el){
     el=document.createElement('div');el.id='intro';
-    el.style.cssText='position:absolute;inset:0;z-index:8;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6%;text-align:center;cursor:pointer';
-    el.innerHTML='<div id="iHead" style="font:700 clamp(11px,2vw,14px) \'Courier New\',monospace;letter-spacing:.14em;color:#6fbf8a;margin-bottom:1.4em"></div><div id="iBody" style="font:italic clamp(16px,3vw,26px)/1.6 Georgia,serif;color:#eee3cf;max-width:30em;min-height:6em;white-space:pre-line"></div><div style="position:absolute;bottom:4%;font:13px system-ui,sans-serif;color:#8a8070">Click or press Enter to continue. Esc to skip.</div>';
+    el.innerHTML='<div id="iHead"></div><canvas id="iWave" width="840" height="92" aria-hidden="true"></canvas><div id="iBody"></div><div id="iFoot">Click or press Enter to continue. Esc to skip.</div>';
     $('view').appendChild(el);el.onclick=nextCard;
   }
-  el.style.display='flex';nextCard();
+  el.classList.toggle('black',DECK!==CARDS);el.style.display='flex';nextCard();requestAnimationFrame(waveLoop);
+}
+/* the voicemail trace: swells while the message is still being spoken */
+let wvA=0;
+function waveLoop(t){
+  const cv=$('iWave');if(mode!=='intro'||!cv)return;
+  const card=DECK[I.i],on=!!(card&&card[2]),c=cv.getContext('2d'),live=on&&(I.t||VA&&!VA.paused&&!VA.ended);
+  cv.style.visibility=on?'visible':'hidden';wvA+=((live?1:.04)-wvA)*.07;c.clearRect(0,0,840,92);
+  if(on)for(let i=0;i<120;i++){const f=OPT.calm?i*.7:t*.004+i*.7,e=Math.sin(i/120*Math.PI),h=2+e*wvA*40*Math.abs(Math.sin(f)*Math.sin(f*.37+i)*Math.sin(t*.0021+i*.09));c.fillStyle=i%9?'rgba(216,171,98,.75)':'rgba(196,57,31,.9)';c.fillRect(i*7,46-h,3,h*2)}
+  requestAnimationFrame(waveLoop);
 }
 function nextCard(){
   if(I.t){clearInterval(I.t);I.t=null;$('iBody').textContent=I.full;return}
@@ -66,8 +74,15 @@ function endIntro(){stopVoice();
 /* ================= MENU, SAVE, OPTIONS ================= */
 function toast(t){
   let el=$('toast');
-  if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:absolute;right:12px;top:12px;padding:6px 14px;background:rgba(13,10,16,.88);border:1px solid var(--line);border-radius:999px;font:600 12px var(--ui);color:var(--gold);letter-spacing:.06em;text-transform:uppercase;opacity:0;transition:opacity .4s;pointer-events:none;z-index:6';$('view').appendChild(el)}
+  if(!el){el=document.createElement('div');el.id='toast';$('view').appendChild(el)}
   el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.style.opacity=0},2600);
+}
+/* a black plate with the chapter's name while the next part of the house is found */
+function chapterPlate(){
+  let p=$('plate');if(!p){p=document.createElement('div');p.id='plate';p.innerHTML='<div><span></span><b></b></div>';document.body.appendChild(p)}
+  p.querySelector('span').textContent=chapter<7?'Stage '+chapter+' of 6':chapter===7?'Cycle 02':'Below the house';
+  p.querySelector('b').textContent=chapter<7?STN[chapter-1]:chapter===7?'The Changed Hall':'The Maze Beneath';
+  p.classList.remove('on');void p.offsetWidth;p.classList.add('on');clearTimeout(chapterPlate.t);chapterPlate.t=setTimeout(()=>p.classList.remove('on'),3700);
 }
 /* ===== AUTOSAVE V2: persist room, items and puzzle progress ===== */
 const SAVE_KEY='hm',SAVE_VERSION=2;
@@ -92,6 +107,23 @@ function saveGame(){
     if(json!==lastSaveJson){localStorage.setItem(SAVE_KEY,json);lastSaveJson=json}
     return true;
   }catch(e){return false}
+}
+/* a reload can land between a solved puzzle and the timer or note that was about to pay it off: finish the job */
+function repairProgress(){
+  const TT=T,later=(f,ms)=>setTimeout(()=>{if(T===TT)f()},ms);
+  if(chapter===2&&T.door||chapter===3&&T.tape||chapter===4&&T.done||chapter===5&&T.truth){later(stageEnd,2200);return}
+  if(chapter===4){
+    if(T.doorShut){T.doorShut=false;addNote('Round 6',ROUND6)}
+    /* the seance used to switch this on too, which closed the sixth hiding place for good */
+    if(T.sixth&&!notes.some(n=>n.title==='Round 6'))T.sixth=false;
+    if(T.dollsDone&&!T.thud)later(afterFifth,1200);
+    if(T.sqp===1)sqStartDemo(1800);
+  }
+  if(chapter===8){
+    const won=[T.p1,T.p2,T.p3,T.p4,T.p5,T.p6,T.cranked,T.p8,T.p9,T.p10];
+    const pay=()=>{const i=won.findIndex((v,k)=>v&&!(T.parts||[])[k]);if(i<0)return;if(mode==='play')givePart(i);later(pay,900)};
+    later(pay,1200);
+  }
 }
 function validSnapshot(d){
   return !!(d&&d.v===SAVE_VERSION&&Number.isInteger(d.c)&&d.c>=1&&d.c<=8&&
@@ -133,6 +165,7 @@ function restoreSnapshot(d){
   mode='play';initAudio();unstick();updateHUD();
   lastSaveJson='';autosaveClock=0;saveGame();
   say('Progress restored. You are back where you left off.',4);
+  repairProgress();
   return true;
 }
 function cpLabel(c){return c===8?'The Maze':c===7?'Cycle 02':'Stage '+c+': '+STN[c-1]}
@@ -164,6 +197,7 @@ function continueGame(){
 function openMenu(){
   if(mode!=='play')return;
   $('vol').value=Math.round(vol*100);$('bSound').textContent='Sound: '+(muted?'off':'on');$('bVoice').textContent='Voice-over: '+(voiceOn?'on':'off');
+  $('oBright').value=Math.round(OPT.bright*100);$('bCalm').textContent='Reduced effects: '+(OPT.calm?'on':'off');
   openModal('menu',c=>{if(c==='Escape'||c==='KeyP')closeModal()});
 }
 function restartStage(){
@@ -176,7 +210,10 @@ function quitToTitle(){
 }
 $('bMenu').onclick=e=>{e.currentTarget.blur();if(mode==='play')openMenu();else if(modal&&modal.id==='menu')closeModal()};
 $('mResume').onclick=closeModal;$('mStage').onclick=restartStage;$('mQuit').onclick=quitToTitle;$('bQuit2').onclick=quitToTitle;
-$('bVoice').onclick=e=>{e.currentTarget.blur();voiceOn=!voiceOn;e.currentTarget.textContent='Voice-over: '+(voiceOn?'on':'off');if(!voiceOn)stopVoice()};
+$('bVoice').onclick=e=>{e.currentTarget.blur();voiceOn=OPT.voice=!voiceOn;saveOpts();e.currentTarget.textContent='Voice-over: '+(voiceOn?'on':'off');if(!voiceOn)stopVoice()};
+$('oBright').oninput=e=>{OPT.bright=e.target.value/100;saveOpts()};
+$('bCalm').onclick=e=>{OPT.calm=!OPT.calm;e.currentTarget.textContent='Reduced effects: '+(OPT.calm?'on':'off');document.body.classList.toggle('calm',OPT.calm);saveOpts()};
+document.body.classList.toggle('calm',OPT.calm);
 $('bRetry').onclick=restartStage;$('bContinue').onclick=continueGame;
-$('vol').oninput=e=>{vol=e.target.value/100;if(master&&!muted)master.gain.value=vol};
+$('vol').oninput=e=>{vol=OPT.vol=e.target.value/100;saveOpts();if(master&&!muted)master.gain.value=vol};
 

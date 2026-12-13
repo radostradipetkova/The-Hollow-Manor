@@ -28,7 +28,7 @@ function restoreJournal(){
  lb.act=()=>{T.mnote=true;sfx.pick();const tx=MARA2+(T.wiped&&!T.jok?'\n\nShe has added a line at the bottom, in a hurry: "You will ask where your journal is. You hid it from yourself, so the next you could not read it. The key is in the dining room, taped where the guests never sat. The drawer is in the library."':'');addNote('Mara\u2019s note',tx);showNote('Mara\u2019s note',tx)}}
 ROOMS.dining2.objs.push({...glint(500,300,'Take the small key','jkey','You find a small brass key taped under the lip of the table.'),when:()=>T.wiped&&!T.jkey});
 ROOMS.library2.objs.push({x:230,y:222,w:40,h:30,solid:true,label:'Search the little drawer',
-  draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#5a3a24');rect(c,o.x,o.y,o.w,4,'#7a5a3a');rect(c,o.x+16,o.y+14,8,6,'#c9a24a')},
+  
   act:()=>{
     if(!T.wiped||T.jok){say('A little drawer. Empty.',3);return}
     if(!T.jkey){say('Locked. The lock is tiny and brass. The key must be somewhere in this house.',5);return}
@@ -67,4 +67,4 @@ ROOMS.library2.objs.push({x:230,y:222,w:40,h:30,solid:true,label:'Search the lit
     if(q.length===4){T.ctrl=true;heal();sfx.solve();shake=.5;addNote('The four experiments',EXPTXT);showNote('The four experiments',EXPTXT,()=>say('At the east end of the room, a steel door unlocks with a heavy clunk.',6))}
   };
  });
- ROOMS.ctrl2.objs.push({x:300,y:150,w:44,h:22,label:'Read the plate',draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#8a6a2a');rect(c,o.x+3,o.y+3,o.w-6,o.h-6,'#c9a24a')},act:()=>say('A brass plate under the monitors: "EXPERIMENTS 07-A TO 07-D. REPLAY IN ORDER." The screens do not say which is which until they play.',8)})}
+ ROOMS.ctrl2.objs.push({x:300,y:150,w:44,h:22,label:'Read the plate',act:()=>say('A brass plate under the monitors: "EXPERIMENTS 07-A TO 07-D. REPLAY IN ORDER." The screens do not say which is which until they play.',8)})}

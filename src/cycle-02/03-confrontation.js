@@ -22,7 +22,7 @@ function openFinal5(){
   let ch=$('final5');
   if(!ch){
     ch=document.createElement('div');ch.className='screen';ch.id='final5';
-    ch.innerHTML='<div class="card" style="text-align:center"><h2>The Last Choice</h2><p style="color:var(--muted)">The machine waits. Mara waits. Behind you, in the dark, so do the others.</p><div class="row" style="flex-direction:column;align-items:stretch"></div></div>';
+    ch.innerHTML='<div class="card plain"><h2>The Last Choice</h2><p>The machine waits. Mara waits. Behind you, in the dark, so do the others.</p><div class="row stack"></div></div>';
     [['yes','Say yes, again'],['no','Say no'],['together','We choose together']].forEach(([k,l])=>{
       const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=l;
       b.onclick=()=>{closeModal();
@@ -36,21 +36,21 @@ function openFinal5(){
   openModal('final5',c=>{if(c==='Escape')closeModal()});
 }
 const mach=ROOMS.machine.objs.find(o=>o.label==='Face the machine');
-ROOMS.heart2={name:'The Heart, Again',paint:paintMach,lights:()=>[{x:320,y:110,r:240,a:.65,col:'60,200,200'},{x:110,y:150,r:90,a:.6,col:'200,220,255'}],objs:[
+ROOMS.heart2={name:'The Heart, Again',paint:PAINT.heart2,lights:()=>[{x:320,y:110,r:240,a:.65,col:'60,200,200'},{x:110,y:150,r:90,a:.6,col:'200,220,255'}],objs:[
   {...mach,act:()=>{
     if(!T.talk){playCards(MACHINE_CARDS,()=>{mode='play';T.talk=true;say('Her cylinder glows. She is watching you.',5)});return}
     if(!T.mara){say('Mara is waiting. Go to her.',4);return}
     openFinal5();
   }},
   {x:80,y:90,w:60,h:90,solid:true,label:'Speak to Mara',
-    draw:(c,o)=>{c.fillStyle='rgba(160,210,230,.25)';c.fillRect(o.x,o.y,o.w,o.h);c.strokeStyle='#8ab0c0';c.lineWidth=2;c.strokeRect(o.x+1,o.y+1,o.w-2,o.h-2);c.fillStyle='rgba(235,235,245,.85)';c.beginPath();c.arc(o.x+30,o.y+32,10,0,6.3);c.fill();c.fillRect(o.x+19,o.y+43,22,34);rect(c,o.x-4,o.y+o.h,o.w+8,8,'#3a4448')},
+    
     act:()=>{
       if(!T.talk){say('Mara looks at you through the glass. Her lips move. You cannot hear her yet.',5);return}
       if(T.mara){say('Mara watches you, and waits for you to choose.',4);return}
       playCards(maraDeck(),()=>{mode='play';T.mara=true;say('At the base of the machine, four slots glow. Each is shaped like a name tag.',6)});
     }},
   {x:280,y:230,w:80,h:40,solid:true,label:'Place the name tags',
-    draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#2a3236');rect(c,o.x,o.y,o.w,5,'#4a5458');for(let i=0;i<4;i++)rect(c,o.x+6+i*18,o.y+14,14,18,(T.placed?'#5fd35f':(T.tags||0)>i?'#4a6a70':'#10181a'))},
+    
     act:()=>{
       if(T.placed){say('The four tags glow in their slots. SUBJECT 07-A, B, C, D.',4);return}
       if((T.tags||0)<4){say('Four slots, each shaped like a name tag. You are carrying '+(T.tags||0)+'. The cells hold the rest.',5);return}
@@ -67,7 +67,7 @@ function startCycle2(wiped){wiped=wiped===true;
   if(wiped){JB=notes.length?notes.slice():(JB||[]);try{localStorage.setItem('hmJB',JSON.stringify(JB))}catch(e){}}
   let nn=wiped?[]:notes;try{const d=JSON.parse(localStorage.getItem('hmCP'));if(!wiped&&d&&Array.isArray(d.n)&&!nn.length)nn=d.n}catch(e){}
   reset();notes=nn;chapter=7;T={wiped,jok:!wiped};mode='play';initAudio();roomId='foyer2';player.x=320;player.y=300;player.dir='up';
-  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;updateHUD();
+  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;updateHUD();chapterPlate();
   say(wiped?'You are back in the entrance hall. Your journal is gone, and your head feels strangely empty, like a room someone has cleared. Something here must remember for you.':'You are back in the entrance hall. The portraits are still there. The library, the dining room. But something is different.',9);
   saveGame();
 }

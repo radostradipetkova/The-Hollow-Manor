@@ -16,43 +16,34 @@ function revealTick(dt){
   if(RV.flash>0)RV.flash=Math.max(0,RV.flash-dt*1.6);
   if(t>12.5&&!ev.done){ev.done=1;playCards(MARA_REVEAL,handPrompt)}
 }
-function drawFig(x,y,dir){
-  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,10,4,0,0,6.3);ctx.fill();
-  rect(ctx,x-6,y-8,5,8,'#1d1a26');rect(ctx,x+1,y-8,5,8,'#1d1a26');
-  rect(ctx,x-8,y-24,16,17,'#4a3b5c');rect(ctx,x-8,y-24,16,4,'#6a5a80');
-  ctx.fillStyle='#d6b79c';ctx.beginPath();ctx.arc(x,y-30,7,0,6.3);ctx.fill();
-  ctx.fillStyle='#3a2418';ctx.beginPath();ctx.arc(x,y-32,7.2,Math.PI,0);ctx.fill();ctx.fillRect(x-7,y-32,3,10);ctx.fillRect(x+4,y-32,3,10);
-  ctx.fillStyle='#111';if(dir==='left')ctx.fillRect(x-4,y-30,1.8,2);else ctx.fillRect(x+2,y-30,1.8,2);
-}
 function drawReveal(){
-  const t=RV.t,g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#071012');g.addColorStop(1,'#101a1e');
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#0b1316';ctx.fillRect(0,300,W,84);
-  const gl=ctx.createRadialGradient(320,190,10,320,190,230);gl.addColorStop(0,'rgba(60,200,200,'+(t<6?.30:.10)+')');gl.addColorStop(1,'rgba(60,200,200,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#2a3a40';ctx.fillRect(264,296,112,10);ctx.fillRect(264,82,112,10);
+  const t=RV.t,c=ctx,k=t<6?1:Math.max(.35,1-(t-6)*.3);
+  c.drawImage(roomBG('heart2'),0,0,W,H);rect(c,0,0,W,H,'rgba(2,8,10,.62)');
+  c.save();c.globalCompositeOperation='lighter';rglow(c,320,190,260,'70,190,200',.3*k);rglow(c,320,300,210,'90,200,205',.16*k);c.restore();
   if(t<6){
-    ctx.fillStyle='rgba(150,205,225,.18)';ctx.fillRect(272,92,96,204);
-    ctx.strokeStyle='rgba(190,230,245,.7)';ctx.lineWidth=2;ctx.strokeRect(272.5,92.5,95,203);
-    ctx.fillStyle='rgba(235,235,245,.88)';ctx.beginPath();ctx.arc(320,196,10,0,6.3);ctx.fill();ctx.fillRect(309,207,22,50);
-    for(let i=0;i<6;i++){ctx.fillStyle='rgba(200,235,245,.35)';ctx.beginPath();ctx.arc(284+i*14,290-((time*30+i*37)%190),2,0,6.3);ctx.fill()}
-    const p=Math.max(0,Math.min(1,(t-3)/3));
-    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.5;
-    CRK.forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1+(x2-x1)*p,y1+(y2-y1)*p);ctx.stroke()});
+    glassTank(c,272,92,96,204,2.5,1,'tankR');
+    const p=clamp((t-3)/3,0,1);if(p>0){c.save();c.shadowColor='rgba(190,250,255,.9)';c.shadowBlur=6;CRK.forEach(([x1,y1,x2,y2],i)=>{const q=clamp(p*1.6-i*.08,0,1);if(!q)return;const mx=x1+(x2-x1)*.5*q+(i%2?6:-6)*q,my=y1+(y2-y1)*.5*q;line(c,[[x1,y1],[mx,my],[x1+(x2-x1)*q,y1+(y2-y1)*q]],'rgba(240,253,255,.95)',1.3);line(c,[[mx,my],[mx+(i%2?14:-12)*q,my+9*q]],'rgba(240,253,255,.6)',.8)});c.restore()}
+  }else{
+    block(c,266,290,108,14,'#46555a','metal',1);block(c,266,80,108,12,'#52636a','metal',1);for(let i=0;i<9;i++){const x=273+i*11;poly(c,[[x,290],[x+5,290-9-(i*37%13)],[x+10,290]],'rgba(170,220,226,.5)')}
+    const w=clamp((t-6)*.7,0,1);c.globalAlpha=.4*w;oval(c,320,312,130*w,16*w,'#4f8f98');c.globalAlpha=1;
   }
-  RV.sh.forEach(p=>{ctx.fillStyle='rgba(200,235,245,.7)';ctx.fillRect(p.x,p.y,p.r,p.r*.6)});
-  drawFig(190,300,'right');
-  if(t>=6.6){const mx=Math.max(240,320-(t-6.6)*22);drawFig(mx,300,'left')}
-  ctx.textAlign='center';ctx.font='italic 17px Georgia,serif';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillStyle='#ebe3d3';
-  if(t<3)ctx.fillText('The machine is unwinding.',W/2,48);
-  else if(t<6)ctx.fillText('The glass begins to crack.',W/2,48);
-  else if(t>=9)ctx.fillText('She is wearing your coat. She has your face.',W/2,48);
-  ctx.shadowBlur=0;
-  if(RV.flash>0){ctx.fillStyle='rgba(255,255,255,'+RV.flash+')';ctx.fillRect(0,0,W,H)}
+  const you=190,mara=Math.max(240,320-(t-6.6)*22),walks=t>=6.6&&mara>240;
+  for(const[x,on]of[[you,1],[mara,t>=6.6]])if(on)oval(c,x,302,24,6,'rgba(0,0,0,.55)');
+  c.save();c.translate(you,302);c.scale(2.3,2.3);drawWalker(c,0,0,'right',0,false,'you',true);c.save();c.translate(...LAMP.right);lampBody(c,true);c.restore();c.restore();
+  c.save();c.globalCompositeOperation='lighter';rglow(c,you+22,272,70,'255,180,96',.34);c.restore();
+  if(t>=6.6){c.save();c.translate(mara,302);c.scale(2.3,2.3);drawWalker(c,0,0,'left',t*8,walks,'you',false);c.restore();
+    for(let i=0;i<5;i++){const p=(t*.9+i*.21)%1;c.globalAlpha=1-p;rect(c,mara-14+i*7,232+p*68,1,3,'#bfe6ea')}c.globalAlpha=1}
+  RV.sh.forEach(p=>{c.save();c.translate(p.x,p.y);c.rotate(p.r+(p.y<306?t*5:0));poly(c,[[-p.r,0],[0,-p.r],[p.r*.8,p.r*.5]],'rgba(206,240,246,.8)');c.restore()});
+  c.drawImage(vig,0,0,W,H);rect(c,0,0,W,26,'#000');rect(c,0,H-44,W,44,'#000');
+  c.textAlign='center';c.font='17px '+F_TEXT;c.fillStyle='#ebe3d3';
+  const s=t<3?'The machine is unwinding.':t<6?'The glass begins to crack.':t>=9?'She is wearing your coat. She has your face.':'';if(s)c.fillText(s,W/2,H-17);
+  if(RV.flash>0)rect(c,0,0,W,H,'rgba(226,250,252,'+RV.flash*(OPT.calm?.35:1)+')');
 }
 function handPrompt(){
   let el=$('hand');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='hand';
-    el.innerHTML='<div class="card" style="text-align:center"><h2>She holds out her hand</h2><p style="color:var(--muted)">She wears your coat. She has your face. She does not ask you to save her. She waits.</p><div class="row"><button class="btn primary" id="hBtn" type="button">Take her hand</button></div></div>';
+    el.innerHTML='<div class="card plain"><h2>She holds out her hand</h2><p>She wears your coat. She has your face. She does not ask you to save her. She waits.</p><div class="row"><button class="btn primary" id="hBtn" type="button">Take her hand</button></div></div>';
     $('view').appendChild(el);el.querySelector('#hBtn').onclick=()=>{closeModal();chooseFinal()};
   }
   openModal('hand',c=>{if(c==='Enter'||c==='Space'||c==='KeyE'){closeModal();chooseFinal()}});
@@ -77,5 +68,5 @@ function chooseFinal(){
  ['library2',400,320,'Check behind the book','Fragment 7','A birthday card with no name, dated the day you remember arriving: "Mara, you will not remember this. But I will."'],
  ['dining2',330,320,'Look under the plate','Fragment 8','A note under a plate: "On the radio there are two people speaking. They breathe at the same moment."']
 ].forEach(([r,x,y,l,title,t])=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,when:()=>!hasNote(title),
-  draw:(c,o)=>{rect(c,o.x,o.y+6,o.w,6,'#3a2a1a');const g=.4+.4*Math.sin(time*4+x);c.fillStyle='rgba(255,240,180,'+g.toFixed(2)+')';c.beginPath();c.arc(o.x+15,o.y+8,3+g*2,0,6.3);c.fill()},
+  
   act:()=>{sfx.pick();addNote(title,t);showNote(title,t)}}));

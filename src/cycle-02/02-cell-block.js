@@ -8,11 +8,10 @@ const CELLTX=[
 const FOUR='Four cots. Four coats. Four name tags in your own handwriting.\n\nEvery one of them was you, and every one of them believed they were the only one.';
 const TRANS='Static. Then Mara\u2019s voice, calm and kind:\n\n"Say yes. Say yes, my love, and I can keep you. I cannot keep the ones who say no. I cannot keep the ones who break things. Say yes."\n\nThe same words, again and again, to four different copies of you.';
 const hasNote=t=>notes.some(n=>n.title===t);
-const paintX=(w,e)=>c=>{paintBase(c,{floor:'#232b2e',floor2:'#1e2528',wall:'#142024',wall2:'#0f181b',trim:'#0a1214',stone:true});if(w)doorLR(c,0,'#3a4a4c');if(e)doorLR(c,608,'#3a4a4c')};
-ROOMS.ctrl2.objs.push({...D(586,170,22,60,'cells',70,210,()=>!T.ctrl,'The steel door is sealed. The recordings have not all played in the right order.'),draw:c=>doorLR(c,608,'#3a4a4c')});
-ROOMS.cells={name:'The Cell Block',paint:paintX(1,1),lights:()=>[{x:320,y:90,r:230,a:.55,col:'120,200,220'}],objs:[
+ROOMS.ctrl2.objs.push({...D(586,170,22,60,'cells',70,210,()=>!T.ctrl,'The steel door is sealed. The recordings have not all played in the right order.')});
+ROOMS.cells={name:'The Cell Block',paint:PAINT.cells,lights:()=>[{x:320,y:90,r:230,a:.55,col:'120,200,220'}],objs:[
   ...[0,1,2,3].map(k=>({x:100+k*110,y:8,w:64,h:48,label:'Open cell '+'ABCD'[k],
-    draw:(c,o)=>{const op=(T.cell||[])[k];rect(c,o.x,o.y,o.w,o.h,op?'#1a2226':'#2a3236');if(!op){c.fillStyle='#8a9aa0';for(let i=0;i<5;i++)c.fillRect(o.x+8+i*11,o.y+4,3,o.h-8)}else rect(c,o.x+6,o.y+6,o.w-12,o.h-12,'#05090a');c.fillStyle='#cfe';c.font='bold 12px Georgia';c.textAlign='center';c.fillText('ABCD'[k],o.x+o.w/2,o.y+o.h+12)},
+    
     act:()=>{
       const cl=T.cell=T.cell||[false,false,false,false],L='ABCD'[k];
       if(cl[k]){say('Cell '+L+' stands open. Its belongings are in your journal.',3);return}
@@ -25,9 +24,9 @@ ROOMS.cells={name:'The Cell Block',paint:paintX(1,1),lights:()=>[{x:320,y:90,r:2
   lockerO(44,270),lureO(520,280,'Rattle the bars','The bars ring out down the corridor. The thing turns toward the sound.'),
   D(32,170,22,60,'ctrl2',550,210),
   D(586,170,22,60,'radio',70,210,()=>!T.cells,'The steel door ahead stays sealed until every cell is open.')]};
-ROOMS.radio={name:'The Listening Room',paint:paintX(1,1),lights:()=>[{x:320,y:200,r:150,a:.6}],objs:[
+ROOMS.radio={name:'The Listening Room',paint:PAINT.radio,lights:()=>[{x:320,y:200,r:150,a:.6}],objs:[
   {x:280,y:170,w:80,h:50,solid:true,label:'Tune the radio',
-    draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#4a3a2a');rect(c,o.x+8,o.y+8,o.w-16,18,'#10181a');c.fillStyle='#c9a24a';c.beginPath();c.arc(o.x+22,o.y+36,6,0,6.3);c.arc(o.x+58,o.y+36,6,0,6.3);c.fill();if(T.tuned){c.fillStyle='#5fd35f';c.fillRect(o.x+12,o.y+14,56,6)}},
+    
     act:()=>{
       if(T.tuned){showNote('Mara\u2019s transmission',TRANS);return}
       openRadioTuner(()=>{T.tuned=true;heal();sfx.solve();addNote('Mara\u2019s transmission',TRANS);speak(V('audio/mara4.mp3',.9,1.1,.02,220,[["Say yes.",.9],["Say yes, my love.",.95],["And I can keep you.",.9]]));showNote('Mara\u2019s transmission',TRANS)});
@@ -36,9 +35,9 @@ ROOMS.radio={name:'The Listening Room',paint:paintX(1,1),lights:()=>[{x:320,y:20
   D(32,170,22,60,'cells',550,210),
   D(586,170,22,60,'thresh',70,210,()=>!T.tuned,'The door is dead. Perhaps the radio can wake it.')]};
 const SEALS=[['COPIES','Four of you','Four coats, four name tags. Each of them sure they were the only one.'],['VOICE','Mara\u2019s transmission','She asked every one of them to say yes.'],['OBSERVER','The four experiments','Someone watched all of it from this side of the glass.']];
-ROOMS.thresh={name:'The Threshold',paint:paintX(1,0),lights:()=>[{x:320,y:110,r:230,a:.65,col:'90,230,230'}],objs:[
+ROOMS.thresh={name:'The Threshold',paint:PAINT.thresh,lights:()=>[{x:320,y:110,r:230,a:.65,col:'90,230,230'}],objs:[
   ...SEALS.map(([n,req,txt],k)=>({x:130+k*160,y:110,w:60,h:50,solid:true,label:'Touch the seal',
-    draw:(c,o)=>{const on=(T.sl||[])[k];rect(c,o.x,o.y+14,o.w,36,'#3a4448');rect(c,o.x+6,o.y,o.w-12,18,'#4a5458');c.fillStyle=on?'#8af0b0':'#6a7a7e';c.font='bold 10px Georgia';c.textAlign='center';c.fillText(n,o.x+o.w/2,o.y+12);if(on){c.fillStyle='rgba(120,240,170,.5)';c.beginPath();c.arc(o.x+o.w/2,o.y+34,8,0,6.3);c.fill()}},
+    
     act:()=>{
       const sl=T.sl=T.sl||[false,false,false];
       if(sl[k]){say('The seal glows. '+txt,3);return}
@@ -46,7 +45,7 @@ ROOMS.thresh={name:'The Threshold',paint:paintX(1,0),lights:()=>[{x:320,y:110,r:
       sl[k]=true;sfx.light();say('The seal accepts. '+txt,5);
       if(sl.every(Boolean)){T.seals3=true;heal();sfx.solve();shake=.5;setTimeout(()=>say('All three seals burn white. The machine door begins to open on its own.',6),1200)}
     }})),
-  {x:290,y:8,w:60,h:52,label:'Open the machine door',draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#0c1214');rect(c,o.x+4,o.y+4,o.w-8,o.h-4,T.seals3?'#1d3a3a':'#2a3438');if(T.seals3){c.fillStyle='rgba(120,230,230,.35)';c.fillRect(o.x+4,o.y+4,o.w-8,o.h-4)}},
+  {x:290,y:8,w:60,h:52,label:'Open the machine door',
     act:()=>{if(!T.seals3){say('Three seals hold the door shut.',4);return}playCards(C2END,quitToTitle)}},
   D(32,170,22,60,'radio',550,210)]};
 function hint7(){
