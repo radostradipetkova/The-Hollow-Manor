@@ -4,16 +4,11 @@ let E={t:0,len:36,kind:'destroy',i:0};
 const SHARDS='Memory shards\n\n1. Your friend whispered "Count the candles" and you laughed.\n2. The lights turned red. Your friend pointed at an empty bed.\n3. You both reached the front door at dusk. It was already locked.\n4. Your friend stepped into the glass. You stood still and watched.\n\nPut them back in the order they happened.';
 const LOGM='Restoration log, Subject 07\n\nAttempt 1: entered at dusk. Memory wiped at the front door.\nAttempt 2: reached the library. Memory wiped.\nAttempt 3: reached the laboratory. Memory wiped.\nAttempt 4: you are here now.\n\nYou have walked these halls before. Each time you failed, the machine gave you a clean mind and sent you back to the door. Your friend has been waiting in the heart of the manor the whole time.\n\nScratched under the last entry, in your own handwriting: "You have to accept the offer to remember who you are."';
 const SYM=[['clock','A clock face with no hands. The seal of Time: the hour that mattered.'],['eye','An open eye. The seal of Blood: the photograph of the patient who escaped.'],['note','A musical note. The seal of Song: the step that begins the lullaby.'],['glass','A mirror. The seal of Truth: how many journal entries were true.']];
-const paintCore=c=>{paintBase(c,{floor:'#22302f',floor2:'#1d2928',wall:'#151f20',wall2:'#101819',trim:'#0b1213',stone:true});doorTop(c,'#2a3a3c')};
-const paintMach=c=>{paintBase(c,{floor:'#2a2f33',floor2:'#242a2e',wall:'#1a2024',wall2:'#13181b',trim:'#0d1114',stone:true});doorBottom(c,'#2a3a3c',false)};
-function drawLocker(c,o){rect(c,o.x,o.y,o.w,o.h,'#3a4448');rect(c,o.x+4,o.y+4,o.w-8,o.h-8,'#2a3236');for(let i=0;i<4;i++)rect(c,o.x+8,o.y+10+i*4,o.w-16,1.5,'#111')}
 const lockerO=(x,y)=>({x,y,w:36,h:56,solid:true,label:()=>T.hide?'Leave the locker':'Hide in the locker',draw:drawLocker,act:()=>{if(T.hide){T.hide=0;say('You slip out of the locker.',2)}else{T.hide=1;say('You pull the door shut and hold your breath. Something drifts past, searching.',4)}}});
-const lureO=(x,y,lab,msg)=>({x,y,w:36,h:32,solid:true,label:lab,draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#4a4a50');c.fillStyle=T.lure>0?'#ff6a5a':'#8a8a92';c.beginPath();c.arc(o.x+18,o.y+14,8,0,6.3);c.fill()},
+const lureO=(x,y,lab,msg)=>({x,y,w:36,h:32,solid:true,label:lab,
   act(){if(T.lure>0){say('It is still drawing the thing away.',2);return}T.lure=8;T.lx=this.x+18;T.ly=this.y+32;noise(.8,.25,1500);say(msg,4)}});
 const sealO=k=>({x:[90,190,390,490][k],y:70,w:36,h:40,solid:true,label:'Examine the seal',
-  draw:(c,o)=>{rect(c,o.x,o.y+14,o.w,26,'#4a5256');rect(c,o.x+4,o.y,o.w-8,16,'#5a6468');c.strokeStyle=T.seals?'#5fd35f':'#9ab';c.lineWidth=1.6;const x=o.x+18,y=o.y+8,n=SYM[k][0];
-    if(n==='clock'){c.beginPath();c.arc(x,y,6,0,6.3);c.stroke()}else if(n==='eye'){c.beginPath();c.ellipse(x,y,8,4,0,0,6.3);c.stroke();c.fillStyle=c.strokeStyle;c.beginPath();c.arc(x,y,2,0,6.3);c.fill()}
-    else if(n==='note'){c.beginPath();c.arc(x-2,y+3,3,0,6.3);c.moveTo(x+1,y+3);c.lineTo(x+1,y-6);c.stroke()}else{c.strokeRect(x-5,y-6,10,12)}},act:()=>say(SYM[k][1],5)});
+  act:()=>say(SYM[k][1],5)});
 /* typed code for the four seals: one digit under each carved symbol */
 const SEAL_SVG={
   clock:'<circle cx="0" cy="0" r="10"/>'+[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{const a=i*Math.PI/6;return '<circle cx="'+(Math.sin(a)*7).toFixed(2)+'" cy="'+(-Math.cos(a)*7).toFixed(2)+'" r="'+(i%3?.6:1.1)+'" fill="currentColor" stroke="none"/>'}).join(''),
@@ -70,17 +65,17 @@ function trySealCode(){
   $('sealMsg').textContent='The symbols flare red, then go dark. Nothing moves.';setTimeout(()=>{ins.forEach(x=>x.value='');ins[0].focus()},450);
 }
 const STAGE6={
-  core:{name:'The Heart of the Manor',paint:paintCore,lights:()=>[{x:320,y:100,r:210,a:.55}],objs:[
+  core:{name:'The Heart of the Manor',paint:PAINT.core,lights:()=>[{x:320,y:100,r:210,a:.55}],objs:[
     ...[0,1,2,3].map(sealO),
-    {x:290,y:6,w:60,h:52,label:'Place the seals',draw:(c,o)=>{if(T.seals)rect(c,o.x+6,o.y+6,o.w-12,o.h-6,'#04100f')},
+    {x:290,y:6,w:60,h:52,label:'Place the seals',
       act:()=>{if(T.seals){say('The great door stands open.');return}openSealCode('The four seals','7432',()=>{T.seals=true;heal();sfx.solve();shake=.5;say('The four symbols ignite. Deep in the walls, something enormous begins to turn.',6)},'Four seals, left to right. Each wants one number from your memories of the manor.')}},
     lockerO(60,110),lockerO(544,270),
     lureO(470,110,'Switch on the radio','The old radio crackles to life. The thing drifts toward the sound.'),
     D(292,64,56,20,'machine',320,310,()=>!T.seals,'The great door is sealed. Four symbols are carved above it.')]},
-  machine:{name:'The Machine',paint:paintMach,lights:()=>[{x:320,y:110,r:230,a:.65,col:'60,200,200'}],objs:[
-    {x:240,y:66,w:160,h:66,solid:true,label:'Face the machine',draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#3a4a4e');for(let i=0;i<8;i++){c.fillStyle=(Math.sin(time*3+i)>0)?'#5ae6e6':'#1d4a4a';c.fillRect(o.x+12+i*18,o.y+12,10,10)}rect(c,o.x+60,o.y+34,40,24,'#10181a')},
+  machine:{name:'The Machine',paint:PAINT.machine,lights:()=>[{x:320,y:110,r:230,a:.65,col:'60,200,200'}],objs:[
+    {x:240,y:66,w:160,h:66,solid:true,label:'Face the machine',
       act:()=>{if(!T.mem){say('The machine hums, waiting for one true memory.',4);return}openChoice()}},
-    {x:280,y:160,w:80,h:40,solid:true,label:'Use the memory console',draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#2a3236');rect(c,o.x+8,o.y+6,o.w-16,16,T.mem?'#1d6a3a':'#10181a')},
+    {x:280,y:160,w:80,h:40,solid:true,label:'Use the memory console',
       act:()=>{if(T.mem){say('The console is quiet. The truth is out.');return}addNote('Memory shards',SHARDS);showNote('Memory shards',SHARDS,()=>openDial('Memory sequence',4,'3124',()=>{T.mem=true;heal();sfx.solve();addNote('Restoration log',LOGM);showNote('Restoration log',LOGM,()=>{shake=.6;sfx.scare();say('You have been here before. More than once. Face the machine.',6)})},'Enter the shard numbers in the order it happened.'))}},
     lockerO(60,280),lureO(520,110,'Open the steam valve','Steam shrieks from a pipe. The thing lurches toward the noise.'),
     D(296,336,48,16,'core',320,110)]}
@@ -113,26 +108,30 @@ function startEnding(kind){
   E.mus=setInterval(()=>{tone([262,330,392,523,392,330,294,349][E.i++%8],1.6,'triangle',kind==='accept'?.04:.08)},650);
 }
 function drawEnding(){
-  const t=E.t,acc=E.kind==='accept',k=acc?0:Math.min(1,t/12),mx=(a,b)=>Math.round(a+(b-a)*k);
-  const g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'rgb('+mx(8,90)+','+mx(10,150)+','+mx(30,210)+')');g.addColorStop(.7,'rgb('+mx(20,255)+','+mx(20,170)+','+mx(40,110)+')');g.addColorStop(1,'rgb('+mx(10,255)+','+mx(10,210)+','+mx(20,160)+')');
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  if(!acc){ctx.fillStyle='rgba(255,233,168,.95)';ctx.beginPath();ctx.arc(440,270-k*100,40,0,6.3);ctx.fill()}
-  ctx.fillStyle='#0c1410';ctx.fillRect(0,300,W,H-300);
-  ctx.fillStyle='#0a0c10';ctx.beginPath();ctx.moveTo(20,300);ctx.lineTo(20,200);ctx.lineTo(60,170);ctx.lineTo(100,200);ctx.lineTo(120,150);ctx.lineTo(170,200);ctx.lineTo(210,200);ctx.lineTo(210,300);ctx.fill();
-  const px=acc?Math.max(60,330-t*14):260+Math.min(t,34)*14,sw=Math.sin(t*6)*4;
-  ctx.fillStyle='#050608';ctx.fillRect(px-5,282,4,18+sw*.3);ctx.fillRect(px+1,282,4,18-sw*.3);ctx.fillRect(px-7,258,14,26);ctx.beginPath();ctx.arc(px,252,6,0,6.3);ctx.fill();
-  if(E.kind==='destroy'&&t>9){ctx.fillStyle='#000';const fx=px-70+Math.sin(t)*2;ctx.fillRect(fx-7,246,14,38);ctx.beginPath();ctx.arc(fx,238,8,0,6.3);ctx.fill();ctx.fillRect(fx-14,250,5,30);ctx.fillRect(fx+9,250,5,30)}
-  if(E.kind==='together'){for(let i=1;i<=4;i++){const fx=px-24-i*22;ctx.fillStyle='#050608';ctx.fillRect(fx-6,262,12,22);ctx.beginPath();ctx.arc(fx,256,5,0,6.3);ctx.fill()}}
-  if(E.kind==='rescue'||E.kind==='remember'||E.kind==='together'){ctx.fillRect(px-26,260,12,24);ctx.beginPath();ctx.arc(px-20,254,5,0,6.3);ctx.fill()}
-  ctx.textAlign='center';
-  if(t<14){ctx.globalAlpha=Math.min(1,t/2,(14-t)/2);ctx.fillStyle='#fff';ctx.font='italic 17px Georgia,serif';ctx.fillText(CAP[E.kind],W/2,70);ctx.globalAlpha=1}
+  const c=ctx,t=E.t,acc=E.kind==='accept',k=acc?0:clamp(t/12,0,1),night=exterior(0),dawn=acc?night:exterior(1);
+  const mix=(a,b)=>mixc(a,b,k);vgrad(c,0,0,W,H,[[0,mix('#0a0f17','#4d6484')],[.45,mix('#1b2736','#b98a78')],[.7,mix('#39434b','#f0b87c')],[1,'#1a1412']]);
+  if(!acc){const y=292-k*86;c.save();c.globalCompositeOperation='lighter';rglow(c,250,y,230,'255,176,96',.55*k);c.restore();circ(c,250,y,20,'rgba(255,238,196,'+k+')')}
+  skyFog(0,210,.4,-5,2.6,acc?'#2a3644':'#a98478');
+  c.drawImage(night.far,0,0,W,H);if(k>0){c.globalAlpha=k;c.drawImage(dawn.far,0,0,W,H);c.globalAlpha=1}
+  /* the window: it stays lit only if you stayed */
+  if(acc){const n=t>10;rect(c,359.5,147,11,24,n?'#f2b862':'#b9742f');if(n){circ(c,365,156,2.4,'#120a08');rr(c,361,159,8,12,[4,4,0,0],'#120a08')}rect(c,364.6,147,.8,24,'#1a100a');c.save();c.globalCompositeOperation='lighter';rglow(c,365,159,46,'255,170,80',.4);c.restore()}
+  skyFog(236,84,.42,6,2.2,acc?'#93a3b4':'#e6b79a');
+  /* the walk: down the drive and out, or back up to the door */
+  const w=clamp(t/30,0,1),q=acc?1-w:w,px=462-Math.sin(q*3.1)*34-q*24,py=276+q*q*104,s=.36+q*q*1.5,pair=E.kind==='rescue'||E.kind==='remember'||E.kind==='together',dir=acc?'up':'down';
+  const al=acc?clamp((1-w)*9,0,1):1;
+  if(E.kind==='destroy'&&t>9)shade1(px+26,py-12,s*1.25,'cold',dir,.8);
+  if(E.kind==='together')for(let i=1;i<=4;i++)shade1(px+(i-2.5)*20*s,py-8*s,s*.95,'you',dir);
+  shade1(px,py,s,'you',dir,al);if(pair)shade1(px+15*s,py-2*s,s*.97,E.kind==='remember'?'you':'mara',dir);
+  c.drawImage(night.near,0,0,W,H);if(k>0){c.globalAlpha=k;c.drawImage(dawn.near,0,0,W,H);c.globalAlpha=1}
+  c.drawImage(vig,0,0,W,H);c.textAlign='center';
+  if(t<14){c.globalAlpha=clamp(Math.min(t/2,(14-t)/2),0,1);vgrad(c,0,H-96,W,96,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.85)']]);c.fillStyle='#f6eee0';c.font='17px '+F_TEXT;wrapLines(c,CAP[E.kind],560).forEach((l,i,a)=>c.fillText(l,W/2,H-26-(a.length-1-i)*22));c.globalAlpha=1}
   else{
-    const a=Math.min(.6,(t-14)/3);ctx.fillStyle='rgba(0,0,0,'+a+')';ctx.fillRect(0,0,W,H);
-    const L=['THE HOLLOW MANOR','','A game by '+CREDIT_NAME,'','Stage 1: The Hollow Manor','Stage 2: The Forgotten Wing','Stage 3: The Underground Laboratory','Stage 4: The Nursery','Stage 5: The Mirror Realm','Stage 6: The Heart of the Manor','','Thank you for playing'];
-    ctx.fillStyle='#f0e8d6';L.forEach((l,i)=>{ctx.font=(i===0?'bold 26px':'15px')+' Georgia,serif';ctx.fillText(l,W/2,H+20+i*30-(t-14)*24)});
+    rect(c,0,0,W,H,'rgba(3,2,4,'+Math.min(.72,(t-14)/3)+')');
+    const L=['The Hollow Manor','','A game by '+CREDIT_NAME,'','The Hollow Manor','The Forgotten Wing','The Underground Laboratory','The Nursery','The Mirror Realm','The Heart of the Manor','Cycle 02','The Maze','','Thank you for playing'];
+    L.forEach((l,i)=>{const y=H+20+i*30-(t-14)*24;c.globalAlpha=clamp((H-y)/40,0,1)*clamp((y-6)/40,0,1);c.font=(i===0?'38px '+F_OLD:i===2?'22px '+F_TEXT:'16px '+F_TEXT);c.fillStyle=i===0||i===2?'#f0dcae':'#d8cdb8';c.fillText(l,W/2,y)});c.globalAlpha=1;
   }
 }
+function wrapLines(c,s,w){const out=[];let l='';for(const q of s.split(' ')){const n=l?l+' '+q:q;if(c.measureText(n).width>w&&l){out.push(l);l=q}else l=n}if(l)out.push(l);return out}
 function flashEnd(kind){
   mode='fin';
   let f=$('fin');
@@ -142,4 +141,4 @@ function flashEnd(kind){
   L.forEach((t,i)=>setTimeout(()=>{const d=document.createElement('div');d.textContent=t;f.appendChild(d);if(i===0)sfx.scare()},500+i*650));
   setTimeout(()=>{f.style.display='none';f.innerHTML='';reset();mode='title';$('title').classList.add('on')},500+L.length*650+2400);
 }
-Object.assign(ROOMS,STAGE2,STAGE3,STAGE4,STAGE5,STAGE6);buildBG();
+Object.assign(ROOMS,STAGE2,STAGE3,STAGE4,STAGE5,STAGE6);

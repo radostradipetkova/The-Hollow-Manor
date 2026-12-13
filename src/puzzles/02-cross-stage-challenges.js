@@ -2,7 +2,7 @@
 /* Stage 1: the coloured books (the strange book only appears once they are solved) */
 const BK=[{n:'black',c:'#222'},{n:'blue',c:'#3a5ac0'},{n:'green',c:'#2f8a4a'},{n:'red',c:'#b3262b'}],BKS=['blue','red','green','black'];
 ROOMS.library.objs.unshift(...BK.map((b,i)=>({x:70+i*42,y:12,w:26,h:46,label:'Press the '+b.n+' book',
-  draw:(c,o)=>{const p=(S.bk||[]).includes(i)||S.books;rect(c,o.x,o.y+(p?7:0),o.w,o.h-(p?7:0),b.c);rect(c,o.x,o.y+(p?7:0)+8,o.w,3,'#c9a24a')},
+  
   act:()=>{
     if(S.books){say('The books are locked in place.');return}
     const q=S.bk=S.bk||[];if(q.includes(i)){say('That book is already pressed in.');return}
@@ -34,13 +34,13 @@ function openKeys(title,target,ok,intro){
   openModal('keys',c=>{if(c==='Escape')closeModal();else if(/^(Digit|Numpad)[1-8]$/.test(c))KP.press(+c.slice(-1));else if(c==='Backspace')KP.clear()});
 }
 /* Stage 5: use your own delayed copy to hold the second pressure plate */
-ROOMS.hallM.objs.push(...[180,460].map((x,i)=>({x:x-28,y:268,w:56,h:34,draw:(c,o)=>{const on=T.plates||(i?T.pb:T.pa);rect(c,o.x,o.y,o.w,o.h,on?'#3a6a5a':'#243438');c.strokeStyle=on?'#8af0c0':'#5a8a8a';c.lineWidth=2;c.strokeRect(o.x+1,o.y+1,o.w-2,o.h-2)}})));
+ROOMS.hallM.objs.push(...[180,460].map((x,i)=>({x:x-28,y:268,w:56,h:34})));
 {const k=ROOMS.hallM.objs.find(o=>o.label==='Take the silver key'),oa=k.act;
  k.act=()=>{if(!T.plates){say('The key sits under a glass dome. Two floor plates glow in front of the table, one on each side of the hall.',5);return}oa()}}
 /* Stage 6: touch the memory shards in the order it happened */
 const SH=['Your friend whispered "Count the candles" and you laughed.','The lights turned red. Your friend pointed at an empty bed.','You both reached the front door at dusk. It was already locked.','Your friend stepped into the glass. You stood still and watched.'],SHO='3124';
 ROOMS.machine.objs.push(...[[130,190],[200,250],[450,250],[510,190]].map(([x,y],i)=>({x,y,w:30,h:30,solid:true,label:'Touch the memory shard',
-  draw:(c,o)=>{const t=(T.ms||[]).includes(i+1)||T.mem;c.fillStyle=t?'rgba(90,230,230,.3)':'rgba(90,230,230,.9)';c.beginPath();c.arc(o.x+15,o.y+12+Math.sin(time*2+i)*3,10,0,6.3);c.fill();rect(c,o.x+6,o.y+22,18,8,'#2a3236')},
+  
   act:()=>{
     if(T.mem){say('The shard is dark and empty now.');return}
     const m=T.ms=T.ms||[];if(m.includes(i+1)){say('You have already touched this memory.');return}
@@ -50,7 +50,6 @@ ROOMS.machine.objs.push(...[[130,190],[200,250],[450,250],[510,190]].map(([x,y],
     else{T.ms=[];sfx.bad();say('The memories scatter and re-form. That was not the order it happened.',5)}
   }})));
 {const cs=ROOMS.machine.objs.find(o=>o.label==='Use the memory console');cs.act=()=>{if(T.mem){say('The console is quiet. The truth is out.');return}say('The console waits. Four memory shards drift around the room. Touch them in the order it happened.',7)}}
-buildBG();
 /* ===== Stage 1: make the safe clue easier to follow ===== */
 const HEARTH='A tiny child\u2019s shoe lies in the embers. Scratched into the hearthstone:\n\n"Blue first.\nRed comes after blue.\nGreen comes right after red.\nBlack ends the tale."\n\nThe colored books on the left shelf must be pressed in this order.';
 {const sf=ROOMS.cellar.objs.find(o=>o.label==='Open the safe');

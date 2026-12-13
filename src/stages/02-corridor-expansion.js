@@ -5,14 +5,9 @@ const N4='Scratched into the floorboards:\n\nThree times you followed what burne
 const whisperCfg=()=>V('audio/whisper.mp3',.8,.55,0,100,[["Don't turn around.",.85]]);
 const cXs=()=>T.cor===2?[128,256,384,512]:[160,320,480];
 const cDoor=i=>({door:true,get x(){return (cXs()[i]||-99)-28+((T.off||[])[i]||0)},y:64,w:56,h:20,when:()=>i<cXs().length,
-  lock:()=>!T.candle,lockMsg:'It is too dark to choose a door. Take the candle from the wall first.',fn:()=>corrPick2(i),
-  draw:(c,o)=>{
-    rect(c,o.x,8,56,56,'#150c08');rect(c,o.x+4,12,48,52,'#33231a');rect(c,o.x+44,40,3,3,'#c9a24a');
-    if(T.cor===3){c.fillStyle='rgba(220,200,150,.55)';c.font='bold 14px Georgia';c.textAlign='center';c.fillText('ABC'[i],o.x+28,34)}
-    if(T.cor===4&&i===T.good){const g=.1+.5*Math.min(1,(T.t4||0)/50),gr=c.createLinearGradient(0,60,0,84);gr.addColorStop(0,'rgba(255,210,140,'+g+')');gr.addColorStop(1,'rgba(255,210,140,0)');c.fillStyle=gr;c.fillRect(o.x+4,60,48,24)}
-  }});
+  lock:()=>!T.candle,lockMsg:'It is too dark to choose a door. Take the candle from the wall first.',fn:()=>corrPick2(i)});
 const sibObj=k=>({x:[128,256,384,512][k]-22,y:352,w:44,h:30,when:()=>T.cor===2,label:'Look at the damaged portrait',
-  draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#6b4a22');rect(c,o.x+3,o.y+3,o.w-6,o.h-9,'#241a12');c.fillStyle='#cdbfa8';c.beginPath();c.ellipse(o.x+22,o.y+13,7,8,0,0,6.3);c.fill();c.strokeStyle='#8a2a2a';c.lineWidth=1.2;c.beginPath();c.moveTo(o.x+15,o.y+7);c.lineTo(o.x+29,o.y+19);c.moveTo(o.x+29,o.y+7);c.lineTo(o.x+15,o.y+19);c.stroke();c.fillStyle='#c9a24a';c.font='bold 8px Georgia';c.textAlign='center';c.fillText(SIB[k][1],o.x+22,o.y+o.h-1)},
+  
   act:()=>say('A damaged portrait. The plate reads: '+SIB[k][0]+' Vane, born '+SIB[k][1]+'. The face has been scratched out.',5)});
 const flameState=()=>T.fst||{s:1,dx:0,flick:0};
 function playerLightR(){
@@ -20,13 +15,8 @@ function playerLightR(){
   return chapter===8?115:150;
 }
 function drawFlame(x,y){
-  if(!(chapter===2&&roomId==='corr')){ctx.fillStyle='rgba(255,215,130,.95)';ctx.beginPath();ctx.arc(x,y,2.6,0,6.3);ctx.fill();return}
-  if(!T.candle)return;
-  const st=flameState();if(st.s<=.03)return;
-  const f=Math.sin(time*18)*.7*st.flick;
-  ctx.fillStyle='rgba(255,170,60,'+Math.min(1,st.s+.25)+')';
-  ctx.beginPath();ctx.moveTo(x-2.6,y+2);ctx.quadraticCurveTo(x-2+st.dx*.4,y-5*st.s,x+st.dx+f,y-9*st.s-1);ctx.quadraticCurveTo(x+2+st.dx*.4,y-4*st.s,x+2.6,y+2);ctx.fill();
-  ctx.fillStyle='rgba(255,240,170,.95)';ctx.beginPath();ctx.ellipse(x+st.dx*.25,y-1,1.2,2.6*st.s,0,0,6.3);ctx.fill();
+  if(!T.candle)return;const st=flameState();if(st.s<=.03)return;
+  ctx.save();ctx.translate(x,y);ctx.transform(1,0,-st.dx*.09,1,0,0);flame(ctx,0,0,st.s*1.25+Math.sin(time*18)*.18*st.flick);ctx.restore();
 }
 function corrUpdate(dt){
   if(T.rl>0)T.rl-=dt;
@@ -86,14 +76,13 @@ function corrHint(){
 ROOMS.corr.objs=[
   cDoor(0),cDoor(1),cDoor(2),cDoor(3),
   {x:34,y:230,w:16,h:36,when:()=>T.cor===1&&!T.candle,label:'Take candle',
-    draw:(c,o)=>{rect(c,o.x,o.y+14,o.w,22,'#4a3a2a');rect(c,o.x+5,o.y+8,6,8,'#e6dcc3');flame(c,o.x+8,o.y+8,1.1)},
+    
     act:()=>{T.candle=true;sfx.pick();say('You take the candle. Its small flame is the only light you have.',4)}},
-  {x:34,y:170,w:14,h:26,when:()=>T.cor===1,label:'Read the note',draw:(c,o)=>rect(c,o.x,o.y,o.w,o.h,'#d9ccab'),act:()=>{addNote('Pinned note',CN);showNote('Pinned note',CN)}},
-  {x:260,y:6,w:120,h:50,when:()=>T.cor===2,
-    draw:c=>{const a=T.wa||0,ch=T.chg||0;c.textAlign='center';c.font='italic 10px Georgia';c.fillStyle='rgba(230,215,170,'+(a*(1-ch)).toFixed(2)+')';c.fillText('Where the third brother stood,',320,30);c.fillText('the passage remains.',320,43);c.font='italic bold 12px Georgia';c.fillStyle='rgba(200,60,50,'+(a*ch).toFixed(2)+')';c.fillText('He knows you saw it.',320,38)}},
+  {x:34,y:170,w:14,h:26,when:()=>T.cor===1,label:'Read the note',act:()=>{addNote('Pinned note',CN);showNote('Pinned note',CN)}},
+  {x:260,y:6,w:120,h:50,when:()=>T.cor===2},
   ...[0,1,2,3].map(sibObj),
-  {x:34,y:170,w:14,h:26,when:()=>T.cor===3,label:'Read the torn note',draw:(c,o)=>rect(c,o.x,o.y,o.w,o.h,'#cbbd98'),act:()=>{addNote('Torn note',TN3);showNote('Torn note',TN3)}},
-  {x:322,y:322,w:18,h:12,when:()=>T.cor===4,label:'Read the scratched message',draw:(c,o)=>rect(c,o.x,o.y+4,o.w,3,'#6a5a48'),act:()=>{addNote('Scratched message',N4);showNote('Scratched message',N4)}}
+  {x:34,y:170,w:14,h:26,when:()=>T.cor===3,label:'Read the torn note',act:()=>{addNote('Torn note',TN3);showNote('Torn note',TN3)}},
+  {x:322,y:322,w:18,h:12,when:()=>T.cor===4,label:'Read the scratched message',act:()=>{addNote('Scratched message',N4);showNote('Scratched message',N4)}}
 ];
 ROOMS.corr.lights=()=>{
   const L=[];

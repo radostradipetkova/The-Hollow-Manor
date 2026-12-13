@@ -87,17 +87,17 @@ function openSortJournal(ok){
   });
   openModal('sortj',c=>{if(c==='Escape')closeModal();else if(c==='Enter')sjGo()});
 }
-buildBG();
 /* ===== Hidden lore fragments (collect all 5 to unlock the secret ending) ===== */
 const hasFrag=i=>notes.some(n=>n.title==='Fragment '+(i+1));
 const fragCount=()=>notes.filter(n=>n.title.startsWith('Fragment')).length;
-[['foyer',180,290,'Pry up the loose board','Under the loose board, a page in your own handwriting:\n\n"If you are reading this again, the front door is not the exit. Do not trust the lock. Look for Mara."'],
+const FRAG=[['foyer',180,290,'Pry up the loose board','Under the loose board, a page in your own handwriting:\n\n"If you are reading this again, the front door is not the exit. Do not trust the lock. Look for Mara."'],
  ['archive',500,290,'Check the loose tile','A scrap tucked under a cracked tile:\n\n"Your friend\u2019s name is Mara. She left you a message in every room, in a code only you would understand."'],
  ['records',500,300,'Pick up the dropped tape label','A tape label, smudged:\n\n"The face on the monitor is not a stranger. It is the face you wear after each wipe."'],
  ['attic',200,300,'Pick up the crayon scrap','A crayon scrap in a child\u2019s hand:\n\n"The girl keeps coming back. She never remembers me, but the dog always does. She has her friend\u2019s eyes."'],
  ['study',400,300,'Pick up the mirror shard','A shard of glass etched with tiny letters:\n\n"The copy is not your enemy. It is what is left of every attempt. It has been trying to warn you."']
-].forEach(([r,x,y,l,t],i)=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,
-  draw:(c,o)=>{if(!hasFrag(i)){rect(c,o.x,o.y+6,o.w,6,'#3a2a1a');const g=.4+.4*Math.sin(time*4+i);c.fillStyle='rgba(255,240,180,'+g.toFixed(2)+')';c.beginPath();c.arc(o.x+15,o.y+8,3+g*2,0,6.3);c.fill()}},
+];
+FRAG.forEach(([r,x,y,l,t],i)=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,
+  
   act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 5',t);if(fragCount()===5)setTimeout(()=>say('That is all five fragments. Something deep in you begins to remember.',6),500)}}));
 function portOk(){T.port=true;heal();sfx.solve();shake=.3;addNote('Nursery rhyme',RHYME2);showNote('Nursery rhyme','The frames click into place. Behind the middle one a panel slides open. Inside, in a child\u2019s handwriting:\n\n'+RHYME2)}
 function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);setTimeout(stageEnd,3200)}

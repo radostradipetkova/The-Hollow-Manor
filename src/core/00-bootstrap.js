@@ -3,8 +3,10 @@
 const W=640,H=384;
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
-const dk=document.createElement('canvas');dk.width=W;dk.height=H;
-const dx=dk.getContext('2d');
+/* display options live apart from the save, so an old save never loses them */
+const OPT={bright:.5,calm:false};
+try{OPT.calm=matchMedia('(prefers-reduced-motion: reduce)').matches;const o=JSON.parse(localStorage.getItem('hmOpts'));if(o){if(Number.isFinite(o.bright))OPT.bright=Math.max(0,Math.min(1,o.bright));if(typeof o.calm==='boolean')OPT.calm=o.calm}}catch(e){}
+function saveOpts(){try{localStorage.setItem('hmOpts',JSON.stringify(OPT))}catch(e){}}
 const rect=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rdist=(px,py,o)=>Math.hypot(Math.max(o.x-px,0,px-(o.x+o.w)),Math.max(o.y-py,0,py-(o.y+o.h)));
