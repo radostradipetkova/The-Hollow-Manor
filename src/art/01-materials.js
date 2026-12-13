@@ -187,4 +187,5 @@ function plate(c,x,y,w,h,txt,size=6,col='#a98440',ink='#231606'){
 function screw(c,x,y,r=1.1){circ(c,x,y,r,'#14100c');circ(c,x-.2,y-.25,r*.72,'#8b8577');line(c,[[x-r*.5,y-r*.2],[x+r*.4,y+r*.1]],'#2a241c',.4)}
 /* glass tube or vessel highlight */
 function sheen(c,x,y,w,h){hgrad(c,x,y,w,h,[[0,'rgba(255,255,255,.05)'],[.18,'rgba(255,255,255,.42)'],[.3,'rgba(255,255,255,.05)'],[.85,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,.18)']])}
-const F_TEXT='"Hollow Text",Georgia,serif',F_OLD='"Hollow Fell","Palatino Linotype",Georgia,serif',F_TYPE='"Hollow Type","Courier New",monospace';
+/* system faces only: nothing to download, nothing to license */
+const F_OLD='"Hoefler Text","Palatino Linotype",Palatino,"Book Antiqua","Noto Serif",serif',F_TEXT=F_OLD,F_TYPE='"American Typewriter","Courier New",Courier,monospace';

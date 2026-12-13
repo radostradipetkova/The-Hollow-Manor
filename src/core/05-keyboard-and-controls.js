@@ -1,10 +1,11 @@
 /* ================= INPUT ================= */
 function handleKey(code){
   if(code==='KeyM'){toggleMute();return}
-  if(mode==='title'){if(code==='Enter')start();return}
+  if(mode==='title'){if(code==='Enter'){if($('bContinue').hidden)start();else continueGame()}return}
   if(mode==='reveal'){if(code==='Escape'||code==='Enter'||code==='Space')RV.t=Math.max(RV.t,12.4);return}
   if(mode==='intro'){if(code==='Escape')endIntro();else if(code==='Enter'||code==='Space'||code==='KeyE')nextCard();return}
-  if(mode==='over'||mode==='win'){if(code==='Enter')start(true);return}
+  if(mode==='over'){if(code==='Enter')restartStage();return}
+  if(mode==='win'){if(code==='Enter')start(true);return}
   if(mode==='modal'){if(modal)modal.key(code);return}
   if(mode==='play'){
     if(code==='KeyE')interact();
@@ -17,11 +18,17 @@ function handleKey(code){
 const GAMEKEYS=['KeyW','KeyA','KeyS','KeyD','KeyE','KeyH','KeyJ','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const f=document.activeElement,typing=!!f&&/^(INPUT|SELECT|SUMMARY)$/.test(f.tagName),press=!!f&&/^(BUTTON|SUMMARY)$/.test(f.tagName)&&(e.code==='Enter'||e.code==='Space');
+  /* a focused button or field keeps its own keys; Tab walks through an open screen */
+  if(press&&mode!=='play')return;
+  if(mode==='modal'&&(typing&&/^(Arrow|Space)/.test(e.code)||e.code==='Tab'&&modal&&modal.id!=='journal')){keys[e.code]=false;return}
   if(GAMEKEYS.includes(e.code)&&mode!=='title')e.preventDefault();
   keys[e.code]=true;
   if(!e.repeat)handleKey(e.code);
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
+/* a mouse click should not leave a button holding the keyboard */
+addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>b.blur(),0)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 $('bStart').onclick=()=>start();$('bAgain').onclick=()=>start(true);

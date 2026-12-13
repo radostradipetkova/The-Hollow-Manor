@@ -17,26 +17,31 @@ function rdLock(){
   if(RD.step>=3){rdStatus('Click. The handle turns.');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='rotary'){closeModal();RD.ok()}},700)}
   else rdStatus();
 }
+/* the dial itself is baked once; only its rotation is live */
+const dialArt=()=>tile('safedial',()=>{
+  const cv=mkCv(600,600),c=cv.getContext('2d');c.scale(2,2);c.translate(150,150);
+  circ(c,0,0,128,'#15120f');let g=c.createRadialGradient(-40,-50,10,0,0,128);g.addColorStop(0,'#3a3430');g.addColorStop(.7,'#191513');g.addColorStop(1,'#060504');c.fillStyle=g;c.beginPath();c.arc(0,0,126,0,TAU);c.fill();
+  c.save();c.beginPath();c.arc(0,0,126,0,TAU);c.clip();grain(c,'metal',-130,-130,260,260,.5);c.restore();
+  for(let i=0;i<100;i++){c.save();c.rotate(i*TAU/100);const n=i%10?i%5?5:8:13;rect(c,i%10?-.4:-1,-123,i%10?.9:2,n,i%10?'rgba(224,210,180,.6)':'#eadfc2');c.restore()}
+  c.fillStyle='#eadfc2';c.font='30px '+F_OLD;c.textAlign='center';c.textBaseline='middle';for(let n=0;n<10;n++){c.save();c.rotate(-n*TAU/10);c.fillText(n,0,-91);c.restore()}
+  ring(c,0,0,71,71,'rgba(224,210,180,.28)',1);
+  /* milled brass knob */
+  for(let i=0;i<60;i++){c.save();c.rotate(i*TAU/60);hgrad(c,-3.4,-64,6.8,14,[[0,'#3c290e'],[.45,'#dcb76c'],[1,'#4a3313']]);c.restore()}
+  g=c.createLinearGradient(-50,-50,50,50);g.addColorStop(0,'#e7c988');g.addColorStop(.45,'#8a6630');g.addColorStop(1,'#4b3312');c.fillStyle=g;c.beginPath();c.arc(0,0,55,0,TAU);c.fill();
+  c.save();c.beginPath();c.arc(0,0,55,0,TAU);c.clip();grain(c,'metal',-60,-60,120,120,.8);c.restore();ring(c,0,0,40,40,'rgba(40,24,6,.55)',1.4);
+  return cv;
+});
+const safeDoor=()=>tile('safedoor',()=>{
+  const cv=mkCv(600,600),c=cv.getContext('2d');c.scale(2,2);cover(c,'iron',0,0,300,300,.7);vgrad(c,0,0,300,300,[[0,'rgba(255,255,255,.1)'],[1,'rgba(0,0,0,.5)']]);
+  panel(c,9,9,282,282);stain(c,0,0,300,300,'#5c2f16',.6,9,1);for(const[x,y]of[[20,20],[280,20],[20,280],[280,280]])screw(c,x,y,4.5);
+  rglow(c,150,158,146,'0,0,0',.85);circ(c,150,150,134,'#1c1a18');const g=c.createLinearGradient(20,20,280,280);g.addColorStop(0,'#a9a69c');g.addColorStop(.5,'#4c4a46');g.addColorStop(1,'#8b877c');c.fillStyle=g;c.beginPath();c.arc(150,150,134,0,TAU);c.arc(150,150,128,0,TAU,true);c.fill();return cv;
+});
 function rdDraw(){
-  const cv2=$('rdC'),c=cv2.getContext('2d'),cx=150,cy=150;
-  c.clearRect(0,0,300,300);
-  let g=c.createRadialGradient(cx-30,cy-30,20,cx,cy,142);g.addColorStop(0,'#e5c279');g.addColorStop(.7,'#9a7430');g.addColorStop(1,'#5a4318');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,142,0,6.3);c.fill();
-  c.save();c.translate(cx,cy);c.rotate(RD.th*Math.PI/180);
-  for(let i=0;i<60;i++){c.rotate(Math.PI/30);c.fillStyle=i%6?'#6a4e1e':'#2a1c08';c.fillRect(-1,-141,2,i%6?6:10)}
-  c.fillStyle='#1a140a';c.beginPath();c.arc(0,0,122,0,6.3);c.fill();
-  c.strokeStyle='#caa24a';c.lineWidth=2;c.beginPath();c.arc(0,0,122,0,6.3);c.stroke();
-  for(let n=0;n<10;n++){
-    c.save();c.rotate(-n*36*Math.PI/180);
-    c.fillStyle='#e5c279';c.font='bold 26px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(n,0,-92);
-    c.fillRect(-1,-120,2,10);c.restore();
-    c.save();c.rotate((-n*36-18)*Math.PI/180);c.fillStyle='#7a5e28';c.fillRect(-1,-120,2,6);c.restore();
-  }
-  c.restore();
-  g=c.createRadialGradient(cx-8,cy-8,4,cx,cy,34);g.addColorStop(0,'#d8b45a');g.addColorStop(1,'#6a4e1e');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,34,0,6.3);c.fill();c.strokeStyle='#2a1c08';c.lineWidth=2;c.stroke();
-  c.fillStyle='#2a1c08';c.font='bold 30px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(rdVal(),cx,cy+1);
-  c.fillStyle='#c0392b';c.beginPath();c.moveTo(cx,cy-112);c.lineTo(cx-10,cy-140);c.lineTo(cx+10,cy-140);c.closePath();c.fill();c.strokeStyle='#2a0a06';c.lineWidth=1.5;c.stroke();
+  const c=$('rdC').getContext('2d');c.setTransform(2,0,0,2,0,0);c.drawImage(safeDoor(),0,0,300,300);
+  c.save();c.translate(150,150);c.rotate(RD.th*Math.PI/180);c.drawImage(dialArt(),-150,-150,300,300);c.restore();
+  c.save();c.globalCompositeOperation='soft-light';const g=c.createLinearGradient(40,30,260,270);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.5,'rgba(128,128,128,0)');g.addColorStop(1,'rgba(0,0,0,.7)');c.fillStyle=g;c.beginPath();c.arc(150,150,127,0,TAU);c.fill();c.restore();
+  c.fillStyle='#2a1c08';c.font='34px '+F_OLD;c.textAlign='center';c.textBaseline='middle';c.fillText(rdVal(),150,152);
+  poly(c,[[150,36],[141,10],[159,10]],'#2a0a06');poly(c,[[150,33],[143,11.500],[157,11.500]],'#c2452c');
 }
 function rdLoop(ts){
   if(!modal||modal.id!=='rotary'){RD.raf=0;return}
@@ -49,7 +54,7 @@ function openRotary(title,code,ok){
   let el=$('rotary');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='rotary';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2></h2><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center"><canvas id="rdC" width="300" height="300" style="display:block;width:min(250px,44vh,60vw);height:auto;touch-action:none;cursor:grab"></canvas><div style="flex:1 1 210px;min-width:200px"><div id="rdP" style="font-size:18px;letter-spacing:.2em;color:var(--gold);min-height:1.4em"></div><div id="rdS" class="small" style="min-height:4em;text-align:left"></div><div class="stack" style="margin:8px 0"><button class="btn primary" id="rdL" type="button">Lock in this number</button><button class="btn" id="rdR" type="button">Start over</button><button class="btn" id="rdX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0;text-align:left">Drag the dial with the mouse, or hold A / D. Enter locks the number.</p></div></div></div>';
+    el.innerHTML='<div class="card wide"><h2></h2><div class="side"><canvas id="rdC" class="dial sq" width="600" height="600"></canvas><div><div id="rdP" class="out" style="font-size:26px;margin:0"></div><div id="rdS" role="status" style="min-height:4.6em"></div><div class="stack"><button class="btn primary" id="rdL" type="button">Lock in this number</button><button class="btn" id="rdR" type="button">Start over</button><button class="btn" id="rdX" type="button">Step back</button></div><p class="small">Drag the dial with the mouse, or hold A / D. Enter locks the number.</p></div></div></div>';
     $('view').appendChild(el);
     const cvs=el.querySelector('#rdC');
     const ang=e=>{const r=cvs.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
@@ -65,33 +70,12 @@ function openRotary(title,code,ok){
   if(!RD.raf){RD.t0=0;RD.raf=requestAnimationFrame(rdLoop)}
 }
 /* ===== The grandfather clock: drag the hour hand around a worn clock face ===== */
-const CK={th:0,tg:0,drag:false,raf:0,t0:0,lastTick:0,stains:null};
+const CK={th:0,tg:0,drag:false,raf:0,t0:0,lastTick:0};
 const ckHour=()=>{const h=((Math.round(CK.th/30)%12)+12)%12;return h===0?12:h};
 function ckStatus(){$('ckS').textContent='The hour hand points at '+ckHour()+' o\u2019clock.'}
 function ckDraw(){
-  const c=$('ckC').getContext('2d'),cx=150,cy=150;
-  if(!CK.stains){const r=rng(41);CK.stains=Array.from({length:14},()=>[r()*220+40,r()*220+40,r()*26+8,r()*.12+.04])}
-  c.clearRect(0,0,300,300);
-  let g=c.createRadialGradient(cx-30,cy-30,20,cx,cy,146);g.addColorStop(0,'#c9a24a');g.addColorStop(.8,'#7a5a22');g.addColorStop(1,'#4a3414');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,146,0,6.3);c.fill();
-  g=c.createRadialGradient(cx-20,cy-20,10,cx,cy,128);g.addColorStop(0,'#efe6cf');g.addColorStop(.75,'#ddd0aa');g.addColorStop(1,'#bda977');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,128,0,6.3);c.fill();
-  c.save();c.beginPath();c.arc(cx,cy,128,0,6.3);c.clip();
-  CK.stains.forEach(([x,y,r,a])=>{c.fillStyle='rgba(110,80,40,'+a+')';c.beginPath();c.arc(x,y,r,0,6.3);c.fill()});
-  c.strokeStyle='rgba(70,50,30,.35)';c.lineWidth=1;c.beginPath();c.moveTo(190,60);c.lineTo(176,92);c.lineTo(186,118);c.lineTo(170,150);c.stroke();
-  c.restore();
-  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?5:12;c.strokeStyle='#3a2a18';c.lineWidth=i%5?1:2.2;c.beginPath();c.moveTo(cx+Math.sin(a)*(122-l),cy-Math.cos(a)*(122-l));c.lineTo(cx+Math.sin(a)*122,cy-Math.cos(a)*122);c.stroke()}
-  c.fillStyle='#2b2017';c.font='bold 22px Georgia';c.textAlign='center';c.textBaseline='middle';
-  for(let h=1;h<=12;h++){const a=h*30*Math.PI/180;c.fillText(h,cx+Math.sin(a)*100,cy-Math.cos(a)*100)}
-  /* minute hand, fixed at twelve */
-  c.save();c.translate(cx,cy);c.fillStyle='#1a120c';c.beginPath();c.moveTo(-3,0);c.lineTo(0,-84);c.lineTo(3,0);c.closePath();c.fill();c.restore();
-  /* hour hand, the one you turn */
-  c.save();c.translate(cx,cy);c.rotate(CK.th*Math.PI/180);
-  c.fillStyle='#1a120c';c.beginPath();c.moveTo(-6,10);c.lineTo(-4,-50);c.lineTo(0,-72);c.lineTo(4,-50);c.lineTo(6,10);c.closePath();c.fill();
-  c.strokeStyle=CK.drag?'#e5c279':'rgba(229,194,121,.55)';c.lineWidth=2;c.beginPath();c.arc(0,-60,10,0,6.3);c.stroke();
-  c.restore();
-  g=c.createRadialGradient(cx-3,cy-3,1,cx,cy,9);g.addColorStop(0,'#e5c279');g.addColorStop(1,'#6a4e1e');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,8,0,6.3);c.fill();
+  const c=$('ckC').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,300,300);c.drawImage(faceArt(),0,0,300,300);
+  clockHand(c,0,104,5,false);clockHand(c,CK.th,74,8,CK.drag);brass(c,150,150,7);
 }
 function ckLoop(ts){
   if(!modal||modal.id!=='clockx'){CK.raf=0;return}
@@ -107,7 +91,7 @@ function openClockFace(){
   let el=$('clockx');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='clockx';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2>The grandfather clock</h2><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center"><canvas id="ckC" width="300" height="300" style="display:block;width:min(250px,44vh,60vw);height:auto;touch-action:none;cursor:grab"></canvas><div style="flex:1 1 210px;min-width:200px"><div id="ckS" style="font-size:18px;color:var(--gold);min-height:2.6em;text-align:left"></div><div class="stack" style="margin:8px 0"><button class="btn primary" id="ckSet" type="button">Set the clock</button><button class="btn" id="ckX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0;text-align:left">Drag the hour hand around the face, or hold A / D. Let go and it settles on an hour. Enter sets the clock.</p></div></div></div>';
+    el.innerHTML='<div class="card wide"><h2>The grandfather clock</h2><div class="side"><canvas id="ckC" class="dial" width="600" height="600"></canvas><div><div id="ckS" class="out" role="status"></div><div class="stack"><button class="btn primary" id="ckSet" type="button">Set the clock</button><button class="btn" id="ckX" type="button">Step back</button></div><p class="small">Drag the hour hand around the face, or hold A / D. Let go and it settles on an hour. Enter sets the clock.</p></div></div></div>';
     $('view').appendChild(el);
     const cvs=el.querySelector('#ckC');
     const ang=e=>{const r=cvs.getBoundingClientRect(),a=Math.atan2(e.clientX-(r.left+r.width/2),-(e.clientY-(r.top+r.height/2)))*180/Math.PI;return a<0?a+360:a};
@@ -130,41 +114,14 @@ function c2Status(){
   $('c2ckS').textContent='The hands point to '+c2Hour()+':'+String(c2Minute()).padStart(2,'0')+'.';
 }
 function c2Draw(){
-  const c=$('c2ckC').getContext('2d'),cx=150,cy=150;
-  c.clearRect(0,0,300,300);
-  let g=c.createRadialGradient(120,120,15,150,150,146);
-  g.addColorStop(0,'#c9a24a');g.addColorStop(.8,'#7a5a22');g.addColorStop(1,'#4a3414');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,146,0,Math.PI*2);c.fill();
-  g=c.createRadialGradient(130,130,10,150,150,128);
-  g.addColorStop(0,'#efe6cf');g.addColorStop(.75,'#ddd0aa');g.addColorStop(1,'#bda977');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,128,0,Math.PI*2);c.fill();
-  for(let i=0;i<60;i++){
-    const a=i*Math.PI/30,l=i%5?5:12;
-    c.strokeStyle='#3a2a18';c.lineWidth=i%5?1:2.2;
-    c.beginPath();c.moveTo(cx+Math.sin(a)*(122-l),cy-Math.cos(a)*(122-l));
-    c.lineTo(cx+Math.sin(a)*122,cy-Math.cos(a)*122);c.stroke();
-  }
-  c.fillStyle='#2b2017';c.font='bold 22px Georgia';c.textAlign='center';c.textBaseline='middle';
-  for(let h=1;h<=12;h++){
-    const a=h*Math.PI/6;c.fillText(h,cx+Math.sin(a)*100,cy-Math.cos(a)*100);
-  }
-  function hand(angle,length,width,active){
-    c.save();c.translate(cx,cy);c.rotate(angle*Math.PI/180);
-    c.fillStyle=active?'#704019':'#1a120c';
-    c.beginPath();c.moveTo(-width,10);c.lineTo(-width*.65,-length*.73);
-    c.lineTo(0,-length);c.lineTo(width*.65,-length*.73);c.lineTo(width,10);c.closePath();c.fill();
-    if(active){c.strokeStyle='#e5c279';c.lineWidth=2;c.stroke()}
-    c.restore();
-  }
-  hand(C2CK.hour,72,6,C2CK.drag==='hour');
-  hand(C2CK.minute,105,3,C2CK.drag==='minute');
-  c.fillStyle='#b9914b';c.beginPath();c.arc(cx,cy,7,0,Math.PI*2);c.fill();
+  const c=$('c2ckC').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,300,300);c.drawImage(faceArt(),0,0,300,300);
+  clockHand(c,C2CK.hour,74,8,C2CK.drag==='hour');clockHand(c,C2CK.minute,107,5,C2CK.drag==='minute');brass(c,150,150,7);
 }
 function openClockFace2(){
   let el=$('clock2face');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='clock2face';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2>The grandfather clock</h2><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center"><canvas id="c2ckC" width="300" height="300" style="display:block;width:min(250px,44vh,60vw);height:auto;touch-action:none;cursor:grab" aria-label="Clock with draggable hour and minute hands"></canvas><div style="flex:1 1 210px;min-width:200px"><div id="c2ckS" style="font-size:18px;color:var(--gold);min-height:2.6em;text-align:left"></div><div class="stack" style="margin:8px 0"><button class="btn primary" id="c2ckSet" type="button">Set the clock</button><button class="btn" id="c2ckX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0;text-align:left">Drag the short hand to set the hour and the long hand to set the minutes.</p><p id="c2ckMsg" class="small" style="text-align:left" role="status"></p></div></div></div>';
+    el.innerHTML='<div class="card wide"><h2>The grandfather clock</h2><div class="side"><canvas id="c2ckC" class="dial" width="600" height="600" aria-label="Clock with draggable hour and minute hands"></canvas><div><div id="c2ckS" class="out" role="status"></div><div class="stack"><button class="btn primary" id="c2ckSet" type="button">Set the clock</button><button class="btn" id="c2ckX" type="button">Step back</button></div><p class="small">Drag the short hand to set the hour and the long hand to set the minutes.</p><p id="c2ckMsg" class="out" role="status"></p></div></div></div>';
     $('view').appendChild(el);
     const cvs=el.querySelector('#c2ckC');
     const pos=e=>{

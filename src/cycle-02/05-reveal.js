@@ -43,7 +43,7 @@ function handPrompt(){
   let el=$('hand');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='hand';
-    el.innerHTML='<div class="card" style="text-align:center"><h2>She holds out her hand</h2><p style="color:var(--muted)">She wears your coat. She has your face. She does not ask you to save her. She waits.</p><div class="row"><button class="btn primary" id="hBtn" type="button">Take her hand</button></div></div>';
+    el.innerHTML='<div class="card plain"><h2>She holds out her hand</h2><p>She wears your coat. She has your face. She does not ask you to save her. She waits.</p><div class="row"><button class="btn primary" id="hBtn" type="button">Take her hand</button></div></div>';
     $('view').appendChild(el);el.querySelector('#hBtn').onclick=()=>{closeModal();chooseFinal()};
   }
   openModal('hand',c=>{if(c==='Enter'||c==='Space'||c==='KeyE'){closeModal();chooseFinal()}});

@@ -65,7 +65,7 @@ function openTiming(title,need,ok){
   let el=$('tim');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='tim';
-    el.innerHTML='<div class="card" style="text-align:center"><h2></h2><p class="small">Press the button, or Space, when the white marker is inside the green zone. Do it three times in a row. The marker speeds up.</p><div style="position:relative;height:34px;background:#0b080d;border:1px solid var(--line);border-radius:8px;margin:16px 0;overflow:hidden"><div id="tZone" style="position:absolute;top:0;bottom:0;background:rgba(95,211,95,.45)"></div><div id="tMark" style="position:absolute;top:0;bottom:0;width:6px;background:#fff"></div></div><div id="tOut" style="min-height:1.6em;font-family:var(--ui)"></div><div class="row"><button class="btn primary" id="tGo" type="button">Set the tumbler</button><button class="btn" id="tX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card"><h2></h2><p class="small">Press the button, or Space, when the white marker is inside the green zone. Do it three times in a row. The marker speeds up.</p><div class="thing tumbler"><div id="tZone"></div><div id="tMark"></div></div><div id="tOut" class="out" role="status"></div><div class="row"><button class="btn primary" id="tGo" type="button">Set the tumbler</button><button class="btn" id="tX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);el.querySelector('#tGo').onclick=tmPress;el.querySelector('#tX').onclick=closeModal;
   }
   el.querySelector('h2').textContent=title;TM.need=need;TM.ok=ok;TM.hits=0;tmZone();$('tOut').textContent='';

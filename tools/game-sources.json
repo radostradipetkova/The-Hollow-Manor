@@ -38,6 +38,7 @@
   "src/puzzles/04-late-lock-journal-fragments.js",
   "src/art/07-dressing.js",
   "src/art/08-scenes.js",
+  "src/art/09-surfaces.js",
   "src/core/03-gameplay.js",
   "src/core/04-renderer.js",
   "src/core/05-keyboard-and-controls.js",

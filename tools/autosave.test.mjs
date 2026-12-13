@@ -38,6 +38,10 @@ function harness() {
       return controls.get(id);
     },
     refreshTitleExtras(){},updateHUD(){},initAudio(){},unstick(){},say(){},
+    calls:[],ROUND6:'six',setTimeout(f){state.timers.push(f)},timers:[],
+    addNote(title,text){state.notes.push({title,text})},
+    stageEnd(){state.calls.push('stageEnd')},afterFifth(){state.calls.push('afterFifth')},
+    sqStartDemo(){state.calls.push('seance')},givePart(i){state.calls.push('part'+i);(state.T.parts||=[])[i]=1},
     reset(){
       state.chapter=1;state.roomId='foyer';state.player={x:320,y:250,dir:'up'};
       state.S={};state.T={};state.notes=[];state.hearts=3;
@@ -104,6 +108,32 @@ test('legacy checkpoints still load through their stage path',()=>{
   h.api.continueGame();
   assert.equal(h.state.legacyStage,2);
   assert.equal(h.state.notes[0].title,'Legacy');
+});
+
+/* reload the given stage progress and run whatever the game scheduled */
+function reloadWith(chapter,stage){
+  const h=harness();h.state.chapter=chapter;h.state.T=stage;
+  h.api.saveGame();h.api.continueGame();
+  for(let i=0;i<20&&h.state.timers.length;i++)h.state.timers.shift()();
+  return h.state;
+}
+
+test('a reload while a stage is ending still reaches the next stage',()=>{
+  for(const [chapter,stage] of [[2,{door:true}],[3,{tape:true}],[4,{done:true}],[5,{truth:true}]])
+    assert.deepEqual(reloadWith(chapter,stage).calls,['stageEnd'],'stage '+chapter);
+  assert.deepEqual(reloadWith(3,{ink:true}).calls,[]);
+});
+
+test('a reload in the middle of a scripted scene does not trap the player',()=>{
+  const shut=reloadWith(4,{dollsDone:true,thud:true,doorShut:true});
+  assert.equal(shut.T.doorShut,false);
+  assert.ok(shut.notes.some(n=>n.title==='Round 6'));
+  assert.deepEqual(reloadWith(4,{dollsDone:true}).calls,['afterFifth']);
+  assert.deepEqual(reloadWith(4,{sqp:1}).calls,['seance']);
+});
+
+test('maze parts that were earned but never handed over are granted once',()=>{
+  assert.deepEqual(reloadWith(8,{parts:[1],p1:1,p3:1,cranked:1}).calls,['part2','part6']);
 });
 
 test('invalid or stale snapshots cannot restore arbitrary rooms',()=>{

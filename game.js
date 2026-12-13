@@ -51,6 +51,7 @@ const sfx={
   beat(){tone(62,.16,'sine',.5,-25);setTimeout(()=>tone(54,.18,'sine',.4,-20),170)},
   light(){noise(.25,.12,2500)},
   step(){tone(60+Math.random()*25,.05,'square',.025)},
+  page(){noise(.16,.1,3800);setTimeout(()=>noise(.1,.05,2600),70)},
   bell(){tone(520,.7,'sine',.16);tone(1040,.5,'sine',.05)}
 };
 function toggleMute(){
@@ -76,8 +77,11 @@ function reset(){chapter=1;T={};redMode=false;
 
 /* ================= HUD & MESSAGES ================= */
 const STN=['The Hollow Manor','The Forgotten Wing','The Underground Laboratory','The Nursery','The Mirror Realm','The Heart of the Manor'];
-function updateHUD(){$('stageName').textContent=chapter===8?'The Maze Beneath':chapter===7?'Cycle 02: The Changed Hall':'Stage '+chapter+' of 6: '+STN[chapter-1];
-  $('hearts').innerHTML=[0,1,2].map(i=>'<span class="heart'+(i<hearts?'':' off')+'">&#9829;</span>').join('');
+/* sanity is three candles: lit, or snuffed and smoking */
+const candleSvg=on=>'<svg viewBox="0 0 15 34" class="'+(on?'':'off')+'" aria-hidden="true"><path d="M3 33V15q4.500-2.200 9 0v18z" fill="'+(on?'#d9caa2':'#8b8068')+'"/><path d="M3 18q1.300 4 1.700 0M12 33V15l-2.600-.8V33z" fill="rgba(60,36,14,.4)"/><path d="M7.500 14.500v-3.200" stroke="#1c120a" stroke-width="1.200"/>'+(on?'<g class="fl"><ellipse cx="7.500" cy="7" rx="9" ry="10" fill="#ff9a3c" opacity=".16"/><path d="M7.500 0c3.200 4.600 3.600 7 3.300 8.800a3.300 3.300 0 0 1-6.600 0C3.900 7 4.300 4.600 7.500 0z" fill="#ffae4a"/><path d="M7.500 5c1.600 2.400 1.700 3.500 1.600 4.500a1.600 1.600 0 0 1-3.200 0c-.1-1 0-2.100 1.600-4.500z" fill="#fff2c8"/></g>':'<path class="smoke" d="M7.500 10c-3-3 3-4 .4-7" stroke="#b8b0a0" stroke-width="1" fill="none"/>')+'</svg>';
+const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+function updateHUD(){document.body.dataset.chapter=chapter;$('stageName').textContent=chapter===8?'The Maze Beneath':chapter===7?'Cycle 02: The Changed Hall':'Stage '+chapter+' of 6: '+STN[chapter-1];
+  setHtml($('hearts'),[0,1,2].map(i=>candleSvg(i<hearts)).join(''));$('hearts').setAttribute('aria-label','Sanity: '+hearts+' of 3');
   let h='';
   if(S.brass)h+='<span class="chip key">Brass key</span>';
   if(S.iron)h+='<span class="chip key">Iron key</span>';
@@ -89,7 +93,7 @@ function updateHUD(){$('stageName').textContent=chapter===8?'The Maze Beneath':c
   if(typeof T!=='undefined'&&T&&T.parts&&T.parts.filter(Boolean).length)h+='<span class="chip key">Maze finds '+T.parts.filter(Boolean).length+'/10</span>';
   if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h+='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>';
   if(notes.length)h+='<span class="chip">'+notes.length+(notes.length>1?' notes':' note')+'</span>';
-  $('inv').innerHTML=h;
+  setHtml($('inv'),h.replace(/class="chip( key)?"/g,'class="tag"'));
 }
 function say(t,sec=4){const m=$('msg');m.textContent=t;m.classList.add('show');msgT=sec}
 function heal(){if(hearts<3){hearts++;updateHUD()}}
@@ -111,10 +115,18 @@ function showNote(title,text,cb){noteCb=cb||null;
 }
 function openJournal(){
   $('jInv').textContent='Carrying: '+([S.brass&&'brass key',S.iron&&'iron key'].filter(Boolean).join(', ')||'nothing but a lantern');
-  const box=$('jNotes');box.innerHTML='';
-  if(!notes.length){const p=document.createElement('p');p.className='small';p.textContent='No notes yet. Search the rooms.';box.appendChild(p)}
-  notes.forEach(n=>{const d=document.createElement('div');d.className='n';const b=document.createElement('b');b.textContent=n.title;const t=document.createElement('div');t.textContent=n.text;d.appendChild(b);d.appendChild(t);box.appendChild(d)});
-  openModal('journal',c=>{if(c==='KeyJ'||c==='Escape'||c==='KeyE'||c==='Tab')closeModal()});
+  const box=$('jNotes'),ix=$('jIndex');box.innerHTML=ix.innerHTML='';let at=notes.length-1;
+  const turn=i=>{
+    at=i;box.innerHTML='';const n=notes[i],b=document.createElement('b'),t=document.createElement('div');b.textContent=n.title;t.textContent=n.text;box.append(b,t);box.parentNode.scrollTop=0;
+    [...ix.children].forEach((e,k)=>{e.setAttribute('aria-pressed',k===i);if(k===i)e.scrollIntoView({block:'nearest'})})};
+  if(!notes.length){const p=document.createElement('p');p.textContent='No notes yet. Search the rooms.';box.appendChild(p)}
+  notes.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n.title;b.onclick=()=>{turn(i);sfx.page()};ix.appendChild(b)});
+  openModal('journal',c=>{
+    if(c==='KeyJ'||c==='Escape'||c==='KeyE'||c==='Tab')closeModal();
+    else if((c==='ArrowDown'||c==='KeyS')&&at<notes.length-1){turn(at+1);sfx.page()}
+    else if((c==='ArrowUp'||c==='KeyW')&&at>0){turn(at-1);sfx.page()}
+  });
+  if(notes.length)turn(at);sfx.page();
 }
 
 /* clock */
@@ -155,7 +167,7 @@ function renderSafe(){
   dig.forEach((d,i)=>{
     const el=document.createElement('div');el.className='wheel'+(i===selD?' sel':'');
     const up=document.createElement('button'),dn=document.createElement('button'),dd=document.createElement('div');
-    up.className=dn.className='btn';up.type=dn.type='button';up.textContent='\u25B2';dn.textContent='\u25BC';dd.className='d';dd.textContent=d;
+    up.className=dn.className='btn';up.type=dn.type='button';up.textContent='\u25B2';dn.textContent='\u25BC';dd.className='d';dd.textContent=d;dd.dataset.p=(d+9)%10;dd.dataset.n=(d+1)%10;
     up.setAttribute('aria-label','Increase dial '+(i+1));dn.setAttribute('aria-label','Decrease dial '+(i+1));
     up.onclick=()=>{selD=i;safeTurn(1)};dn.onclick=()=>{selD=i;safeTurn(-1)};
     el.appendChild(up);el.appendChild(dd);el.appendChild(dn);w.appendChild(el);
@@ -299,67 +311,55 @@ let dollSlots=[null,null,null];
 const DH={cv:null,cx:null,raf:0,held:null,px:0,py:0,sx:0,sy:0,drag:false,moved:false,from:null,snap:[0,0,0],bounce:null};
 function dollLabel(id){return DOLL_ITEMS.find(x=>x.id===id)?.name||''}
 function dhDrawPiece(c,id,x,y,s,lift){
-  c.save();c.translate(x,y);c.scale(s,s);
-  if(lift){c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=12;c.shadowOffsetY=6}
+  const w=id==='wardrobe'?48:74,h=id==='wardrobe'?66:56,k=sprite('dh'+id,w,h,c=>{c.translate(w/2,h);
   if(id==='wardrobe'){
-    c.fillStyle='#6a4228';c.fillRect(-20,-58,40,58);c.shadowColor='transparent';
-    c.fillStyle='#8a5a36';c.fillRect(-17,-54,16,50);c.fillRect(1,-54,16,50);
-    c.fillStyle='#4a2c18';c.fillRect(-22,-62,44,6);c.fillRect(-20,-2,4,4);c.fillRect(16,-2,4,4);
-    c.fillStyle='#e5c279';c.beginPath();c.arc(-4,-28,1.8,0,6.3);c.arc(4,-28,1.8,0,6.3);c.fill();
+    block(c,-21,-58,42,57,'#5d3820');rect(c,-24,-63,48,6,'#7a4d2c');poly(c,[[-20,-63],[0,-66],[20,-63]],'#6d4327');
+    for(const a of[-18,1.5]){panel(c,a,-54,16.5,22,'#74482a');panel(c,a,-30,16.5,24,'#74482a')}circ(c,-3,-31,1.5,'#e0b866');circ(c,3,-31,1.5,'#e0b866');rect(c,-20,-3,5,3,'#2c180c');rect(c,15,-3,5,3,'#2c180c');
   }else if(id==='cradle'){
-    c.strokeStyle='#5a3a22';c.lineWidth=4;c.beginPath();c.arc(0,-40,34,.9,2.24);c.stroke();c.shadowColor='transparent';
-    c.fillStyle='#d8c8b0';c.beginPath();c.moveTo(-24,-30);c.quadraticCurveTo(0,-4,24,-30);c.closePath();c.fill();
-    c.fillStyle='#b88a9a';c.beginPath();c.moveTo(-24,-30);c.quadraticCurveTo(-30,-52,-6,-50);c.lineTo(-6,-30);c.closePath();c.fill();
-    c.fillStyle='#efe6ef';c.fillRect(-4,-36,24,6);
-    c.fillStyle='#5a3a22';c.fillRect(-14,-14,3,9);c.fillRect(11,-14,3,9);
+    c.strokeStyle='#4f311c';c.lineWidth=4;c.beginPath();c.arc(0,-40,37,.85,2.29);c.stroke();
+    poly(c,[[-27,-34],[27,-34],[20,-12],[-20,-12]],'#7b5231');for(let i=-3;i<4;i++)line(c,[[i*7,-34],[i*5.500,-12]],'rgba(30,16,6,.6)',1);rect(c,-29,-37,58,4,'#8d6240');
+    c.fillStyle='#936a71';c.beginPath();c.moveTo(-28,-35);c.quadraticCurveTo(-34,-55,-6,-53);c.lineTo(-4,-35);c.fill();for(let i=0;i<4;i++)line(c,[[-26+i*6,-36],[-27+i*7,-49]],'rgba(50,20,30,.4)',1);
+    c.fillStyle='#d9cdb2';c.beginPath();c.moveTo(-6,-36);c.quadraticCurveTo(10,-44,26,-36);c.fill();
   }else{
-    c.fillStyle='#5a3a22';c.fillRect(-36,-34,6,34);c.fillRect(30,-20,5,20);c.shadowColor='transparent';
-    c.fillStyle='#7a5a3a';c.fillRect(-30,-16,64,8);
-    c.fillStyle='#efe6ef';c.fillRect(-29,-24,16,8);
-    c.fillStyle='#8a6aa0';c.fillRect(-13,-26,46,12);c.fillStyle='#a888c0';c.fillRect(-13,-26,46,3);
-  }
-  c.restore();
+    rect(c,-37,-37,6,37,'#5a3820');circ(c,-34,-39,3.500,'#7a4f2d');rect(c,31,-24,6,24,'#5a3820');circ(c,34,-26,3.500,'#7a4f2d');block(c,-32,-17,64,9,'#6d4628');
+    rr(c,-30,-25,17,9,3,'#d9cdb2');block(c,-14,-27,45,14,'#5b4a6b','cloth',.9);for(let i=0;i<5;i++)rect(c,-12+i*9,-26,4,12,'rgba(200,170,190,.22)');
+  }},{res:3,pad:8,amt:.4});
+  c.save();c.translate(x,y);c.scale(s,s);if(lift){c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=14;c.shadowOffsetY=10}else{c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(0,0,w*.46,3.500,0,0,TAU);c.fill()}
+  c.drawImage(k.cv,-w/2-k.pad,-h-k.pad,k.w,k.h);c.restore();
 }
+/* the toy house: slate roof, papered rooms, a real draught of dust */
+const dollArt=()=>tile('dollhouse',()=>{
+  const cv=mkCv(DHW*2,DHH*2),c=cv.getContext('2d');c.scale(2,2);
+  cover(c,'walnut',0,0,DHW,DHH,.6);pool1(c,DHW,DHH,280,190,330);
+  rglow(c,280,306,210,'0,0,0',.8);
+  /* chimneys, roof */
+  for(const x of[150,392]){block(c,x,60,24,70,'#5a3b33','stone');rect(c,x-3,56,30,6,'#473029')}
+  c.save();poly(c,[[88,172],[280,20],[472,172]],'#3d3a44');c.clip();for(let y=24;y<176;y+=10)for(let x=60+(y/10%2|0)*9;x<500;x+=18){const t=shade('#4a4652',((x*7+y*13)%11-5)*.035);rr(c,x,y,17,12,[0,0,5,5],t);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=.8;c.stroke()}grain(c,'grit',60,10,440,170,.8);vgrad(c,80,20,400,152,[[0,'rgba(255,220,170,.14)'],[1,'rgba(0,0,0,.35)']]);c.restore();
+  line(c,[[84,174],[280,18],[476,174]],'#2a1b12',8);line(c,[[84,172],[280,16],[476,172]],'#7b573a',3);
+  /* body */
+  block(c,104,166,352,142,'#5b4632');rect(c,98,304,364,9,'#3a2818');rect(c,98,304,364,2,'#8a6642');
+  const pat=[(x,y)=>{circ(c,x,y,2,'rgba(90,40,30,.5)');line(c,[[x,y+2],[x,y+7]],'rgba(60,70,40,.5)',1)},(x,y)=>{rect(c,x-1,y-6,1.600,14,'rgba(40,60,70,.4)')},(x,y)=>{poly(c,[[x,y-4],[x+3,y],[x,y+4],[x-3,y]],'rgba(90,40,60,.4)')}];
+  DROOM.forEach((r,i)=>{c.save();c.beginPath();c.rect(r.x,r.y,r.w,r.h);c.clip();rect(c,r.x,r.y,r.w,r.h,['#a08a66','#7f9191','#9c7b83'][i]);
+    for(let y=r.y+8;y<r.y+r.h;y+=15)for(let x=r.x+8+(y/15%2|0)*7;x<r.x+r.w;x+=15)pat[i](x,y);grain(c,'plaster',r.x,r.y,r.w,r.h,.8);stain(c,r.x,r.y,r.w,r.h,'#3a2412',.6,i+3,.7);
+    block(c,r.x,r.y+r.h-15,r.w,15,'#6a4526');rect(c,r.x,r.y+r.h-18,r.w,3,'#4a2f1a');
+    vgrad(c,r.x,r.y,r.w,r.h,[[0,'rgba(0,0,0,.6)'],[.3,'rgba(0,0,0,.08)'],[1,'rgba(0,0,0,.12)']]);hgrad(c,r.x,r.y,r.w,r.h,[[0,'rgba(0,0,0,.45)'],[.12,'rgba(0,0,0,0)'],[.88,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.45)']]);c.restore()});
+  poly(c,[[206,96],[280,56],[354,96]],'#2c2320');line(c,[[206,96],[280,56],[354,96]],'#6e4b31',3);rect(c,200,92,160,5,'#6e4b31');
+  /* stairs, windows */
+  for(let s=0;s<7;s++){block(c,124+s*9,284-s*13,11,8+s*13,'#6d4626');rect(c,123+s*9,283-s*13,13,2,'#9a6d42')}line(c,[[126,262],[188,174]],'#3a2414',3);
+  vgrad(c,390,192,38,44,[[0,'#16202e'],[1,'#3d5468']]);circ(c,418,202,5,'rgba(220,228,236,.8)');c.strokeStyle='#cdbfa2';c.lineWidth=3;c.strokeRect(390,192,38,44);line(c,[[409,192],[409,236]],'#cdbfa2',2);line(c,[[390,214],[428,214]],'#cdbfa2',2);
+  circ(c,280,116,10,'#cdbfa2');circ(c,280,116,7.500,'#2c4052');line(c,[[280,108],[280,124]],'#cdbfa2',1.500);line(c,[[272,116],[288,116]],'#cdbfa2',1.500);
+  rect(c,277,166,6,140,'#3f2a19');rect(c,277,166,1.500,140,'#7b573a');rect(c,104,164,352,13,'#4b3320');rect(c,104,164,352,1.500,'#8a6642');
+  DROOM.forEach((r,i)=>{const x=r.x+15,y=i===0?r.y+16:r.y+15;brass(c,i===0?r.x+r.w-16:x,y,10);c.fillStyle='#231406';c.font='bold 13px '+F_OLD;c.textAlign='center';c.fillText(i+1,i===0?r.x+r.w-16:x,y+4.500)});
+  /* a drawer lined with felt */
+  rr(c,88,318,384,78,4,'#24150b');c.save();rr(c,94,323,372,68,2,'#26382d');c.clip();cover(c,'linen',94,323,372,68,.4);rect(c,94,323,372,68,'rgba(20,44,32,.82)');vgrad(c,94,323,372,68,[[0,'rgba(0,0,0,.7)'],[.3,'rgba(0,0,0,.1)'],[1,'rgba(0,0,0,.2)']]);c.restore();
+  return cv;
+});
 function dhDraw(){
-  const c=DH.cx,t=performance.now()/1000;c.clearRect(0,0,DHW,DHH);
-  /* nursery wall behind the toy */
-  let g=c.createLinearGradient(0,0,0,DHH);g.addColorStop(0,'#2a2030');g.addColorStop(1,'#18121c');c.fillStyle=g;c.fillRect(0,0,DHW,DHH);
-  /* roof */
-  c.fillStyle='#6a3a3a';c.beginPath();c.moveTo(96,170);c.lineTo(280,22);c.lineTo(464,170);c.closePath();c.fill();
-  c.strokeStyle='#4a2626';c.lineWidth=3;c.stroke();
-  for(let i=1;i<7;i++){c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=1;c.beginPath();c.moveTo(96+i*14,170-i*11.3);c.lineTo(464-i*14,170-i*11.3);c.stroke()}
-  /* house body */
-  c.fillStyle='#8a7a9a';c.fillRect(110,166,340,138);
-  /* room interiors */
-  const wall=['#c8b8a0','#b8c4c8','#d0b8c4'];
-  DROOM.forEach((r,i)=>{c.fillStyle=wall[i];c.fillRect(r.x,r.y,r.w,r.h);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(r.x,r.y+r.h-14,r.w,14);c.fillStyle='#6a4a30';c.fillRect(r.x,r.y+r.h-4,r.w,4)});
-  /* attic sits inside the roof: dark slopes around it */
-  c.fillStyle='#4a2828';c.beginPath();c.moveTo(206,96);c.lineTo(280,60);c.lineTo(354,96);c.closePath();c.fill();
-  /* stairs in the hall (corner 1) */
-  c.fillStyle='#7a5a3a';for(let s=0;s<6;s++)c.fillRect(126+s*10,286-s*14,12,6+s*14);
-  /* window in the room on the right (corner 2) */
-  c.fillStyle='#2a3a5a';c.fillRect(392,194,34,40);c.strokeStyle='#efe6ef';c.lineWidth=3;c.strokeRect(392,194,34,40);c.beginPath();c.moveTo(409,194);c.lineTo(409,234);c.moveTo(392,214);c.lineTo(426,214);c.stroke();
-  c.fillStyle='rgba(200,220,255,.25)';c.fillRect(394,196,14,17);
-  /* little round window in the attic (corner 3) */
-  c.fillStyle='#2a3a5a';c.beginPath();c.arc(280,116,9,0,6.3);c.fill();c.strokeStyle='#efe6ef';c.lineWidth=2;c.stroke();
-  /* number plaques + drop highlight */
-  DROOM.forEach((r,i)=>{
-    const hot=DH.held!==null&&dhRoomAt(DH.px,DH.py)===i;
-    if(hot){c.strokeStyle='rgba(255,240,190,.9)';c.lineWidth=3;c.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4)}
-    c.fillStyle='#e5c279';c.beginPath();c.roundRect(r.x+6,r.y+6,20,18,3);c.fill();
-    c.fillStyle='#3a2410';c.font='bold 13px Georgia';c.textAlign='center';c.fillText(i+1,r.x+16,r.y+20);
-  });
-  /* walls between rooms */
-  c.fillStyle='#6a5a7a';c.fillRect(278,166,4,138);c.fillRect(110,166,340,12);
-  /* placed furniture */
+  const c=DH.cx,t=performance.now()/1000;c.drawImage(dollArt(),0,0,DHW,DHH);
+  DROOM.forEach((r,i)=>{if(DH.held!==null&&dhRoomAt(DH.px,DH.py)===i){c.fillStyle='rgba(255,206,128,.16)';c.fillRect(r.x,r.y,r.w,r.h);c.strokeStyle='rgba(255,220,150,.9)';c.lineWidth=2.500;c.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4)}});
   dollSlots.forEach((id,i)=>{if(!id||DH.held===id)return;const r=DROOM[i],sn=DH.snap[i]||0;dhDrawPiece(c,id,r.x+r.w/2+(i===0?20:i===1?-20:0),r.y+r.h-4-sn*8,i===2?.85:1)});
-  /* felt tray */
-  c.fillStyle='#2a3a2a';c.beginPath();c.roundRect(96,318,368,74,10);c.fill();c.strokeStyle='#4a5a3a';c.lineWidth=2;c.stroke();
-  c.fillStyle='rgba(229,194,121,.45)';c.font='bold 10px system-ui,sans-serif';c.textAlign='center';c.fillText('WREN’S FURNITURE',280,333);
   DOLL_ITEMS.forEach((it,k)=>{if(dollSlots.includes(it.id)||DH.held===it.id)return;if(DH.bounce&&DH.bounce.id===it.id)return;const [x,y]=DTRAY[k];dhDrawPiece(c,it.id,x,y+28,.8)});
-  /* bounce back to the tray */
   if(DH.bounce){const b=DH.bounce,f=Math.min(1,(t-b.t)/.3),x=b.x+(b.tx-b.x)*f,y=b.y+(b.ty-b.y)*f-Math.sin(f*3.14)*20;dhDrawPiece(c,b.id,x,y,.8);if(f>=1)DH.bounce=null}
-  /* piece in hand */
   if(DH.held!==null)dhDrawPiece(c,DH.held,DH.px,DH.py+26,1,true);
 }
 function dhLoop(){
@@ -390,7 +390,7 @@ function renderDollhouse(){
   if(DH.cv)return;
   const host=$('dollSlots');host.innerHTML='';host.className='';
   const cv=DH.cv=document.createElement('canvas');
-  cv.style.cssText='display:block;width:100%;aspect-ratio:560/400;margin:10px 0;border-radius:10px;touch-action:none;cursor:grab';
+  cv.className='bench';cv.style.cssText='aspect-ratio:560/400;--ar:1.4';
   host.appendChild(cv);const tray=$('dollTray');if(tray)tray.style.display='none';
   const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=DHW*dpr;cv.height=DHH*dpr;DH.cx=cv.getContext('2d');DH.cx.setTransform(dpr,0,0,dpr,0,0);
   cv.addEventListener('pointerdown',e=>{
@@ -641,7 +641,8 @@ function plate(c,x,y,w,h,txt,size=6,col='#a98440',ink='#231606'){
 function screw(c,x,y,r=1.1){circ(c,x,y,r,'#14100c');circ(c,x-.2,y-.25,r*.72,'#8b8577');line(c,[[x-r*.5,y-r*.2],[x+r*.4,y+r*.1]],'#2a241c',.4)}
 /* glass tube or vessel highlight */
 function sheen(c,x,y,w,h){hgrad(c,x,y,w,h,[[0,'rgba(255,255,255,.05)'],[.18,'rgba(255,255,255,.42)'],[.3,'rgba(255,255,255,.05)'],[.85,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,.18)']])}
-const F_TEXT='"Hollow Text",Georgia,serif',F_OLD='"Hollow Fell","Palatino Linotype",Georgia,serif',F_TYPE='"Hollow Type","Courier New",monospace';
+/* system faces only: nothing to download, nothing to license */
+const F_OLD='"Hoefler Text","Palatino Linotype",Palatino,"Book Antiqua","Noto Serif",serif',F_TEXT=F_OLD,F_TYPE='"American Typewriter","Courier New",Courier,monospace';
 /* ================= ART: ROOM SHELLS =================
    Rooms are painted as an open box: the far wall faces the player and the other three walls fold
    toward the camera. The walkable floor is still exactly 32..608 x 64..352. */
@@ -1857,7 +1858,7 @@ function openSealCode(title,target,ok,intro){
   let el=$('sealCode');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='sealCode';
-    el.innerHTML='<div class="card"><h2></h2><p class="small" style="text-align:center;color:var(--muted)"></p><div class="seals" id="sealRow"></div><div id="sealMsg" role="status" aria-live="polite" style="min-height:1.6em;text-align:center;color:var(--muted);font-family:var(--ui);font-size:14px"></div><div class="row"><button class="btn primary" id="sealTry" type="button">Try the code</button><button class="btn" id="sealX" type="button">Step back</button></div><p class="small" style="text-align:center">Type a number under each seal. Backspace goes back. Enter tries. Esc closes.</p></div>';
+    el.innerHTML='<div class="card wide"><h2></h2><p class="sub"></p><div class="thing"><div class="seals" id="sealRow"></div></div><div id="sealMsg" class="out" role="status" aria-live="polite"></div><div class="row"><button class="btn primary" id="sealTry" type="button">Try the code</button><button class="btn" id="sealX" type="button">Step back</button></div><p class="small">Type a number under each seal. Backspace goes back. Enter tries. Esc closes.</p></div>';
     $('view').appendChild(el);
     el.querySelector('#sealTry').onclick=trySealCode;el.querySelector('#sealX').onclick=closeSeal;
   }
@@ -1931,7 +1932,7 @@ function hint6(){
 function openChoice(){
   let ch=$('choice');
   if(!ch){ch=document.createElement('div');ch.className='screen';ch.id='choice';
-    ch.innerHTML='<div class="card" style="text-align:center"><h2>The Final Choice</h2><p style="color:var(--muted)">The machine hums. From a glass cylinder, your friend\u2019s voice: "Please. Choose."</p><div class="row" style="flex-direction:column;align-items:stretch"></div></div>';
+    ch.innerHTML='<div class="card plain"><h2>The Final Choice</h2><p>The machine hums. From a glass cylinder, your friend\u2019s voice: "Please. Choose."</p><div class="row stack"></div></div>';
     [['destroy','Destroy the machine'],['rescue','Rescue your friend'],['accept','Accept the manor\u2019s offer'],['remember','Remember who you are']].forEach(([k,l])=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=l;b.onclick=()=>{closeModal();chooseEnding(k)};ch.querySelector('.row').appendChild(b)});
     $('view').appendChild(ch)}
   ch.querySelector('.row').children[3].hidden=true;
@@ -1971,8 +1972,8 @@ function wrapLines(c,s,w){const out=[];let l='';for(const q of s.split(' ')){con
 function flashEnd(kind){
   mode='fin';
   let f=$('fin');
-  if(!f){f=document.createElement('div');f.id='fin';f.style.cssText='position:absolute;inset:0;background:#000;color:#4cff7a;font:700 clamp(12px,2.6vw,20px)/1.9 "Courier New",monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:9;letter-spacing:.08em';$('view').appendChild(f)}
-  f.innerHTML='';f.style.display='flex';f.style.background='#fff';setTimeout(()=>{f.style.background='#000'},90);
+  if(!f){f=document.createElement('div');f.id='fin';$('view').appendChild(f)}
+  f.innerHTML='';f.style.display='flex';if(!OPT.calm){f.style.background='#d8d2c2';setTimeout(()=>{f.style.background='#000'},90)}
   const L=kind==='together'?['SUBJECT 07','SUBJECTS 07-A TO 07-D: REINTEGRATED','CHOICE ORIGIN: SUBJECT','OBSERVATION CYCLE: TERMINATED','Nobody is watching.']:kind==='remember'?['SUBJECT 07','MEMORY RESTORATION: INCOMPLETE','Physical escape: SUCCESSFUL','Simulated escape: NOT REQUIRED','Observation cycle terminated.','\u00a0','Subject 08 has woken up.']:kind==='destroy'?['SUBJECT 07','MEMORY WIPES: TERMINATED','CONTAINMENT: FAILED','The thing the machine was holding is awake.']:['SUBJECT 07','MEMORY RESTORATION COMPLETE','Simulated escape: SUCCESSFUL','Physical escape: FAILED','Beginning next observation cycle...'];
   L.forEach((t,i)=>setTimeout(()=>{const d=document.createElement('div');d.textContent=t;f.appendChild(d);if(i===0)sfx.scare()},500+i*650));
   setTimeout(()=>{f.style.display='none';f.innerHTML='';reset();mode='title';$('title').classList.add('on')},500+L.length*650+2400);
@@ -2069,16 +2070,16 @@ ROOMS.library.objs.unshift(...BK.map((b,i)=>({x:70+i*42,y:12,w:26,h:46,label:'Pr
  w.act=()=>{if(T.door)return;openTypeCode('The hidden lock','729',doorOk,'Type the three numbers the doll said twice, in the order they first appeared.')}}
 /* Stage 4: play the music box keys */
 const KP={s:'',t:'',ok:null,
-  press(n){tone([262,294,330,349,392,440,494,523][n-1],.7,'triangle',.2);this.s=(this.s+n).slice(-this.t.length);$('kOut').textContent=this.s.split('').map(d=>['do','re','mi','fa','sol','la','ti','high do'][d-1]).join('   ');if(this.s.replace(/8/g,'1')===this.t){const f=this.ok;closeModal();setTimeout(f,200)}},
+  press(n){tone([262,294,330,349,392,440,494,523][n-1],.7,'triangle',.2);{const k=$('kRow').children[n-1];k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),140)}this.s=(this.s+n).slice(-this.t.length);$('kOut').textContent=this.s.split('').map(d=>['do','re','mi','fa','sol','la','ti','high do'][d-1]).join('   ');if(this.s.replace(/8/g,'1')===this.t){const f=this.ok;closeModal();setTimeout(f,200)}},
   clear(){this.s='';$('kOut').textContent=''}};
 function openKeys(title,target,ok,intro){
   let el=$('keys');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='keys';
-    el.innerHTML='<div class="card" style="text-align:center"><h2></h2><p class="small" id="kIntro"></p><div class="row" id="kRow"></div><div id="kOut" style="min-height:2em;font:700 24px system-ui,sans-serif;letter-spacing:.3em"></div><div class="row"><button class="btn" id="kClear" type="button">Clear</button><button class="btn" id="kX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card wide"><h2></h2><p class="small" id="kIntro"></p><div class="row" id="kRow"></div><div id="kOut" role="status"></div><div class="row"><button class="btn" id="kClear" type="button">Clear</button><button class="btn" id="kX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     const row=el.querySelector('#kRow');
-    ['do','re','mi','fa','sol','la','ti','high do'].forEach((n,i)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=(i+1)+' '+n;b.onclick=()=>KP.press(i+1);row.appendChild(b)});
+    ['do','re','mi','fa','sol','la','ti','high do'].forEach((n,i)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.style.setProperty('--i',i);b.innerHTML='<b>'+(i+1)+'</b><span>'+n+'</span>';b.onclick=()=>KP.press(i+1);row.appendChild(b)});
     el.querySelector('#kX').onclick=closeModal;el.querySelector('#kClear').onclick=()=>KP.clear();
   }
   el.querySelector('h2').textContent=title;$('kIntro').textContent=intro;
@@ -2381,7 +2382,7 @@ function openFinal5(){
   let ch=$('final5');
   if(!ch){
     ch=document.createElement('div');ch.className='screen';ch.id='final5';
-    ch.innerHTML='<div class="card" style="text-align:center"><h2>The Last Choice</h2><p style="color:var(--muted)">The machine waits. Mara waits. Behind you, in the dark, so do the others.</p><div class="row" style="flex-direction:column;align-items:stretch"></div></div>';
+    ch.innerHTML='<div class="card plain"><h2>The Last Choice</h2><p>The machine waits. Mara waits. Behind you, in the dark, so do the others.</p><div class="row stack"></div></div>';
     [['yes','Say yes, again'],['no','Say no'],['together','We choose together']].forEach(([k,l])=>{
       const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=l;
       b.onclick=()=>{closeModal();
@@ -2426,7 +2427,7 @@ function startCycle2(wiped){wiped=wiped===true;
   if(wiped){JB=notes.length?notes.slice():(JB||[]);try{localStorage.setItem('hmJB',JSON.stringify(JB))}catch(e){}}
   let nn=wiped?[]:notes;try{const d=JSON.parse(localStorage.getItem('hmCP'));if(!wiped&&d&&Array.isArray(d.n)&&!nn.length)nn=d.n}catch(e){}
   reset();notes=nn;chapter=7;T={wiped,jok:!wiped};mode='play';initAudio();roomId='foyer2';player.x=320;player.y=300;player.dir='up';
-  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;updateHUD();
+  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;updateHUD();chapterPlate();
   say(wiped?'You are back in the entrance hall. Your journal is gone, and your head feels strangely empty, like a room someone has cleared. Something here must remember for you.':'You are back in the entrance hall. The portraits are still there. The library, the dining room. But something is different.',9);
   saveGame();
 }
@@ -2640,7 +2641,7 @@ function openTiming(title,need,ok){
   let el=$('tim');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='tim';
-    el.innerHTML='<div class="card" style="text-align:center"><h2></h2><p class="small">Press the button, or Space, when the white marker is inside the green zone. Do it three times in a row. The marker speeds up.</p><div style="position:relative;height:34px;background:#0b080d;border:1px solid var(--line);border-radius:8px;margin:16px 0;overflow:hidden"><div id="tZone" style="position:absolute;top:0;bottom:0;background:rgba(95,211,95,.45)"></div><div id="tMark" style="position:absolute;top:0;bottom:0;width:6px;background:#fff"></div></div><div id="tOut" style="min-height:1.6em;font-family:var(--ui)"></div><div class="row"><button class="btn primary" id="tGo" type="button">Set the tumbler</button><button class="btn" id="tX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card"><h2></h2><p class="small">Press the button, or Space, when the white marker is inside the green zone. Do it three times in a row. The marker speeds up.</p><div class="thing tumbler"><div id="tZone"></div><div id="tMark"></div></div><div id="tOut" class="out" role="status"></div><div class="row"><button class="btn primary" id="tGo" type="button">Set the tumbler</button><button class="btn" id="tX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);el.querySelector('#tGo').onclick=tmPress;el.querySelector('#tX').onclick=closeModal;
   }
   el.querySelector('h2').textContent=title;TM.need=need;TM.ok=ok;TM.hits=0;tmZone();$('tOut').textContent='';
@@ -2684,25 +2685,29 @@ function wgPlug(c,k,x,y,lift){
   c.strokeStyle='rgba(60,25,8,.6)';c.lineWidth=1;for(let i=11;i<20;i+=3){c.beginPath();c.moveTo(i,-4);c.lineTo(i,4);c.stroke()}
   c.restore();
 }
+const switchArt=()=>tile('switchboard',()=>{
+  const cv=mkCv(WGW*2,WGH*2),c=cv.getContext('2d');c.scale(2,2);cover(c,'walnut',0,0,WGW,WGH,.6);panel(c,10,10,WGW-20,WGH-20);
+  c.save();c.beginPath();c.rect(14,14,WGW-28,WGH-28);c.clip();cover(c,'iron',14,14,WGW-28,WGH-28,.8);rect(c,14,14,WGW-28,WGH-28,'rgba(8,10,12,.5)');stain(c,14,14,WGW-28,WGH-28,'#6b3417',.7,21,1);stain(c,14,14,WGW-28,WGH-28,'#05070a',.8,5,1.2);c.restore();
+  /* dead rows of older sockets between the two strips */
+  for(let j=0;j<7;j++)for(let i=0;i<9;i++){const x=150+i*34,y=66+j*36;circ(c,x,y,7.500,'#0b0b0b');ring(c,x,y,6.500,6.500,'rgba(168,130,70,.42)',1.600);circ(c,x,y,3,'#000')}
+  /* scorch where it failed */
+  rglow(c,330,190,120,'0,0,0',.75);
+  plate(c,WGW/2-128,21,256,19,'Vane Estate. House exchange No. 4',11);
+  for(const[x,y]of[[26,26],[WGW-26,26],[26,WGH-26],[WGW-26,WGH-26]])screw(c,x,y,4.500);
+  rect(c,16,46,50,WGH-72,'#07080a');hgrad(c,16,46,50,WGH-72,[[0,'rgba(255,255,255,.07)'],[1,'rgba(0,0,0,0)']]);
+  block(c,WGR-34,44,108,WGH-70,'#3a2817');panel(c,WGR-34,44,108,WGH-70);
+  for(let j=0;j<4;j++){const y=wgY(j);c.save();c.beginPath();c.roundRect(WGR+19,y-14,42,28,3);c.clip();cover(c,'card',WGR+19,y-14,42,28,.4);c.restore()}
+  pool1(c,WGW,WGH,WGW/2,WGH/2,390);return cv;
+});
 function wgDraw(){
   const c=WG.cx,t=performance.now()/1000,wire=T.wire,ord=T.wireOrd;
   c.save();c.clearRect(0,0,WGW,WGH);
   if(WG.shk>0){c.translate((Math.random()-.5)*WG.shk*10,(Math.random()-.5)*WG.shk*10)}
   /* panel: dark wood frame, slate face */
-  let g=c.createLinearGradient(0,0,0,WGH);g.addColorStop(0,'#2a1d16');g.addColorStop(1,'#140d0a');c.fillStyle=g;c.fillRect(0,0,WGW,WGH);
-  g=c.createLinearGradient(0,0,WGW,WGH);g.addColorStop(0,'#1d2126');g.addColorStop(1,'#101317');c.fillStyle=g;c.fillRect(14,14,WGW-28,WGH-28);
-  c.strokeStyle='#4a3626';c.lineWidth=2;c.strokeRect(14,14,WGW-28,WGH-28);
-  for(const [x,y] of [[24,24],[WGW-24,24],[24,WGH-24],[WGW-24,WGH-24]]){c.fillStyle='#8a6a34';c.beginPath();c.arc(x,y,4,0,6.3);c.fill();c.fillStyle='#d9b36a';c.beginPath();c.arc(x-1,y-1,1.6,0,6.3);c.fill()}
-  /* faint scratched lettering */
-  c.fillStyle='rgba(229,194,121,.35)';c.font='bold 11px Georgia';c.textAlign='center';c.fillText('VANE ESTATE  ·  HOUSE EXCHANGE  No. 4',WGW/2,34);
-  /* left rail where the loose cables hang */
-  c.fillStyle='#0b0d10';c.fillRect(14,40,52,WGH-62);c.strokeStyle='#2c3138';c.strokeRect(14,40,52,WGH-62);
-  /* right jack strip */
-  c.fillStyle='#24201a';c.fillRect(WGR-34,44,108,WGH-70);c.strokeStyle='#5a4630';c.strokeRect(WGR-34,44,108,WGH-70);
+  let g;c.drawImage(switchArt(),0,0,WGW,WGH);
   for(let j=0;j<4;j++){
     const y=wgY(j),k=ord[j],lit=wire[k]===j,fl=lit?1:Math.max(0,Math.sin(t*(2.1+j*.37)+j*1.9))**3*.8+.06*Math.random();
     /* enamel label with the socket's symbol */
-    c.fillStyle='#d9cfb4';c.beginPath();c.roundRect(WGR+20,y-13,40,26,4);c.fill();
     wgSym(c,WSYM[k],WGR+31,y,6,'#2b2117',2.2);
     /* indicator lamp (flickers until wired) */
     const col=CAB[k][3];
@@ -2757,7 +2762,7 @@ function openWires(ok){
   let el=$('wires');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='wires';
-    el.innerHTML='<div class="card" style="max-width:680px;text-align:center;padding:clamp(12px,2.4vw,24px)"><h2 style="margin:0 0 .2em">The switchboard</h2><canvas id="wCv" style="display:block;width:100%;aspect-ratio:600/340;margin:8px 0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div id="wOut" role="status" aria-live="polite" style="min-height:1.6em;font-family:var(--ui)"></div><p class="small" style="margin:.3em 0 .6em">Drag each cable to the socket with the same colour and symbol, or tap a cable and then a socket. Keys: 1\u20134 picks a cable, then 1\u20134 picks a socket.</p><div class="row"><button class="btn" id="wX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card" style="max-width:900px"><h2>The switchboard</h2><canvas id="wCv" class="bench" style="aspect-ratio:600/340;--ar:1.765"></canvas><div id="wOut" class="out" role="status" aria-live="polite"></div><p class="small">Drag each cable to the socket with the same colour and symbol, or tap a cable and then a socket. Keys: 1\u20134 picks a cable, then 1\u20134 picks a socket.</p><div class="row"><button class="btn" id="wX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     const cv=WG.cv=el.querySelector('#wCv'),dpr=Math.min(2,window.devicePixelRatio||1);
     cv.width=WGW*dpr;cv.height=WGH*dpr;WG.cx=cv.getContext('2d');WG.cx.setTransform(dpr,0,0,dpr,0,0);
@@ -2877,7 +2882,7 @@ function startMaze(keep){
   if(keep===true&&chapter===8&&T.parts){hearts=3;T.sp=[320,300];T.coal=0;T.st=null}
   else{T={vis:{},parts:[],sp:[320,300]}}
   chapter=8;mode='play';roomId='m0';player.x=320;player.y=300;player.dir='up';
-  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;invuln=0;updateHUD();
+  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;invuln=0;updateHUD();chapterPlate();
   say('The machine is not here. It is beneath the house, and the house has built a maze around the stairs. Ten rooms. Ten parts.',8);
   saveGame();
 }
@@ -2979,22 +2984,29 @@ function asmDrawPart(c,k,x,y,s,ghost){
 function asmDrawScrap(c,j,x,y,lift){
   c.save();c.translate(x,y);c.rotate(lift?0:((j*37)%9-4)*.02);
   if(lift){c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=12;c.shadowOffsetY=6}
-  c.fillStyle='#dccda6';c.beginPath();c.moveTo(-30,-20);c.lineTo(28,-21);c.lineTo(31,19);c.lineTo(-29,21);c.closePath();c.fill();c.shadowColor='transparent';
+  c.fillStyle=c.createPattern(TILE['sw-paper'],'repeat');c.beginPath();c.moveTo(-30,-20);c.lineTo(28,-21);c.lineTo(31,19);c.lineTo(-29,21);c.closePath();c.fill();c.shadowColor='transparent';hgrad(c,-29,-19,58,38,[[0,'rgba(70,40,12,.4)'],[.3,'rgba(70,40,12,0)'],[1,'rgba(70,40,12,.3)']]);
   c.strokeStyle='rgba(43,33,23,.25)';c.lineWidth=1;for(let i=-10;i<=10;i+=5){c.beginPath();c.moveTo(-24,i);c.lineTo(24,i);c.stroke()}
-  c.fillStyle='#2b2117';c.textAlign='center';c.font='bold 14px Georgia';c.fillText(ASM_NOTE[j][0],0,3);
-  c.font='9px Georgia';c.fillText('note '+(j+5),0,15);
+  c.fillStyle='#2b2117';c.textAlign='center';c.font='bold 15px '+F_OLD;c.fillText(ASM_NOTE[j][0],0,3);
+  c.font='11px '+F_OLD;c.fillText('note '+(j+5),0,15);
   c.restore();
 }
+const benchArt=()=>tile('bench',()=>{
+  const cv=mkCv(AW*2,AH*2),c=cv.getContext('2d');c.scale(2,2);
+  for(let i=0;i<5;i++){block(c,0,i*76,AW,75,shade('#4a3019',(i%2?.04:-.05)),'wood',1);rect(c,0,i*76+75,AW,1.400,'#0c0704')}
+  stain(c,0,0,AW,AH,'#0d0703',.8,33,1.2);for(const[x,y,r]of[[236,96,15],[398,318,11]])ring(c,x,y,r,r*.96,'rgba(20,10,4,.5)',2);
+  const r=rng(8);for(let i=0;i<40;i++){const x=r()*AW,y=r()*AH;line(c,[[x,y],[x+r()*26-13,y+r()*10-5]],'rgba(255,220,170,.09)',.8)}
+  /* tool tray, green baize mat, pin rack */
+  rr(c,10,22,152,306,4,'#1b1009');c.save();c.beginPath();c.rect(16,44,140,278);c.clip();cover(c,'leather',16,44,140,278,.5);vgrad(c,16,44,140,278,[[0,'rgba(0,0,0,.6)'],[.12,'rgba(0,0,0,.1)'],[1,'rgba(0,0,0,.3)']]);c.restore();
+  c.save();c.beginPath();c.rect(182,52,240,236);c.clip();cover(c,'linen',182,52,240,236,.5);rect(c,182,52,240,236,'rgba(16,40,32,.84)');c.restore();c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.500;c.strokeRect(182,52,240,236);
+  block(c,434,50,174,216,'#5b3a20');panel(c,434,50,174,216);
+  plate(c,51,27,70,14,'Parts',10);plate(c,248,30,104,15,'The Unwinder',10);plate(c,470,30,82,15,'Song rack',10);
+  pool1(c,AW,AH,310,180,430);return cv;
+});
 function asmDraw(){
   const c=AS.cx,t=performance.now()/1000,P=T.asmP,N=T.asmN;
   c.clearRect(0,0,AW,AH);
   /* workbench wood */
-  let g=c.createLinearGradient(0,0,0,AH);g.addColorStop(0,'#3a2818');g.addColorStop(1,'#20150c');c.fillStyle=g;c.fillRect(0,0,AW,AH);
-  c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;for(let y=8;y<AH;y+=22){c.beginPath();c.moveTo(0,y);c.bezierCurveTo(200,y+6,420,y-6,AW,y+3);c.stroke()}
-  /* parts tray */
-  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.roundRect(12,24,148,300,10);c.fill();
-  c.fillStyle='rgba(229,194,121,.45)';c.font='bold 10px system-ui,sans-serif';c.textAlign='center';c.fillText('PARTS',86,40);
-  c.fillText('THE UNWINDER',300,40);c.fillText('SONG RACK',510,40);
+  c.drawImage(benchArt(),0,0,AW,AH);
   /* ghost outlines for the next missing parts */
   for(let k=0;k<4;k++)if(!P[k]){const [x,y]=ASM_PARTS[k][1];asmDrawPart(c,k,x,y,1,true)}
   /* placed parts, in build order */
@@ -3002,11 +3014,10 @@ function asmDraw(){
   /* tray parts */
   for(let k=0;k<4;k++)if(!P[k]&&AS.held!==k){const [x,y]=ASM_PARTS[k][2];asmDrawPart(c,k,x,y,k===0?.6:.9)}
   /* rack with six numbered pins */
-  c.fillStyle='#2a1c10';c.beginPath();c.roundRect(436,50,170,214,8);c.fill();c.strokeStyle='#6a5a40';c.lineWidth=2;c.stroke();
   for(let s=0;s<6;s++){const [x,y]=asmSlot(s);
     if(N[s])asmDrawScrap(c,s,x,y);
     else{c.setLineDash([4,3]);c.strokeStyle=AS.held!==null&&AS.held>=4&&Math.hypot(AS.px-x,AS.py-y)<34?'rgba(255,240,190,.9)':'rgba(229,194,121,.3)';c.lineWidth=1.5;c.strokeRect(x-30,y-21,60,42);c.setLineDash([]);
-      c.fillStyle='rgba(229,194,121,.5)';c.font='bold 16px Georgia';c.textAlign='center';c.fillText(s+5,x,y+6)}
+      c.fillStyle='rgba(229,194,121,.5)';c.font='20px '+F_OLD;c.textAlign='center';c.fillText(s+5,x,y+6)}
     c.fillStyle='#b48a3e';c.beginPath();c.arc(x,y-17,2.5,0,6.3);c.fill()}
   /* loose note scraps along the front of the bench */
   for(const j of AS.pile)if(AS.held!==j+4){const [x,y]=asmPilePos(j);asmDrawScrap(c,j,x,y)}
@@ -3060,7 +3071,7 @@ function openAssemble(ok){
   let el=$('asm');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='asm';
-    el.innerHTML='<div class="card" style="max-width:720px;text-align:center;padding:clamp(12px,2.4vw,24px)"><h2 style="margin:0 0 .2em">The workbench</h2><canvas id="aCv" style="display:block;width:100%;aspect-ratio:640/380;margin:8px 0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div id="aOut" role="status" aria-live="polite" style="min-height:1.6em;font-family:var(--ui)"></div><p class="small" style="margin:.3em 0 .6em">Drag the parts into the Unwinder, or tap a part and then tap where it goes. Build it from the bottom up. Then pin each note to its number on the rack. Keys: 1–4 for the parts, 5–9 and 0 for the notes.</p><div class="row"><button class="btn" id="aX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card" style="max-width:900px"><h2>The workbench</h2><canvas id="aCv" class="bench" style="aspect-ratio:640/380;--ar:1.684"></canvas><div id="aOut" class="out" role="status" aria-live="polite"></div><p class="small">Drag the parts into the Unwinder, or tap a part and then tap where it goes. Build it from the bottom up. Then pin each note to its number on the rack. Keys: 1–4 for the parts, 5–9 and 0 for the notes.</p><div class="row"><button class="btn" id="aX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     const cv=AS.cv=el.querySelector('#aCv'),dpr=Math.min(2,window.devicePixelRatio||1);
     cv.width=AW*dpr;cv.height=AH*dpr;AS.cx=cv.getContext('2d');AS.cx.setTransform(dpr,0,0,dpr,0,0);
@@ -3208,7 +3219,7 @@ function handPrompt(){
   let el=$('hand');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='hand';
-    el.innerHTML='<div class="card" style="text-align:center"><h2>She holds out her hand</h2><p style="color:var(--muted)">She wears your coat. She has your face. She does not ask you to save her. She waits.</p><div class="row"><button class="btn primary" id="hBtn" type="button">Take her hand</button></div></div>';
+    el.innerHTML='<div class="card plain"><h2>She holds out her hand</h2><p>She wears your coat. She has your face. She does not ask you to save her. She waits.</p><div class="row"><button class="btn primary" id="hBtn" type="button">Take her hand</button></div></div>';
     $('view').appendChild(el);el.querySelector('#hBtn').onclick=()=>{closeModal();chooseFinal()};
   }
   openModal('hand',c=>{if(c==='Enter'||c==='Space'||c==='KeyE'){closeModal();chooseFinal()}});
@@ -3254,26 +3265,31 @@ function rdLock(){
   if(RD.step>=3){rdStatus('Click. The handle turns.');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='rotary'){closeModal();RD.ok()}},700)}
   else rdStatus();
 }
+/* the dial itself is baked once; only its rotation is live */
+const dialArt=()=>tile('safedial',()=>{
+  const cv=mkCv(600,600),c=cv.getContext('2d');c.scale(2,2);c.translate(150,150);
+  circ(c,0,0,128,'#15120f');let g=c.createRadialGradient(-40,-50,10,0,0,128);g.addColorStop(0,'#3a3430');g.addColorStop(.7,'#191513');g.addColorStop(1,'#060504');c.fillStyle=g;c.beginPath();c.arc(0,0,126,0,TAU);c.fill();
+  c.save();c.beginPath();c.arc(0,0,126,0,TAU);c.clip();grain(c,'metal',-130,-130,260,260,.5);c.restore();
+  for(let i=0;i<100;i++){c.save();c.rotate(i*TAU/100);const n=i%10?i%5?5:8:13;rect(c,i%10?-.4:-1,-123,i%10?.9:2,n,i%10?'rgba(224,210,180,.6)':'#eadfc2');c.restore()}
+  c.fillStyle='#eadfc2';c.font='30px '+F_OLD;c.textAlign='center';c.textBaseline='middle';for(let n=0;n<10;n++){c.save();c.rotate(-n*TAU/10);c.fillText(n,0,-91);c.restore()}
+  ring(c,0,0,71,71,'rgba(224,210,180,.28)',1);
+  /* milled brass knob */
+  for(let i=0;i<60;i++){c.save();c.rotate(i*TAU/60);hgrad(c,-3.4,-64,6.8,14,[[0,'#3c290e'],[.45,'#dcb76c'],[1,'#4a3313']]);c.restore()}
+  g=c.createLinearGradient(-50,-50,50,50);g.addColorStop(0,'#e7c988');g.addColorStop(.45,'#8a6630');g.addColorStop(1,'#4b3312');c.fillStyle=g;c.beginPath();c.arc(0,0,55,0,TAU);c.fill();
+  c.save();c.beginPath();c.arc(0,0,55,0,TAU);c.clip();grain(c,'metal',-60,-60,120,120,.8);c.restore();ring(c,0,0,40,40,'rgba(40,24,6,.55)',1.4);
+  return cv;
+});
+const safeDoor=()=>tile('safedoor',()=>{
+  const cv=mkCv(600,600),c=cv.getContext('2d');c.scale(2,2);cover(c,'iron',0,0,300,300,.7);vgrad(c,0,0,300,300,[[0,'rgba(255,255,255,.1)'],[1,'rgba(0,0,0,.5)']]);
+  panel(c,9,9,282,282);stain(c,0,0,300,300,'#5c2f16',.6,9,1);for(const[x,y]of[[20,20],[280,20],[20,280],[280,280]])screw(c,x,y,4.5);
+  rglow(c,150,158,146,'0,0,0',.85);circ(c,150,150,134,'#1c1a18');const g=c.createLinearGradient(20,20,280,280);g.addColorStop(0,'#a9a69c');g.addColorStop(.5,'#4c4a46');g.addColorStop(1,'#8b877c');c.fillStyle=g;c.beginPath();c.arc(150,150,134,0,TAU);c.arc(150,150,128,0,TAU,true);c.fill();return cv;
+});
 function rdDraw(){
-  const cv2=$('rdC'),c=cv2.getContext('2d'),cx=150,cy=150;
-  c.clearRect(0,0,300,300);
-  let g=c.createRadialGradient(cx-30,cy-30,20,cx,cy,142);g.addColorStop(0,'#e5c279');g.addColorStop(.7,'#9a7430');g.addColorStop(1,'#5a4318');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,142,0,6.3);c.fill();
-  c.save();c.translate(cx,cy);c.rotate(RD.th*Math.PI/180);
-  for(let i=0;i<60;i++){c.rotate(Math.PI/30);c.fillStyle=i%6?'#6a4e1e':'#2a1c08';c.fillRect(-1,-141,2,i%6?6:10)}
-  c.fillStyle='#1a140a';c.beginPath();c.arc(0,0,122,0,6.3);c.fill();
-  c.strokeStyle='#caa24a';c.lineWidth=2;c.beginPath();c.arc(0,0,122,0,6.3);c.stroke();
-  for(let n=0;n<10;n++){
-    c.save();c.rotate(-n*36*Math.PI/180);
-    c.fillStyle='#e5c279';c.font='bold 26px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(n,0,-92);
-    c.fillRect(-1,-120,2,10);c.restore();
-    c.save();c.rotate((-n*36-18)*Math.PI/180);c.fillStyle='#7a5e28';c.fillRect(-1,-120,2,6);c.restore();
-  }
-  c.restore();
-  g=c.createRadialGradient(cx-8,cy-8,4,cx,cy,34);g.addColorStop(0,'#d8b45a');g.addColorStop(1,'#6a4e1e');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,34,0,6.3);c.fill();c.strokeStyle='#2a1c08';c.lineWidth=2;c.stroke();
-  c.fillStyle='#2a1c08';c.font='bold 30px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(rdVal(),cx,cy+1);
-  c.fillStyle='#c0392b';c.beginPath();c.moveTo(cx,cy-112);c.lineTo(cx-10,cy-140);c.lineTo(cx+10,cy-140);c.closePath();c.fill();c.strokeStyle='#2a0a06';c.lineWidth=1.5;c.stroke();
+  const c=$('rdC').getContext('2d');c.setTransform(2,0,0,2,0,0);c.drawImage(safeDoor(),0,0,300,300);
+  c.save();c.translate(150,150);c.rotate(RD.th*Math.PI/180);c.drawImage(dialArt(),-150,-150,300,300);c.restore();
+  c.save();c.globalCompositeOperation='soft-light';const g=c.createLinearGradient(40,30,260,270);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.5,'rgba(128,128,128,0)');g.addColorStop(1,'rgba(0,0,0,.7)');c.fillStyle=g;c.beginPath();c.arc(150,150,127,0,TAU);c.fill();c.restore();
+  c.fillStyle='#2a1c08';c.font='34px '+F_OLD;c.textAlign='center';c.textBaseline='middle';c.fillText(rdVal(),150,152);
+  poly(c,[[150,36],[141,10],[159,10]],'#2a0a06');poly(c,[[150,33],[143,11.500],[157,11.500]],'#c2452c');
 }
 function rdLoop(ts){
   if(!modal||modal.id!=='rotary'){RD.raf=0;return}
@@ -3286,7 +3302,7 @@ function openRotary(title,code,ok){
   let el=$('rotary');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='rotary';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2></h2><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center"><canvas id="rdC" width="300" height="300" style="display:block;width:min(250px,44vh,60vw);height:auto;touch-action:none;cursor:grab"></canvas><div style="flex:1 1 210px;min-width:200px"><div id="rdP" style="font-size:18px;letter-spacing:.2em;color:var(--gold);min-height:1.4em"></div><div id="rdS" class="small" style="min-height:4em;text-align:left"></div><div class="stack" style="margin:8px 0"><button class="btn primary" id="rdL" type="button">Lock in this number</button><button class="btn" id="rdR" type="button">Start over</button><button class="btn" id="rdX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0;text-align:left">Drag the dial with the mouse, or hold A / D. Enter locks the number.</p></div></div></div>';
+    el.innerHTML='<div class="card wide"><h2></h2><div class="side"><canvas id="rdC" class="dial sq" width="600" height="600"></canvas><div><div id="rdP" class="out" style="font-size:26px;margin:0"></div><div id="rdS" role="status" style="min-height:4.6em"></div><div class="stack"><button class="btn primary" id="rdL" type="button">Lock in this number</button><button class="btn" id="rdR" type="button">Start over</button><button class="btn" id="rdX" type="button">Step back</button></div><p class="small">Drag the dial with the mouse, or hold A / D. Enter locks the number.</p></div></div></div>';
     $('view').appendChild(el);
     const cvs=el.querySelector('#rdC');
     const ang=e=>{const r=cvs.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
@@ -3302,33 +3318,12 @@ function openRotary(title,code,ok){
   if(!RD.raf){RD.t0=0;RD.raf=requestAnimationFrame(rdLoop)}
 }
 /* ===== The grandfather clock: drag the hour hand around a worn clock face ===== */
-const CK={th:0,tg:0,drag:false,raf:0,t0:0,lastTick:0,stains:null};
+const CK={th:0,tg:0,drag:false,raf:0,t0:0,lastTick:0};
 const ckHour=()=>{const h=((Math.round(CK.th/30)%12)+12)%12;return h===0?12:h};
 function ckStatus(){$('ckS').textContent='The hour hand points at '+ckHour()+' o\u2019clock.'}
 function ckDraw(){
-  const c=$('ckC').getContext('2d'),cx=150,cy=150;
-  if(!CK.stains){const r=rng(41);CK.stains=Array.from({length:14},()=>[r()*220+40,r()*220+40,r()*26+8,r()*.12+.04])}
-  c.clearRect(0,0,300,300);
-  let g=c.createRadialGradient(cx-30,cy-30,20,cx,cy,146);g.addColorStop(0,'#c9a24a');g.addColorStop(.8,'#7a5a22');g.addColorStop(1,'#4a3414');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,146,0,6.3);c.fill();
-  g=c.createRadialGradient(cx-20,cy-20,10,cx,cy,128);g.addColorStop(0,'#efe6cf');g.addColorStop(.75,'#ddd0aa');g.addColorStop(1,'#bda977');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,128,0,6.3);c.fill();
-  c.save();c.beginPath();c.arc(cx,cy,128,0,6.3);c.clip();
-  CK.stains.forEach(([x,y,r,a])=>{c.fillStyle='rgba(110,80,40,'+a+')';c.beginPath();c.arc(x,y,r,0,6.3);c.fill()});
-  c.strokeStyle='rgba(70,50,30,.35)';c.lineWidth=1;c.beginPath();c.moveTo(190,60);c.lineTo(176,92);c.lineTo(186,118);c.lineTo(170,150);c.stroke();
-  c.restore();
-  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?5:12;c.strokeStyle='#3a2a18';c.lineWidth=i%5?1:2.2;c.beginPath();c.moveTo(cx+Math.sin(a)*(122-l),cy-Math.cos(a)*(122-l));c.lineTo(cx+Math.sin(a)*122,cy-Math.cos(a)*122);c.stroke()}
-  c.fillStyle='#2b2017';c.font='bold 22px Georgia';c.textAlign='center';c.textBaseline='middle';
-  for(let h=1;h<=12;h++){const a=h*30*Math.PI/180;c.fillText(h,cx+Math.sin(a)*100,cy-Math.cos(a)*100)}
-  /* minute hand, fixed at twelve */
-  c.save();c.translate(cx,cy);c.fillStyle='#1a120c';c.beginPath();c.moveTo(-3,0);c.lineTo(0,-84);c.lineTo(3,0);c.closePath();c.fill();c.restore();
-  /* hour hand, the one you turn */
-  c.save();c.translate(cx,cy);c.rotate(CK.th*Math.PI/180);
-  c.fillStyle='#1a120c';c.beginPath();c.moveTo(-6,10);c.lineTo(-4,-50);c.lineTo(0,-72);c.lineTo(4,-50);c.lineTo(6,10);c.closePath();c.fill();
-  c.strokeStyle=CK.drag?'#e5c279':'rgba(229,194,121,.55)';c.lineWidth=2;c.beginPath();c.arc(0,-60,10,0,6.3);c.stroke();
-  c.restore();
-  g=c.createRadialGradient(cx-3,cy-3,1,cx,cy,9);g.addColorStop(0,'#e5c279');g.addColorStop(1,'#6a4e1e');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,8,0,6.3);c.fill();
+  const c=$('ckC').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,300,300);c.drawImage(faceArt(),0,0,300,300);
+  clockHand(c,0,104,5,false);clockHand(c,CK.th,74,8,CK.drag);brass(c,150,150,7);
 }
 function ckLoop(ts){
   if(!modal||modal.id!=='clockx'){CK.raf=0;return}
@@ -3344,7 +3339,7 @@ function openClockFace(){
   let el=$('clockx');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='clockx';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2>The grandfather clock</h2><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center"><canvas id="ckC" width="300" height="300" style="display:block;width:min(250px,44vh,60vw);height:auto;touch-action:none;cursor:grab"></canvas><div style="flex:1 1 210px;min-width:200px"><div id="ckS" style="font-size:18px;color:var(--gold);min-height:2.6em;text-align:left"></div><div class="stack" style="margin:8px 0"><button class="btn primary" id="ckSet" type="button">Set the clock</button><button class="btn" id="ckX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0;text-align:left">Drag the hour hand around the face, or hold A / D. Let go and it settles on an hour. Enter sets the clock.</p></div></div></div>';
+    el.innerHTML='<div class="card wide"><h2>The grandfather clock</h2><div class="side"><canvas id="ckC" class="dial" width="600" height="600"></canvas><div><div id="ckS" class="out" role="status"></div><div class="stack"><button class="btn primary" id="ckSet" type="button">Set the clock</button><button class="btn" id="ckX" type="button">Step back</button></div><p class="small">Drag the hour hand around the face, or hold A / D. Let go and it settles on an hour. Enter sets the clock.</p></div></div></div>';
     $('view').appendChild(el);
     const cvs=el.querySelector('#ckC');
     const ang=e=>{const r=cvs.getBoundingClientRect(),a=Math.atan2(e.clientX-(r.left+r.width/2),-(e.clientY-(r.top+r.height/2)))*180/Math.PI;return a<0?a+360:a};
@@ -3367,41 +3362,14 @@ function c2Status(){
   $('c2ckS').textContent='The hands point to '+c2Hour()+':'+String(c2Minute()).padStart(2,'0')+'.';
 }
 function c2Draw(){
-  const c=$('c2ckC').getContext('2d'),cx=150,cy=150;
-  c.clearRect(0,0,300,300);
-  let g=c.createRadialGradient(120,120,15,150,150,146);
-  g.addColorStop(0,'#c9a24a');g.addColorStop(.8,'#7a5a22');g.addColorStop(1,'#4a3414');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,146,0,Math.PI*2);c.fill();
-  g=c.createRadialGradient(130,130,10,150,150,128);
-  g.addColorStop(0,'#efe6cf');g.addColorStop(.75,'#ddd0aa');g.addColorStop(1,'#bda977');
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,128,0,Math.PI*2);c.fill();
-  for(let i=0;i<60;i++){
-    const a=i*Math.PI/30,l=i%5?5:12;
-    c.strokeStyle='#3a2a18';c.lineWidth=i%5?1:2.2;
-    c.beginPath();c.moveTo(cx+Math.sin(a)*(122-l),cy-Math.cos(a)*(122-l));
-    c.lineTo(cx+Math.sin(a)*122,cy-Math.cos(a)*122);c.stroke();
-  }
-  c.fillStyle='#2b2017';c.font='bold 22px Georgia';c.textAlign='center';c.textBaseline='middle';
-  for(let h=1;h<=12;h++){
-    const a=h*Math.PI/6;c.fillText(h,cx+Math.sin(a)*100,cy-Math.cos(a)*100);
-  }
-  function hand(angle,length,width,active){
-    c.save();c.translate(cx,cy);c.rotate(angle*Math.PI/180);
-    c.fillStyle=active?'#704019':'#1a120c';
-    c.beginPath();c.moveTo(-width,10);c.lineTo(-width*.65,-length*.73);
-    c.lineTo(0,-length);c.lineTo(width*.65,-length*.73);c.lineTo(width,10);c.closePath();c.fill();
-    if(active){c.strokeStyle='#e5c279';c.lineWidth=2;c.stroke()}
-    c.restore();
-  }
-  hand(C2CK.hour,72,6,C2CK.drag==='hour');
-  hand(C2CK.minute,105,3,C2CK.drag==='minute');
-  c.fillStyle='#b9914b';c.beginPath();c.arc(cx,cy,7,0,Math.PI*2);c.fill();
+  const c=$('c2ckC').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,300,300);c.drawImage(faceArt(),0,0,300,300);
+  clockHand(c,C2CK.hour,74,8,C2CK.drag==='hour');clockHand(c,C2CK.minute,107,5,C2CK.drag==='minute');brass(c,150,150,7);
 }
 function openClockFace2(){
   let el=$('clock2face');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='clock2face';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2>The grandfather clock</h2><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center"><canvas id="c2ckC" width="300" height="300" style="display:block;width:min(250px,44vh,60vw);height:auto;touch-action:none;cursor:grab" aria-label="Clock with draggable hour and minute hands"></canvas><div style="flex:1 1 210px;min-width:200px"><div id="c2ckS" style="font-size:18px;color:var(--gold);min-height:2.6em;text-align:left"></div><div class="stack" style="margin:8px 0"><button class="btn primary" id="c2ckSet" type="button">Set the clock</button><button class="btn" id="c2ckX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0;text-align:left">Drag the short hand to set the hour and the long hand to set the minutes.</p><p id="c2ckMsg" class="small" style="text-align:left" role="status"></p></div></div></div>';
+    el.innerHTML='<div class="card wide"><h2>The grandfather clock</h2><div class="side"><canvas id="c2ckC" class="dial" width="600" height="600" aria-label="Clock with draggable hour and minute hands"></canvas><div><div id="c2ckS" class="out" role="status"></div><div class="stack"><button class="btn primary" id="c2ckSet" type="button">Set the clock</button><button class="btn" id="c2ckX" type="button">Step back</button></div><p class="small">Drag the short hand to set the hour and the long hand to set the minutes.</p><p id="c2ckMsg" class="out" role="status"></p></div></div></div>';
     $('view').appendChild(el);
     const cvs=el.querySelector('#c2ckC');
     const pos=e=>{
@@ -3484,11 +3452,11 @@ const LF={ok:null,done:false};
 function lfGo(){
   const rig=$('lfRig').value,tm=$('lfTime').value,bed=$('lfBed').value,f=$('lfF');
   if(LF.done)return;
-  if(!rig||!tm||!bed){f.textContent='Fill every field before restoring the record.';f.style.color='#c9a24a';sfx.bad();return}
+  if(!rig||!tm||!bed){f.textContent='Fill every field before restoring the record.';f.style.color='#6b4a12';sfx.bad();return}
   if(rig==='08'&&tm==='07:00'&&bed==='BED 6'){
-    LF.done=true;f.textContent='Archive integrity: restored';f.style.color='#5fd35f';sfx.solve();
+    LF.done=true;f.textContent='Archive integrity: restored';f.style.color='#27502c';sfx.solve();
     setTimeout(()=>{if(modal&&modal.id==='logform'){closeModal();LF.ok()}},900);
-  }else{f.textContent='Entry rejected: it does not fit the pattern of the other records.';f.style.color='#d0584a';sfx.bad();shake=.2}
+  }else{f.textContent='Entry rejected: it does not fit the pattern of the other records.';f.style.color='#8e2413';sfx.bad();shake=.2}
 }
 function openLogForm(ok){
   let el=$('logform');
@@ -3496,7 +3464,7 @@ function openLogForm(ok){
     el=document.createElement('div');el.className='screen';el.id='logform';
     const opt=a=>'<option value="">Select</option>'+a.map(v=>'<option value="'+v+'">'+v+'</option>').join('');
     const rigs=[...Array(12)].map((_,i)=>String(i+1).padStart(2,'0')),times=[...Array(12)].map((_,i)=>String(i+1).padStart(2,'0')+':00'),beds=[...Array(10)].map((_,i)=>'BED '+(i+1));
-    el.innerHTML='<div class="card lf"><div class="lf-top"><span>Vane Research Facility</span><span class="lf-tools"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d9bfb6" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><button class="lf-x" id="lfX" type="button" aria-label="Step back" title="Step back">\u00d7</button></span></div><div class="lf-body"><h2>Experiment 04</h2><p class="lf-sub">Reconstruct the missing patient record.</p><div class="lf-panel"><div class="lf-row"><label for="lfRig">Rig assignment</label><select id="lfRig" class="lf-sel">'+opt(rigs)+'</select></div><div class="lf-row"><label for="lfTime">Session time</label><select id="lfTime" class="lf-sel">'+opt(times)+'</select></div><div class="lf-row"><label for="lfBed">Patient bed</label><select id="lfBed" class="lf-sel">'+opt(beds)+'</select></div></div><details class="lf-ex"><summary>Archive extract</summary><pre>EXP 1   RIG 02   01:00   BED 9\nEXP 2   RIG 04   03:00   BED 8\nEXP 3   RIG 06   05:00   BED 7\nEXP 4   [ PAGE TORN OUT ]\nEXP 5   RIG 10   09:00   BED 5\nEXP 6   RIG 12   11:00   BED 4</pre></details><button class="lf-btn" id="lfGo" type="button">Restore record</button><div class="lf-foot" id="lfF">Archive integrity: compromised</div></div></div>';
+    el.innerHTML='<div class="card lf"><div class="lf-top"><span>Vane Research Facility</span><span class="lf-tools"><button class="lf-x" id="lfX" type="button" aria-label="Step back" title="Step back">\u00d7</button></span></div><div class="lf-body"><h2>Experiment 04</h2><p class="lf-sub">Reconstruct the missing patient record.</p><div class="lf-panel"><div class="lf-row"><label for="lfRig">Rig assignment</label><select id="lfRig" class="lf-sel">'+opt(rigs)+'</select></div><div class="lf-row"><label for="lfTime">Session time</label><select id="lfTime" class="lf-sel">'+opt(times)+'</select></div><div class="lf-row"><label for="lfBed">Patient bed</label><select id="lfBed" class="lf-sel">'+opt(beds)+'</select></div></div><details class="lf-ex"><summary>Archive extract</summary><pre>EXP 1   RIG 02   01:00   BED 9\nEXP 2   RIG 04   03:00   BED 8\nEXP 3   RIG 06   05:00   BED 7\nEXP 4   [ PAGE TORN OUT ]\nEXP 5   RIG 10   09:00   BED 5\nEXP 6   RIG 12   11:00   BED 4</pre></details><button class="lf-btn" id="lfGo" type="button">Restore record</button><div class="lf-foot" id="lfF">Archive integrity: compromised</div></div></div>';
     $('view').appendChild(el);
     el.querySelector('#lfGo').onclick=lfGo;el.querySelector('#lfX').onclick=closeModal;
   }
@@ -3542,7 +3510,7 @@ ROOMS.lab.objs.unshift(
 const TC={code:'',ok:null,s:'',done:false};
 function tcShow(msg,col){
   const sl=$('tcSlots').children;
-  for(let i=0;i<TC.code.length;i++){const ch=TC.s[i];sl[i].textContent=ch||'';sl[i].style.borderColor=(i===TC.s.length&&!TC.done)?'#e5c279':'#4a4a52'}
+  for(let i=0;i<TC.code.length;i++){const ch=TC.s[i];sl[i].textContent=ch||'';sl[i].classList.toggle('sel',i===TC.s.length&&!TC.done)}
   $('tcM').textContent=msg||'';$('tcM').style.color=col||'';
 }
 function tcKey(n){
@@ -3552,22 +3520,24 @@ function tcKey(n){
 }
 function tcSubmit(){
   if(TC.done)return;
-  if(TC.s.length<TC.code.length){tcShow('Type all '+TC.code.length+' numbers first.','#c9a24a');return}
-  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','#5fd35f');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='typecode'){closeModal();TC.ok()}},800)}
-  else{sfx.bad();shake=.15;TC.s='';tcShow('Nothing moves. The wall stays cold. Try again.','#d0584a')}
+  if(TC.s.length<TC.code.length){tcShow('Type all '+TC.code.length+' numbers first.','');return}
+  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','var(--good)');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='typecode'){closeModal();TC.ok()}},800)}
+  else{sfx.bad();shake=.15;TC.s='';tcShow('Nothing moves. The wall stays cold. Try again.','var(--bad)')}
 }
 function openTypeCode(title,code,ok,intro){
   let el=$('typecode');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='typecode';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:480px"><h2></h2><p class="small" id="tcI"></p><div id="tcSlots" style="display:flex;gap:12px;justify-content:center;margin:18px 0"></div><div id="tcM" class="small" style="min-height:2.4em"></div><div class="row"><button class="btn primary" id="tcGo" type="button">Try it</button><button class="btn" id="tcBk" type="button">Delete</button><button class="btn" id="tcX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0">Type the numbers on your keyboard. Backspace deletes. Enter tries.</p></div>';
+    el.innerHTML='<div class="card"><h2></h2><p class="sub" id="tcI"></p><div id="tcSlots" class="thing"></div><div id="tcM" class="out" role="status"></div><div id="tcPad" role="group" aria-label="Number keys"></div><div class="row"><button class="btn primary" id="tcGo" type="button">Try it</button><button class="btn" id="tcBk" type="button">Delete</button><button class="btn" id="tcX" type="button">Step back</button></div><p class="small">Type the numbers on your keyboard or press them here. Backspace deletes. Enter tries.</p></div>';
     $('view').appendChild(el);
+    /* phones have no keyboard here, so the numbers can be pressed too */
+    for(const n of '1234567890'){const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=n;b.onclick=()=>tcKey(n);el.querySelector('#tcPad').appendChild(b)}
     el.querySelector('#tcGo').onclick=tcSubmit;el.querySelector('#tcX').onclick=closeModal;
     el.querySelector('#tcBk').onclick=()=>{if(!TC.done){TC.s=TC.s.slice(0,-1);tcShow()}};
   }
   el.querySelector('h2').textContent=title;$('tcI').textContent=intro;
   const sl=$('tcSlots');sl.innerHTML='';
-  for(let i=0;i<code.length;i++){const d=document.createElement('div');d.style.cssText='width:64px;height:80px;display:flex;align-items:center;justify-content:center;font:700 38px Georgia,serif;color:#e5c279;background:linear-gradient(145deg,#2a2a30,#1a1a1f);border:2px solid #4a4a52;border-radius:8px;box-shadow:inset 0 3px 8px rgba(0,0,0,.6)';sl.appendChild(d)}
+  for(let i=0;i<code.length;i++){const d=document.createElement('div');d.className='drum';sl.appendChild(d)}
   Object.assign(TC,{code,ok,s:'',done:false});tcShow();
   openModal('typecode',c=>{
     if(c==='Escape')closeModal();
@@ -3587,16 +3557,16 @@ function sjAllPlaced(){return $('sjTray').children.length===0}
 function sjGo(){
   if(SJ.done)return;
   const m=$('sjM');
-  if(!sjAllPlaced()){m.textContent='Sort every entry into a box first.';m.style.color='#c9a24a';return}
+  if(!sjAllPlaced()){m.textContent='Sort every entry into a box first.';m.style.color='';return}
   const ok=[...$('sjT').querySelectorAll('.sjslip')].every(e=>FJT[+e.dataset.i])&&[...$('sjF').querySelectorAll('.sjslip')].every(e=>!FJT[+e.dataset.i]);
-  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='#5fd35f';sfx.solve();setTimeout(()=>{if(modal&&modal.id==='sortj'){closeModal();SJ.ok()}},900)}
-  else{sfx.bad();shake=.2;m.textContent='The pages shudder and slide apart. The house does not like that answer.';m.style.color='#d0584a';[...document.querySelectorAll('#sortj .sjslip')].forEach(e=>$('sjTray').appendChild(e))}
+  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='var(--good)';sfx.solve();setTimeout(()=>{if(modal&&modal.id==='sortj'){closeModal();SJ.ok()}},900)}
+  else{sfx.bad();shake=.2;m.textContent='The pages shudder and slide apart. The house does not like that answer.';m.style.color='var(--bad)';[...document.querySelectorAll('#sortj .sjslip')].forEach(e=>$('sjTray').appendChild(e))}
 }
 function openSortJournal(ok){
   let el=$('sortj');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='sortj';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2>The false journal</h2><p class="small">Drag each entry into the box where it belongs: TRUE or FALSE. (Or click an entry, then click a box.) The house wrote some of these lies.</p><div id="sjTray" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;min-height:60px"></div><div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap"><div class="sjbox" id="sjT"><div class="sjlab" style="color:#5fd35f">TRUE</div><div class="sjlist"></div></div><div class="sjbox" id="sjF"><div class="sjlab" style="color:#d0584a">FALSE</div><div class="sjlist"></div></div></div><div id="sjM" class="small" style="min-height:2.6em;margin-top:8px"></div><div class="row"><button class="btn primary" id="sjGo" type="button">Seal the journal</button><button class="btn" id="sjX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card"><h2>The false journal</h2><p class="small">Drag each entry into the box where it belongs: TRUE or FALSE. (Or click an entry, then click a box.) The house wrote some of these lies.</p><div id="sjTray"></div><div class="sjrow"><div class="sjbox" id="sjT"><div class="sjlab">TRUE</div><div class="sjlist"></div></div><div class="sjbox" id="sjF"><div class="sjlab">FALSE</div><div class="sjlist"></div></div></div><div id="sjM" class="out" role="status"></div><div class="row"><button class="btn primary" id="sjGo" type="button">Seal the journal</button><button class="btn" id="sjX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     el.querySelector('#sjGo').onclick=sjGo;el.querySelector('#sjX').onclick=closeModal;
     [...el.querySelectorAll('.sjbox')].forEach(b=>b.addEventListener('click',()=>{const s=SJ.sel;if(s&&!SJ.done)sjMove(s,b)}));
@@ -3641,7 +3611,7 @@ FRAG.forEach(([r,x,y,l,t],i)=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,
   act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 5',t);if(fragCount()===5)setTimeout(()=>say('That is all five fragments. Something deep in you begins to remember.',6),500)}}));
 function portOk(){T.port=true;heal();sfx.solve();shake=.3;addNote('Nursery rhyme',RHYME2);showNote('Nursery rhyme','The frames click into place. Behind the middle one a panel slides open. Inside, in a child\u2019s handwriting:\n\n'+RHYME2)}
 function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);setTimeout(stageEnd,3200)}
-function beginStage(n){const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();saveGame();return result}
+function beginStage(n){const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();chapterPlate();saveGame();return result}
 function beginStage2(){
   chapter=2;T={route:0,cor:1,good:Math.floor(Math.random()*3)};hearts=3;updateHUD();roomId='corr';player.x=320;player.y=310;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;sfx.door();
@@ -4056,6 +4026,45 @@ function drawTitle(){
 }
 /* a small walking figure, black against the sky */
 function shade1(x,y,s,who,dir,al=1){ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.scale(s,s);drawWalker(ctx,0,0,dir,time*9,true,who,false);ctx.restore()}
+/* ================= ART: SURFACES FOR THE INTERFACE =================
+   Puzzles and papers are made of the same wood, brass, stone and paper as the rooms.
+   Each swatch is painted once and handed to style.css as a custom property. */
+const SWATCH={
+  walnut:['#3b2416','wood',.95],paper:['#d6c69c','paper',.6],brass:['#b8924c','metal',.45],iron:['#34373a','metal',.95],
+  stone:['#57524a','stone',.95],leather:['#341a17','grit',.9],card:['#b9a778','paper',.8],linen:['#8f8468','cloth',.8]
+};
+function swatch(k){const[col,tx,a]=SWATCH[k],n=256,cv=mkCv(n,n),c=cv.getContext('2d');
+  rect(c,0,0,n,n,col);grain(c,tx,0,0,n,n,a,0,0,0,1);const pale=k==='paper'||k==='card'||k==='brass';stain(c,0,0,n,n,pale?'#7a5426':'#1a0f08',pale?.16:.34,k.length*7+3,1);return cv}
+for(const k in SWATCH)try{const cv=swatch(k);TILE['sw-'+k]=cv;document.documentElement.style.setProperty('--tx-'+k,'url('+cv.toDataURL('image/jpeg',.86)+')')}catch(e){}
+
+/* ---------- pieces shared by the puzzle canvases ---------- */
+/* lay a swatch over a rect on any canvas */
+function cover(c,k,x,y,w,h,sc=.5){const p=c.createPattern(TILE['sw-'+k]||(TILE['sw-'+k]=swatch(k)),'repeat');p.setTransform(new DOMMatrix().scale(sc));c.fillStyle=p;c.fillRect(x,y,w,h)}
+/* darken towards the edges, as if one lantern lit the table */
+function pool1(c,w,h,x,y,r){const g=c.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'rgba(255,206,140,.16)');g.addColorStop(.5,'rgba(0,0,0,.1)');g.addColorStop(1,'rgba(0,0,0,.72)');c.fillStyle=g;c.fillRect(0,0,w,h)}
+const ROMAN=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+/* an enamel clock face in a worn brass ring, 300 x 300, baked once */
+const faceArt=()=>tile('clockface',()=>{
+  const cv=mkCv(600,600),c=cv.getContext('2d');c.scale(2,2);c.translate(150,150);
+  const ringG=(r0,r1,a,b)=>{const g=c.createLinearGradient(-r1,-r1,r1,r1);g.addColorStop(0,a);g.addColorStop(.5,b);g.addColorStop(1,a);c.fillStyle=g;c.beginPath();c.arc(0,0,r1,0,TAU);c.arc(0,0,r0,0,TAU,true);c.fill()};
+  circ(c,0,0,147,'#1b1209');ringG(128,146,'#d9b467','#5d431b');ringG(124,130,'#3d2a10','#e6c681');
+  circ(c,0,0,125,'#d8ccab');
+  c.save();c.beginPath();c.arc(0,0,125,0,TAU);c.clip();grain(c,'paper',-130,-130,260,260,.8);stain(c,-130,-130,260,260,'#6b4a24',.55,17,.9);
+  const g=c.createRadialGradient(-26,-34,20,0,0,128);g.addColorStop(0,'rgba(255,250,232,.4)');g.addColorStop(.7,'rgba(120,84,40,.06)');g.addColorStop(1,'rgba(50,30,12,.62)');c.fillStyle=g;c.fillRect(-130,-130,260,260);
+  c.strokeStyle='rgba(60,42,26,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(44,-112);c.lineTo(30,-70);c.lineTo(39,-44);c.lineTo(22,-12);c.moveTo(30,-70);c.lineTo(12,-58);c.moveTo(39,-44);c.lineTo(60,-36);c.stroke();c.restore();
+  for(let i=0;i<60;i++){c.save();c.rotate(i*TAU/60);rect(c,i%5?-.5:-1.3,-120,i%5?1:2.6,i%5?5:9,'#2b1e12');c.restore()}
+  c.strokeStyle='rgba(43,30,18,.6)';c.lineWidth=.7;for(const r of[121,113,74]){c.beginPath();c.arc(0,0,r,0,TAU);c.stroke()}
+  c.fillStyle='#22170d';c.font='26px '+F_OLD;c.textAlign='center';c.textBaseline='middle';
+  for(let h=0;h<12;h++){c.save();c.rotate(h*TAU/12);c.translate(0,-93);if(h>3&&h<9)c.rotate(Math.PI);c.fillText(ROMAN[h],0,1);c.restore()}
+  c.font='italic 11px '+F_OLD;c.fillText('Vane',0,-44);return cv;
+});
+/* blued-steel clock hands */
+function clockHand(c,deg,len,w,held){
+  c.save();c.translate(150,150);c.save();c.translate(2.5,3.5);c.rotate(deg*Math.PI/180);c.globalAlpha=.35;handPath(c,len,w);c.fillStyle='#000';c.fill();c.restore();
+  c.rotate(deg*Math.PI/180);const g=c.createLinearGradient(-w,0,w,0);g.addColorStop(0,held?'#8a5a24':'#2e2c33');g.addColorStop(.5,held?'#5c3812':'#111015');g.addColorStop(1,'#08070a');handPath(c,len,w);c.fillStyle=g;c.fill();
+  if(held){c.strokeStyle='rgba(242,206,132,.9)';c.lineWidth=1.4;c.stroke()}c.restore();
+}
+function handPath(c,l,w){c.beginPath();c.moveTo(-w*.5,16);c.lineTo(-w*.34,-l*.5);c.arc(0,-l*.62,w*1.15,2.2,TAU+.95);c.lineTo(w*.34,-l*.5);c.lineTo(w*.5,16);c.closePath();c.moveTo(-w*.5,-l*.72);c.lineTo(0,-l);c.lineTo(w*.5,-l*.72);c.closePath()}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
@@ -4065,7 +4074,7 @@ function start(skip){
   if(skip===true){beginPlay();return}
   runIntro();
 }
-function beginPlay(){mode='play';fade=1;say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
+function beginPlay(){mode='play';fade=1;chapterPlate();say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
 function changeRoom(to,sx,sy){
   sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
   ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;
@@ -4373,9 +4382,9 @@ function draw(){
   if(hearts===1&&mode==='play'){const g=ctx.createRadialGradient(W/2,H/2,H*.5,W/2,H/2,H);g.addColorStop(0,'rgba(60,8,10,0)');g.addColorStop(1,'rgba(60,8,10,'+(OPT.calm?.3:.26+.1*Math.sin(time*2.6))+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   if(flash>0)rect(ctx,0,0,W,H,'rgba(110,8,10,'+flash*(OPT.calm?.3:.62)+')');
   finish();
-  if(roomT>0&&mode!=='over'){
-    ctx.save();ctx.globalAlpha=clamp(roomT,0,1)*clamp((3-roomT)*2.4,0,1);ctx.font='27px '+F_OLD;ctx.textAlign='center';ctx.fillStyle='#efe4cc';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=12;ctx.fillText(room().name,W/2,H-66);ctx.shadowBlur=0;
-    const w=ctx.measureText(room().name).width/2+10,g=ctx.createLinearGradient(W/2-w,0,W/2+w,0);g.addColorStop(0,'rgba(201,162,74,0)');g.addColorStop(.5,'rgba(201,162,74,.8)');g.addColorStop(1,'rgba(201,162,74,0)');ctx.fillStyle=g;ctx.fillRect(W/2-w,H-56,w*2,1);ctx.restore();
+  if(roomT>0&&mode==='play'){
+    ctx.save();ctx.globalAlpha=clamp(roomT,0,1)*clamp((3-roomT)*2.4,0,1);ctx.font='27px '+F_OLD;ctx.textAlign='center';ctx.fillStyle='#efe4cc';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=12;ctx.fillText(room().name,W/2,H-88);ctx.shadowBlur=0;
+    const w=ctx.measureText(room().name).width/2+10,g=ctx.createLinearGradient(W/2-w,0,W/2+w,0);g.addColorStop(0,'rgba(201,162,74,0)');g.addColorStop(.5,'rgba(201,162,74,.8)');g.addColorStop(1,'rgba(201,162,74,0)');ctx.fillStyle=g;ctx.fillRect(W/2-w,H-78,w*2,1);ctx.restore();
   }
   if(fade>0)rect(ctx,0,0,W,H,'rgba(2,1,3,'+Math.min(1,fade)+')');
 }
@@ -4384,10 +4393,11 @@ function finish(){if(OPT.calm)return;ctx.save();ctx.globalCompositeOperation='ov
 /* ================= INPUT ================= */
 function handleKey(code){
   if(code==='KeyM'){toggleMute();return}
-  if(mode==='title'){if(code==='Enter')start();return}
+  if(mode==='title'){if(code==='Enter'){if($('bContinue').hidden)start();else continueGame()}return}
   if(mode==='reveal'){if(code==='Escape'||code==='Enter'||code==='Space')RV.t=Math.max(RV.t,12.4);return}
   if(mode==='intro'){if(code==='Escape')endIntro();else if(code==='Enter'||code==='Space'||code==='KeyE')nextCard();return}
-  if(mode==='over'||mode==='win'){if(code==='Enter')start(true);return}
+  if(mode==='over'){if(code==='Enter')restartStage();return}
+  if(mode==='win'){if(code==='Enter')start(true);return}
   if(mode==='modal'){if(modal)modal.key(code);return}
   if(mode==='play'){
     if(code==='KeyE')interact();
@@ -4400,11 +4410,17 @@ function handleKey(code){
 const GAMEKEYS=['KeyW','KeyA','KeyS','KeyD','KeyE','KeyH','KeyJ','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const f=document.activeElement,typing=!!f&&/^(INPUT|SELECT|SUMMARY)$/.test(f.tagName),press=!!f&&/^(BUTTON|SUMMARY)$/.test(f.tagName)&&(e.code==='Enter'||e.code==='Space');
+  /* a focused button or field keeps its own keys; Tab walks through an open screen */
+  if(press&&mode!=='play')return;
+  if(mode==='modal'&&(typing&&/^(Arrow|Space)/.test(e.code)||e.code==='Tab'&&modal&&modal.id!=='journal')){keys[e.code]=false;return}
   if(GAMEKEYS.includes(e.code)&&mode!=='title')e.preventDefault();
   keys[e.code]=true;
   if(!e.repeat)handleKey(e.code);
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
+/* a mouse click should not leave a button holding the keyboard */
+addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>b.blur(),0)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 $('bStart').onclick=()=>start();$('bAgain').onclick=()=>start(true);
@@ -4468,11 +4484,19 @@ function runIntro(deck,done){DECK=deck||CARDS;DONE=done||null;
   let el=$('intro');
   if(!el){
     el=document.createElement('div');el.id='intro';
-    el.style.cssText='position:absolute;inset:0;z-index:8;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6%;text-align:center;cursor:pointer';
-    el.innerHTML='<div id="iHead" style="font:700 clamp(11px,2vw,14px) \'Courier New\',monospace;letter-spacing:.14em;color:#6fbf8a;margin-bottom:1.4em"></div><div id="iBody" style="font:italic clamp(16px,3vw,26px)/1.6 Georgia,serif;color:#eee3cf;max-width:30em;min-height:6em;white-space:pre-line"></div><div style="position:absolute;bottom:4%;font:13px system-ui,sans-serif;color:#8a8070">Click or press Enter to continue. Esc to skip.</div>';
+    el.innerHTML='<div id="iHead"></div><canvas id="iWave" width="840" height="92" aria-hidden="true"></canvas><div id="iBody"></div><div id="iFoot">Click or press Enter to continue. Esc to skip.</div>';
     $('view').appendChild(el);el.onclick=nextCard;
   }
-  el.style.display='flex';nextCard();
+  el.classList.toggle('black',DECK!==CARDS);el.style.display='flex';nextCard();requestAnimationFrame(waveLoop);
+}
+/* the voicemail trace: swells while the message is still being spoken */
+let wvA=0;
+function waveLoop(t){
+  const cv=$('iWave');if(mode!=='intro'||!cv)return;
+  const card=DECK[I.i],on=!!(card&&card[2]),c=cv.getContext('2d'),live=on&&(I.t||VA&&!VA.paused&&!VA.ended);
+  cv.style.visibility=on?'visible':'hidden';wvA+=((live?1:.04)-wvA)*.07;c.clearRect(0,0,840,92);
+  if(on)for(let i=0;i<120;i++){const f=OPT.calm?i*.7:t*.004+i*.7,e=Math.sin(i/120*Math.PI),h=2+e*wvA*40*Math.abs(Math.sin(f)*Math.sin(f*.37+i)*Math.sin(t*.0021+i*.09));c.fillStyle=i%9?'rgba(216,171,98,.75)':'rgba(196,57,31,.9)';c.fillRect(i*7,46-h,3,h*2)}
+  requestAnimationFrame(waveLoop);
 }
 function nextCard(){
   if(I.t){clearInterval(I.t);I.t=null;$('iBody').textContent=I.full;return}
@@ -4491,8 +4515,15 @@ function endIntro(){stopVoice();
 /* ================= MENU, SAVE, OPTIONS ================= */
 function toast(t){
   let el=$('toast');
-  if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:absolute;right:12px;top:12px;padding:6px 14px;background:rgba(13,10,16,.88);border:1px solid var(--line);border-radius:999px;font:600 12px var(--ui);color:var(--gold);letter-spacing:.06em;text-transform:uppercase;opacity:0;transition:opacity .4s;pointer-events:none;z-index:6';$('view').appendChild(el)}
+  if(!el){el=document.createElement('div');el.id='toast';$('view').appendChild(el)}
   el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.style.opacity=0},2600);
+}
+/* a black plate with the chapter's name while the next part of the house is found */
+function chapterPlate(){
+  let p=$('plate');if(!p){p=document.createElement('div');p.id='plate';p.innerHTML='<div><span></span><b></b></div>';document.body.appendChild(p)}
+  p.querySelector('span').textContent=chapter<7?'Stage '+chapter+' of 6':chapter===7?'Cycle 02':'Below the house';
+  p.querySelector('b').textContent=chapter<7?STN[chapter-1]:chapter===7?'The Changed Hall':'The Maze Beneath';
+  p.classList.remove('on');void p.offsetWidth;p.classList.add('on');clearTimeout(chapterPlate.t);chapterPlate.t=setTimeout(()=>p.classList.remove('on'),3700);
 }
 /* ===== AUTOSAVE V2: persist room, items and puzzle progress ===== */
 const SAVE_KEY='hm',SAVE_VERSION=2;
@@ -4517,6 +4548,21 @@ function saveGame(){
     if(json!==lastSaveJson){localStorage.setItem(SAVE_KEY,json);lastSaveJson=json}
     return true;
   }catch(e){return false}
+}
+/* a reload can land between a solved puzzle and the timer or note that was about to pay it off: finish the job */
+function repairProgress(){
+  const TT=T,later=(f,ms)=>setTimeout(()=>{if(T===TT)f()},ms);
+  if(chapter===2&&T.door||chapter===3&&T.tape||chapter===4&&T.done||chapter===5&&T.truth){later(stageEnd,2200);return}
+  if(chapter===4){
+    if(T.doorShut){T.doorShut=false;addNote('Round 6',ROUND6)}
+    if(T.dollsDone&&!T.thud)later(afterFifth,1200);
+    if(T.sqp===1)sqStartDemo(1800);
+  }
+  if(chapter===8){
+    const won=[T.p1,T.p2,T.p3,T.p4,T.p5,T.p6,T.cranked,T.p8,T.p9,T.p10];
+    const pay=()=>{const i=won.findIndex((v,k)=>v&&!(T.parts||[])[k]);if(i<0)return;if(mode==='play')givePart(i);later(pay,900)};
+    later(pay,1200);
+  }
 }
 function validSnapshot(d){
   return !!(d&&d.v===SAVE_VERSION&&Number.isInteger(d.c)&&d.c>=1&&d.c<=8&&
@@ -4558,6 +4604,7 @@ function restoreSnapshot(d){
   mode='play';initAudio();unstick();updateHUD();
   lastSaveJson='';autosaveClock=0;saveGame();
   say('Progress restored. You are back where you left off.',4);
+  repairProgress();
   return true;
 }
 function cpLabel(c){return c===8?'The Maze':c===7?'Cycle 02':'Stage '+c+': '+STN[c-1]}
@@ -4589,6 +4636,7 @@ function continueGame(){
 function openMenu(){
   if(mode!=='play')return;
   $('vol').value=Math.round(vol*100);$('bSound').textContent='Sound: '+(muted?'off':'on');$('bVoice').textContent='Voice-over: '+(voiceOn?'on':'off');
+  $('oBright').value=Math.round(OPT.bright*100);$('bCalm').textContent='Reduced effects: '+(OPT.calm?'on':'off');
   openModal('menu',c=>{if(c==='Escape'||c==='KeyP')closeModal()});
 }
 function restartStage(){
@@ -4602,6 +4650,9 @@ function quitToTitle(){
 $('bMenu').onclick=e=>{e.currentTarget.blur();if(mode==='play')openMenu();else if(modal&&modal.id==='menu')closeModal()};
 $('mResume').onclick=closeModal;$('mStage').onclick=restartStage;$('mQuit').onclick=quitToTitle;$('bQuit2').onclick=quitToTitle;
 $('bVoice').onclick=e=>{e.currentTarget.blur();voiceOn=!voiceOn;e.currentTarget.textContent='Voice-over: '+(voiceOn?'on':'off');if(!voiceOn)stopVoice()};
+$('oBright').oninput=e=>{OPT.bright=e.target.value/100;saveOpts()};
+$('bCalm').onclick=e=>{OPT.calm=!OPT.calm;e.currentTarget.textContent='Reduced effects: '+(OPT.calm?'on':'off');document.body.classList.toggle('calm',OPT.calm);saveOpts()};
+document.body.classList.toggle('calm',OPT.calm);
 $('bRetry').onclick=restartStage;$('bContinue').onclick=continueGame;
 $('vol').oninput=e=>{vol=e.target.value/100;if(master&&!muted)master.gain.value=vol};
 
@@ -4610,6 +4661,7 @@ reset();
 let last=performance.now();
 function frame(t){
   const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(document.body.dataset.mode!==mode)document.body.dataset.mode=mode;
   update(dt);stepFx(dt);draw();
   if(mode==='play'||mode==='modal'){
     autosaveClock+=dt;

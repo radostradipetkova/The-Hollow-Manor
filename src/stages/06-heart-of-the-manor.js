@@ -21,7 +21,7 @@ function openSealCode(title,target,ok,intro){
   let el=$('sealCode');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='sealCode';
-    el.innerHTML='<div class="card"><h2></h2><p class="small" style="text-align:center;color:var(--muted)"></p><div class="seals" id="sealRow"></div><div id="sealMsg" role="status" aria-live="polite" style="min-height:1.6em;text-align:center;color:var(--muted);font-family:var(--ui);font-size:14px"></div><div class="row"><button class="btn primary" id="sealTry" type="button">Try the code</button><button class="btn" id="sealX" type="button">Step back</button></div><p class="small" style="text-align:center">Type a number under each seal. Backspace goes back. Enter tries. Esc closes.</p></div>';
+    el.innerHTML='<div class="card wide"><h2></h2><p class="sub"></p><div class="thing"><div class="seals" id="sealRow"></div></div><div id="sealMsg" class="out" role="status" aria-live="polite"></div><div class="row"><button class="btn primary" id="sealTry" type="button">Try the code</button><button class="btn" id="sealX" type="button">Step back</button></div><p class="small">Type a number under each seal. Backspace goes back. Enter tries. Esc closes.</p></div>';
     $('view').appendChild(el);
     el.querySelector('#sealTry').onclick=trySealCode;el.querySelector('#sealX').onclick=closeSeal;
   }
@@ -95,7 +95,7 @@ function hint6(){
 function openChoice(){
   let ch=$('choice');
   if(!ch){ch=document.createElement('div');ch.className='screen';ch.id='choice';
-    ch.innerHTML='<div class="card" style="text-align:center"><h2>The Final Choice</h2><p style="color:var(--muted)">The machine hums. From a glass cylinder, your friend\u2019s voice: "Please. Choose."</p><div class="row" style="flex-direction:column;align-items:stretch"></div></div>';
+    ch.innerHTML='<div class="card plain"><h2>The Final Choice</h2><p>The machine hums. From a glass cylinder, your friend\u2019s voice: "Please. Choose."</p><div class="row stack"></div></div>';
     [['destroy','Destroy the machine'],['rescue','Rescue your friend'],['accept','Accept the manor\u2019s offer'],['remember','Remember who you are']].forEach(([k,l])=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=l;b.onclick=()=>{closeModal();chooseEnding(k)};ch.querySelector('.row').appendChild(b)});
     $('view').appendChild(ch)}
   ch.querySelector('.row').children[3].hidden=true;
@@ -135,8 +135,8 @@ function wrapLines(c,s,w){const out=[];let l='';for(const q of s.split(' ')){con
 function flashEnd(kind){
   mode='fin';
   let f=$('fin');
-  if(!f){f=document.createElement('div');f.id='fin';f.style.cssText='position:absolute;inset:0;background:#000;color:#4cff7a;font:700 clamp(12px,2.6vw,20px)/1.9 "Courier New",monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:9;letter-spacing:.08em';$('view').appendChild(f)}
-  f.innerHTML='';f.style.display='flex';f.style.background='#fff';setTimeout(()=>{f.style.background='#000'},90);
+  if(!f){f=document.createElement('div');f.id='fin';$('view').appendChild(f)}
+  f.innerHTML='';f.style.display='flex';if(!OPT.calm){f.style.background='#d8d2c2';setTimeout(()=>{f.style.background='#000'},90)}
   const L=kind==='together'?['SUBJECT 07','SUBJECTS 07-A TO 07-D: REINTEGRATED','CHOICE ORIGIN: SUBJECT','OBSERVATION CYCLE: TERMINATED','Nobody is watching.']:kind==='remember'?['SUBJECT 07','MEMORY RESTORATION: INCOMPLETE','Physical escape: SUCCESSFUL','Simulated escape: NOT REQUIRED','Observation cycle terminated.','\u00a0','Subject 08 has woken up.']:kind==='destroy'?['SUBJECT 07','MEMORY WIPES: TERMINATED','CONTAINMENT: FAILED','The thing the machine was holding is awake.']:['SUBJECT 07','MEMORY RESTORATION COMPLETE','Simulated escape: SUCCESSFUL','Physical escape: FAILED','Beginning next observation cycle...'];
   L.forEach((t,i)=>setTimeout(()=>{const d=document.createElement('div');d.textContent=t;f.appendChild(d);if(i===0)sfx.scare()},500+i*650));
   setTimeout(()=>{f.style.display='none';f.innerHTML='';reset();mode='title';$('title').classList.add('on')},500+L.length*650+2400);

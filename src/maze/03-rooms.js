@@ -91,7 +91,7 @@ function startMaze(keep){
   if(keep===true&&chapter===8&&T.parts){hearts=3;T.sp=[320,300];T.coal=0;T.st=null}
   else{T={vis:{},parts:[],sp:[320,300]}}
   chapter=8;mode='play';roomId='m0';player.x=320;player.y=300;player.dir='up';
-  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;invuln=0;updateHUD();
+  ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;invuln=0;updateHUD();chapterPlate();
   say('The machine is not here. It is beneath the house, and the house has built a maze around the stairs. Ten rooms. Ten parts.',8);
   saveGame();
 }

@@ -51,6 +51,7 @@ const sfx={
   beat(){tone(62,.16,'sine',.5,-25);setTimeout(()=>tone(54,.18,'sine',.4,-20),170)},
   light(){noise(.25,.12,2500)},
   step(){tone(60+Math.random()*25,.05,'square',.025)},
+  page(){noise(.16,.1,3800);setTimeout(()=>noise(.1,.05,2600),70)},
   bell(){tone(520,.7,'sine',.16);tone(1040,.5,'sine',.05)}
 };
 function toggleMute(){
@@ -76,8 +77,11 @@ function reset(){chapter=1;T={};redMode=false;
 
 /* ================= HUD & MESSAGES ================= */
 const STN=['The Hollow Manor','The Forgotten Wing','The Underground Laboratory','The Nursery','The Mirror Realm','The Heart of the Manor'];
-function updateHUD(){$('stageName').textContent=chapter===8?'The Maze Beneath':chapter===7?'Cycle 02: The Changed Hall':'Stage '+chapter+' of 6: '+STN[chapter-1];
-  $('hearts').innerHTML=[0,1,2].map(i=>'<span class="heart'+(i<hearts?'':' off')+'">&#9829;</span>').join('');
+/* sanity is three candles: lit, or snuffed and smoking */
+const candleSvg=on=>'<svg viewBox="0 0 15 34" class="'+(on?'':'off')+'" aria-hidden="true"><path d="M3 33V15q4.500-2.200 9 0v18z" fill="'+(on?'#d9caa2':'#8b8068')+'"/><path d="M3 18q1.300 4 1.700 0M12 33V15l-2.600-.8V33z" fill="rgba(60,36,14,.4)"/><path d="M7.500 14.500v-3.200" stroke="#1c120a" stroke-width="1.200"/>'+(on?'<g class="fl"><ellipse cx="7.500" cy="7" rx="9" ry="10" fill="#ff9a3c" opacity=".16"/><path d="M7.500 0c3.200 4.600 3.600 7 3.300 8.800a3.300 3.300 0 0 1-6.600 0C3.900 7 4.300 4.600 7.500 0z" fill="#ffae4a"/><path d="M7.500 5c1.600 2.400 1.700 3.500 1.600 4.500a1.600 1.600 0 0 1-3.200 0c-.1-1 0-2.100 1.600-4.500z" fill="#fff2c8"/></g>':'<path class="smoke" d="M7.500 10c-3-3 3-4 .4-7" stroke="#b8b0a0" stroke-width="1" fill="none"/>')+'</svg>';
+const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+function updateHUD(){document.body.dataset.chapter=chapter;$('stageName').textContent=chapter===8?'The Maze Beneath':chapter===7?'Cycle 02: The Changed Hall':'Stage '+chapter+' of 6: '+STN[chapter-1];
+  setHtml($('hearts'),[0,1,2].map(i=>candleSvg(i<hearts)).join(''));$('hearts').setAttribute('aria-label','Sanity: '+hearts+' of 3');
   let h='';
   if(S.brass)h+='<span class="chip key">Brass key</span>';
   if(S.iron)h+='<span class="chip key">Iron key</span>';
@@ -89,7 +93,7 @@ function updateHUD(){$('stageName').textContent=chapter===8?'The Maze Beneath':c
   if(typeof T!=='undefined'&&T&&T.parts&&T.parts.filter(Boolean).length)h+='<span class="chip key">Maze finds '+T.parts.filter(Boolean).length+'/10</span>';
   if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h+='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>';
   if(notes.length)h+='<span class="chip">'+notes.length+(notes.length>1?' notes':' note')+'</span>';
-  $('inv').innerHTML=h;
+  setHtml($('inv'),h.replace(/class="chip( key)?"/g,'class="tag"'));
 }
 function say(t,sec=4){const m=$('msg');m.textContent=t;m.classList.add('show');msgT=sec}
 function heal(){if(hearts<3){hearts++;updateHUD()}}

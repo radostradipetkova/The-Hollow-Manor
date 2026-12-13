@@ -89,22 +89,29 @@ function asmDrawPart(c,k,x,y,s,ghost){
 function asmDrawScrap(c,j,x,y,lift){
   c.save();c.translate(x,y);c.rotate(lift?0:((j*37)%9-4)*.02);
   if(lift){c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=12;c.shadowOffsetY=6}
-  c.fillStyle='#dccda6';c.beginPath();c.moveTo(-30,-20);c.lineTo(28,-21);c.lineTo(31,19);c.lineTo(-29,21);c.closePath();c.fill();c.shadowColor='transparent';
+  c.fillStyle=c.createPattern(TILE['sw-paper'],'repeat');c.beginPath();c.moveTo(-30,-20);c.lineTo(28,-21);c.lineTo(31,19);c.lineTo(-29,21);c.closePath();c.fill();c.shadowColor='transparent';hgrad(c,-29,-19,58,38,[[0,'rgba(70,40,12,.4)'],[.3,'rgba(70,40,12,0)'],[1,'rgba(70,40,12,.3)']]);
   c.strokeStyle='rgba(43,33,23,.25)';c.lineWidth=1;for(let i=-10;i<=10;i+=5){c.beginPath();c.moveTo(-24,i);c.lineTo(24,i);c.stroke()}
-  c.fillStyle='#2b2117';c.textAlign='center';c.font='bold 14px Georgia';c.fillText(ASM_NOTE[j][0],0,3);
-  c.font='9px Georgia';c.fillText('note '+(j+5),0,15);
+  c.fillStyle='#2b2117';c.textAlign='center';c.font='bold 15px '+F_OLD;c.fillText(ASM_NOTE[j][0],0,3);
+  c.font='11px '+F_OLD;c.fillText('note '+(j+5),0,15);
   c.restore();
 }
+const benchArt=()=>tile('bench',()=>{
+  const cv=mkCv(AW*2,AH*2),c=cv.getContext('2d');c.scale(2,2);
+  for(let i=0;i<5;i++){block(c,0,i*76,AW,75,shade('#4a3019',(i%2?.04:-.05)),'wood',1);rect(c,0,i*76+75,AW,1.400,'#0c0704')}
+  stain(c,0,0,AW,AH,'#0d0703',.8,33,1.2);for(const[x,y,r]of[[236,96,15],[398,318,11]])ring(c,x,y,r,r*.96,'rgba(20,10,4,.5)',2);
+  const r=rng(8);for(let i=0;i<40;i++){const x=r()*AW,y=r()*AH;line(c,[[x,y],[x+r()*26-13,y+r()*10-5]],'rgba(255,220,170,.09)',.8)}
+  /* tool tray, green baize mat, pin rack */
+  rr(c,10,22,152,306,4,'#1b1009');c.save();c.beginPath();c.rect(16,44,140,278);c.clip();cover(c,'leather',16,44,140,278,.5);vgrad(c,16,44,140,278,[[0,'rgba(0,0,0,.6)'],[.12,'rgba(0,0,0,.1)'],[1,'rgba(0,0,0,.3)']]);c.restore();
+  c.save();c.beginPath();c.rect(182,52,240,236);c.clip();cover(c,'linen',182,52,240,236,.5);rect(c,182,52,240,236,'rgba(16,40,32,.84)');c.restore();c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.500;c.strokeRect(182,52,240,236);
+  block(c,434,50,174,216,'#5b3a20');panel(c,434,50,174,216);
+  plate(c,51,27,70,14,'Parts',10);plate(c,248,30,104,15,'The Unwinder',10);plate(c,470,30,82,15,'Song rack',10);
+  pool1(c,AW,AH,310,180,430);return cv;
+});
 function asmDraw(){
   const c=AS.cx,t=performance.now()/1000,P=T.asmP,N=T.asmN;
   c.clearRect(0,0,AW,AH);
   /* workbench wood */
-  let g=c.createLinearGradient(0,0,0,AH);g.addColorStop(0,'#3a2818');g.addColorStop(1,'#20150c');c.fillStyle=g;c.fillRect(0,0,AW,AH);
-  c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;for(let y=8;y<AH;y+=22){c.beginPath();c.moveTo(0,y);c.bezierCurveTo(200,y+6,420,y-6,AW,y+3);c.stroke()}
-  /* parts tray */
-  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.roundRect(12,24,148,300,10);c.fill();
-  c.fillStyle='rgba(229,194,121,.45)';c.font='bold 10px system-ui,sans-serif';c.textAlign='center';c.fillText('PARTS',86,40);
-  c.fillText('THE UNWINDER',300,40);c.fillText('SONG RACK',510,40);
+  c.drawImage(benchArt(),0,0,AW,AH);
   /* ghost outlines for the next missing parts */
   for(let k=0;k<4;k++)if(!P[k]){const [x,y]=ASM_PARTS[k][1];asmDrawPart(c,k,x,y,1,true)}
   /* placed parts, in build order */
@@ -112,11 +119,10 @@ function asmDraw(){
   /* tray parts */
   for(let k=0;k<4;k++)if(!P[k]&&AS.held!==k){const [x,y]=ASM_PARTS[k][2];asmDrawPart(c,k,x,y,k===0?.6:.9)}
   /* rack with six numbered pins */
-  c.fillStyle='#2a1c10';c.beginPath();c.roundRect(436,50,170,214,8);c.fill();c.strokeStyle='#6a5a40';c.lineWidth=2;c.stroke();
   for(let s=0;s<6;s++){const [x,y]=asmSlot(s);
     if(N[s])asmDrawScrap(c,s,x,y);
     else{c.setLineDash([4,3]);c.strokeStyle=AS.held!==null&&AS.held>=4&&Math.hypot(AS.px-x,AS.py-y)<34?'rgba(255,240,190,.9)':'rgba(229,194,121,.3)';c.lineWidth=1.5;c.strokeRect(x-30,y-21,60,42);c.setLineDash([]);
-      c.fillStyle='rgba(229,194,121,.5)';c.font='bold 16px Georgia';c.textAlign='center';c.fillText(s+5,x,y+6)}
+      c.fillStyle='rgba(229,194,121,.5)';c.font='20px '+F_OLD;c.textAlign='center';c.fillText(s+5,x,y+6)}
     c.fillStyle='#b48a3e';c.beginPath();c.arc(x,y-17,2.5,0,6.3);c.fill()}
   /* loose note scraps along the front of the bench */
   for(const j of AS.pile)if(AS.held!==j+4){const [x,y]=asmPilePos(j);asmDrawScrap(c,j,x,y)}
@@ -170,7 +176,7 @@ function openAssemble(ok){
   let el=$('asm');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='asm';
-    el.innerHTML='<div class="card" style="max-width:720px;text-align:center;padding:clamp(12px,2.4vw,24px)"><h2 style="margin:0 0 .2em">The workbench</h2><canvas id="aCv" style="display:block;width:100%;aspect-ratio:640/380;margin:8px 0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div id="aOut" role="status" aria-live="polite" style="min-height:1.6em;font-family:var(--ui)"></div><p class="small" style="margin:.3em 0 .6em">Drag the parts into the Unwinder, or tap a part and then tap where it goes. Build it from the bottom up. Then pin each note to its number on the rack. Keys: 1–4 for the parts, 5–9 and 0 for the notes.</p><div class="row"><button class="btn" id="aX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card" style="max-width:900px"><h2>The workbench</h2><canvas id="aCv" class="bench" style="aspect-ratio:640/380;--ar:1.684"></canvas><div id="aOut" class="out" role="status" aria-live="polite"></div><p class="small">Drag the parts into the Unwinder, or tap a part and then tap where it goes. Build it from the bottom up. Then pin each note to its number on the rack. Keys: 1–4 for the parts, 5–9 and 0 for the notes.</p><div class="row"><button class="btn" id="aX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     const cv=AS.cv=el.querySelector('#aCv'),dpr=Math.min(2,window.devicePixelRatio||1);
     cv.width=AW*dpr;cv.height=AH*dpr;AS.cx=cv.getContext('2d');AS.cx.setTransform(dpr,0,0,dpr,0,0);

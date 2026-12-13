@@ -17,16 +17,16 @@ ROOMS.library.objs.unshift(...BK.map((b,i)=>({x:70+i*42,y:12,w:26,h:46,label:'Pr
  w.act=()=>{if(T.door)return;openTypeCode('The hidden lock','729',doorOk,'Type the three numbers the doll said twice, in the order they first appeared.')}}
 /* Stage 4: play the music box keys */
 const KP={s:'',t:'',ok:null,
-  press(n){tone([262,294,330,349,392,440,494,523][n-1],.7,'triangle',.2);this.s=(this.s+n).slice(-this.t.length);$('kOut').textContent=this.s.split('').map(d=>['do','re','mi','fa','sol','la','ti','high do'][d-1]).join('   ');if(this.s.replace(/8/g,'1')===this.t){const f=this.ok;closeModal();setTimeout(f,200)}},
+  press(n){tone([262,294,330,349,392,440,494,523][n-1],.7,'triangle',.2);{const k=$('kRow').children[n-1];k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),140)}this.s=(this.s+n).slice(-this.t.length);$('kOut').textContent=this.s.split('').map(d=>['do','re','mi','fa','sol','la','ti','high do'][d-1]).join('   ');if(this.s.replace(/8/g,'1')===this.t){const f=this.ok;closeModal();setTimeout(f,200)}},
   clear(){this.s='';$('kOut').textContent=''}};
 function openKeys(title,target,ok,intro){
   let el=$('keys');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='keys';
-    el.innerHTML='<div class="card" style="text-align:center"><h2></h2><p class="small" id="kIntro"></p><div class="row" id="kRow"></div><div id="kOut" style="min-height:2em;font:700 24px system-ui,sans-serif;letter-spacing:.3em"></div><div class="row"><button class="btn" id="kClear" type="button">Clear</button><button class="btn" id="kX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card wide"><h2></h2><p class="small" id="kIntro"></p><div class="row" id="kRow"></div><div id="kOut" role="status"></div><div class="row"><button class="btn" id="kClear" type="button">Clear</button><button class="btn" id="kX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     const row=el.querySelector('#kRow');
-    ['do','re','mi','fa','sol','la','ti','high do'].forEach((n,i)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=(i+1)+' '+n;b.onclick=()=>KP.press(i+1);row.appendChild(b)});
+    ['do','re','mi','fa','sol','la','ti','high do'].forEach((n,i)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.style.setProperty('--i',i);b.innerHTML='<b>'+(i+1)+'</b><span>'+n+'</span>';b.onclick=()=>KP.press(i+1);row.appendChild(b)});
     el.querySelector('#kX').onclick=closeModal;el.querySelector('#kClear').onclick=()=>KP.clear();
   }
   el.querySelector('h2').textContent=title;$('kIntro').textContent=intro;

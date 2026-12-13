@@ -2,7 +2,7 @@
 const TC={code:'',ok:null,s:'',done:false};
 function tcShow(msg,col){
   const sl=$('tcSlots').children;
-  for(let i=0;i<TC.code.length;i++){const ch=TC.s[i];sl[i].textContent=ch||'';sl[i].style.borderColor=(i===TC.s.length&&!TC.done)?'#e5c279':'#4a4a52'}
+  for(let i=0;i<TC.code.length;i++){const ch=TC.s[i];sl[i].textContent=ch||'';sl[i].classList.toggle('sel',i===TC.s.length&&!TC.done)}
   $('tcM').textContent=msg||'';$('tcM').style.color=col||'';
 }
 function tcKey(n){
@@ -12,22 +12,24 @@ function tcKey(n){
 }
 function tcSubmit(){
   if(TC.done)return;
-  if(TC.s.length<TC.code.length){tcShow('Type all '+TC.code.length+' numbers first.','#c9a24a');return}
-  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','#5fd35f');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='typecode'){closeModal();TC.ok()}},800)}
-  else{sfx.bad();shake=.15;TC.s='';tcShow('Nothing moves. The wall stays cold. Try again.','#d0584a')}
+  if(TC.s.length<TC.code.length){tcShow('Type all '+TC.code.length+' numbers first.','');return}
+  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','var(--good)');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='typecode'){closeModal();TC.ok()}},800)}
+  else{sfx.bad();shake=.15;TC.s='';tcShow('Nothing moves. The wall stays cold. Try again.','var(--bad)')}
 }
 function openTypeCode(title,code,ok,intro){
   let el=$('typecode');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='typecode';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:480px"><h2></h2><p class="small" id="tcI"></p><div id="tcSlots" style="display:flex;gap:12px;justify-content:center;margin:18px 0"></div><div id="tcM" class="small" style="min-height:2.4em"></div><div class="row"><button class="btn primary" id="tcGo" type="button">Try it</button><button class="btn" id="tcBk" type="button">Delete</button><button class="btn" id="tcX" type="button">Step back</button></div><p class="small" style="margin:4px 0 0">Type the numbers on your keyboard. Backspace deletes. Enter tries.</p></div>';
+    el.innerHTML='<div class="card"><h2></h2><p class="sub" id="tcI"></p><div id="tcSlots" class="thing"></div><div id="tcM" class="out" role="status"></div><div id="tcPad" role="group" aria-label="Number keys"></div><div class="row"><button class="btn primary" id="tcGo" type="button">Try it</button><button class="btn" id="tcBk" type="button">Delete</button><button class="btn" id="tcX" type="button">Step back</button></div><p class="small">Type the numbers on your keyboard or press them here. Backspace deletes. Enter tries.</p></div>';
     $('view').appendChild(el);
+    /* phones have no keyboard here, so the numbers can be pressed too */
+    for(const n of '1234567890'){const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=n;b.onclick=()=>tcKey(n);el.querySelector('#tcPad').appendChild(b)}
     el.querySelector('#tcGo').onclick=tcSubmit;el.querySelector('#tcX').onclick=closeModal;
     el.querySelector('#tcBk').onclick=()=>{if(!TC.done){TC.s=TC.s.slice(0,-1);tcShow()}};
   }
   el.querySelector('h2').textContent=title;$('tcI').textContent=intro;
   const sl=$('tcSlots');sl.innerHTML='';
-  for(let i=0;i<code.length;i++){const d=document.createElement('div');d.style.cssText='width:64px;height:80px;display:flex;align-items:center;justify-content:center;font:700 38px Georgia,serif;color:#e5c279;background:linear-gradient(145deg,#2a2a30,#1a1a1f);border:2px solid #4a4a52;border-radius:8px;box-shadow:inset 0 3px 8px rgba(0,0,0,.6)';sl.appendChild(d)}
+  for(let i=0;i<code.length;i++){const d=document.createElement('div');d.className='drum';sl.appendChild(d)}
   Object.assign(TC,{code,ok,s:'',done:false});tcShow();
   openModal('typecode',c=>{
     if(c==='Escape')closeModal();
@@ -47,16 +49,16 @@ function sjAllPlaced(){return $('sjTray').children.length===0}
 function sjGo(){
   if(SJ.done)return;
   const m=$('sjM');
-  if(!sjAllPlaced()){m.textContent='Sort every entry into a box first.';m.style.color='#c9a24a';return}
+  if(!sjAllPlaced()){m.textContent='Sort every entry into a box first.';m.style.color='';return}
   const ok=[...$('sjT').querySelectorAll('.sjslip')].every(e=>FJT[+e.dataset.i])&&[...$('sjF').querySelectorAll('.sjslip')].every(e=>!FJT[+e.dataset.i]);
-  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='#5fd35f';sfx.solve();setTimeout(()=>{if(modal&&modal.id==='sortj'){closeModal();SJ.ok()}},900)}
-  else{sfx.bad();shake=.2;m.textContent='The pages shudder and slide apart. The house does not like that answer.';m.style.color='#d0584a';[...document.querySelectorAll('#sortj .sjslip')].forEach(e=>$('sjTray').appendChild(e))}
+  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='var(--good)';sfx.solve();setTimeout(()=>{if(modal&&modal.id==='sortj'){closeModal();SJ.ok()}},900)}
+  else{sfx.bad();shake=.2;m.textContent='The pages shudder and slide apart. The house does not like that answer.';m.style.color='var(--bad)';[...document.querySelectorAll('#sortj .sjslip')].forEach(e=>$('sjTray').appendChild(e))}
 }
 function openSortJournal(ok){
   let el=$('sortj');
   if(!el){
     el=document.createElement('div');el.className='screen';el.id='sortj';
-    el.innerHTML='<div class="card" style="text-align:center;max-width:640px"><h2>The false journal</h2><p class="small">Drag each entry into the box where it belongs: TRUE or FALSE. (Or click an entry, then click a box.) The house wrote some of these lies.</p><div id="sjTray" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;min-height:60px"></div><div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap"><div class="sjbox" id="sjT"><div class="sjlab" style="color:#5fd35f">TRUE</div><div class="sjlist"></div></div><div class="sjbox" id="sjF"><div class="sjlab" style="color:#d0584a">FALSE</div><div class="sjlist"></div></div></div><div id="sjM" class="small" style="min-height:2.6em;margin-top:8px"></div><div class="row"><button class="btn primary" id="sjGo" type="button">Seal the journal</button><button class="btn" id="sjX" type="button">Step back</button></div></div>';
+    el.innerHTML='<div class="card"><h2>The false journal</h2><p class="small">Drag each entry into the box where it belongs: TRUE or FALSE. (Or click an entry, then click a box.) The house wrote some of these lies.</p><div id="sjTray"></div><div class="sjrow"><div class="sjbox" id="sjT"><div class="sjlab">TRUE</div><div class="sjlist"></div></div><div class="sjbox" id="sjF"><div class="sjlab">FALSE</div><div class="sjlist"></div></div></div><div id="sjM" class="out" role="status"></div><div class="row"><button class="btn primary" id="sjGo" type="button">Seal the journal</button><button class="btn" id="sjX" type="button">Step back</button></div></div>';
     $('view').appendChild(el);
     el.querySelector('#sjGo').onclick=sjGo;el.querySelector('#sjX').onclick=closeModal;
     [...el.querySelectorAll('.sjbox')].forEach(b=>b.addEventListener('click',()=>{const s=SJ.sel;if(s&&!SJ.done)sjMove(s,b)}));
@@ -101,7 +103,7 @@ FRAG.forEach(([r,x,y,l,t],i)=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,
   act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 5',t);if(fragCount()===5)setTimeout(()=>say('That is all five fragments. Something deep in you begins to remember.',6),500)}}));
 function portOk(){T.port=true;heal();sfx.solve();shake=.3;addNote('Nursery rhyme',RHYME2);showNote('Nursery rhyme','The frames click into place. Behind the middle one a panel slides open. Inside, in a child\u2019s handwriting:\n\n'+RHYME2)}
 function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);setTimeout(stageEnd,3200)}
-function beginStage(n){const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();saveGame();return result}
+function beginStage(n){const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();chapterPlate();saveGame();return result}
 function beginStage2(){
   chapter=2;T={route:0,cor:1,good:Math.floor(Math.random()*3)};hearts=3;updateHUD();roomId='corr';player.x=320;player.y=310;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;sfx.door();
