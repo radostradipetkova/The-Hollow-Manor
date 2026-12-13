@@ -80,6 +80,7 @@ function camera(dt){ /* a slow lean toward the player, and a settling push on ar
   CAM.x=clamp(CAM.x,W/2-m,W/2+m);CAM.y=clamp(CAM.y,H/2-n,H/2+n);
 }
 function drawRoom(){
+  if(paintedHall()){drawPaintedHall();return}
   const R=room();flick=lanternNow();GLOW.length=0;
   ctx.drawImage(roomBG(roomId),0,0,W,H);
   const gloss=(MOOD[roomId]||{}).g;

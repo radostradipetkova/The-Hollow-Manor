@@ -60,7 +60,7 @@ The fear comes from what a careful painter chose to include. It does not come fr
 
 - A prop model is used once in a room. A second chair is a different chair, or the same chair broken.
 - Large empty areas are deliberate. A room has one main group, one quiet counterweight and one wrong detail.
-- The wrong detail is never pointed out in text. Examples: a pale patch where a fourth portrait hung, one chair facing the wall.
+- The wrong detail is never pointed out in text. Examples: one chair facing the wall, one lit candle that nobody lit. It must never suggest a false clue: the hall has exactly three portraits because a puzzle counts them.
 - No random scatter of papers, cobwebs, skulls or bloodstains.
 
 ## People
