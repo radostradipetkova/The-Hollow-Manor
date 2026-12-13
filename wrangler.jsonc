@@ -1,0 +1,13 @@
+{
+  // Same settings Cloudflare generated for the live site, plus the
+  // "previews" block that `npx wrangler preview` needs for branches.
+  "name": "hollowmanor",
+  "compatibility_date": "2026-11-23",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "."
+  },
+  "previews": {}
+}
