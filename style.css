@@ -299,7 +299,7 @@ body:not([data-chapter="3"]) [data-tap=KeyR]{display:none}
   #hud{min-height:38px;padding:0 0 2px;flex-wrap:nowrap}
   #hearts svg{height:28px;width:13px}#stageName{font-size:14px}.hb{font-size:15px;min-height:36px;padding:0 7px}.hb kbd{display:none}
   .tag{font-size:13px;white-space:nowrap}#inv{flex-wrap:nowrap;overflow:hidden}
-  .dpad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+  .dpad{grid-template-columns:44px 30px 44px;grid-template-rows:44px 30px 44px;gap:0}.dpad button{width:44px;height:44px;place-self:center;padding:0}
   .tcol{gap:10px}.trow{flex-wrap:wrap;justify-content:flex-end;width:104px}.tb.sm{width:46px;height:46px}.tb.big{width:78px;height:78px}
   #touch{padding:0 max(6px,env(safe-area-inset-left))}
   #msg{padding:34px 5% 10px;font-size:15px}

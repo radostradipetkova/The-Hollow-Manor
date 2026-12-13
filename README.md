@@ -4,12 +4,13 @@ A browser-based horror puzzle game hosted at https://hollowmanor.radostradi-pogo
 
 ## Safe source layout
 
-The playable game is still served from **game.js** via **index.html**, exactly as before. The source is now maintained in **37 small, ordered sections** inside `src/`:
+The playable game is still served from **game.js** via **index.html**, exactly as before. The source is now maintained in **46 small, ordered sections** inside `src/`:
 
 - `src/stages/` — Stage 1–6 scenes, expansions and side quests
 - `src/cycle-02/` — second-cycle rooms, cell block and reveal
 - `src/maze/` — the maze, switchboard, rooms and Unwinder
 - `src/puzzles/` — cross-stage interactions and puzzles
+- `src/art/` — materials, architecture, rooms, characters, furniture and interface surfaces, all drawn in code
 - `src/core/` — shared game state, UI, rendering and controls
 - `src/endings/` — ending screens and checkpoints
 
@@ -37,6 +38,14 @@ The original game is wrapped in **one immediately invoked function** and shares 
 - [docs/REGRESSION-CHECKLIST.md](docs/REGRESSION-CHECKLIST.md) provides the manual gameplay checks to perform after behavior-changing edits.
 
 Prior-version backups are always available as ZIP archives of immutable Git commits.
+
+### Display and sound options
+
+The pause menu has volume, brightness, voice-over and **Reduced effects**, which turns off camera shake, flashes, flicker and film grain. Reduced effects starts switched on when the system asks for reduced motion. These choices are kept in the browser under the key `hmOpts`, apart from the saved game.
+
+### Assets and licences
+
+There are no third-party assets. Every picture is drawn by the code in `src/art/` and `style.css`, and every sound effect and room tone is synthesised in the browser. Text uses fonts already installed on the player's device, so nothing is downloaded or redistributed. `audio/mara1.mp3` to `mara3.mp3` are the game's own recordings. The game also asks for `mara4.mp3`, `whisper.mp3` and `child.mp3`, which have never been in this repository; until they are added the browser's speech voice speaks those lines.
 
 ### Autosave and Continue
 
