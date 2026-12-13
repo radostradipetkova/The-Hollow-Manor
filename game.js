@@ -1241,6 +1241,7 @@ function lampBody(c,lit){ /* hangs from 0,-6 to 0,7 */
 }
 const FIG_PAD={pad:6,tex:'cloth',amt:.3,lit:.35};
 function drawWalker(c,x,y,dir,ph,moving,who,lamp,o={}){
+  if((who==='you'||who==='cold')&&!artLeft&&!artBad){heroine(c,who==='you'?'heroine-lamp':'heroine-cold',x,y,dir,ph,moving);return}
   const left=dir==='left',d=left?'right':dir,fr=moving?Math.floor((ph%TAU)/TAU*12+12)%12:0,br=moving?0:Math.round((Math.sin(time*1.9)+1)*1.5)/3,bl=!moving&&time%4.7<.13;
   const key='fig'+who+d+(moving?1:0)+fr+'|'+br+(bl?'b':'')+(lamp?'l':'')+(o.face===0?'x':'');
   const s=sprite(key,34,52,a=>{a.translate(17,48);figure(a,d,fr/12*TAU,moving?1:0,WHO[who],{lamp,b:br,blink:bl,face:o.face})},FIG_PAD);
@@ -1268,45 +1269,45 @@ function drawPlayer(){
 /* ---------- the thing in the rooms ---------- */
 const GTR=[];
 /* upstairs it is a burial veil with something tall inside; below, it has borrowed your coat */
-function drawGhost(){
+function drawGhost(X=ctx){
   const g=ghost,x=g.x,y=g.y,t=time,below=chapter>=6,n=Math.hypot(player.x-x,player.y-14-y),near=clamp(1-n/170,0,1),look=clamp((player.x-x)/60,-1,1);
   GTR.push([x,y]);if(GTR.length>26)GTR.shift();if(Math.hypot(GTR[0][0]-x,GTR[0][1]-y)>90)GTR.length=0;
-  ctx.save();
+  X.save();
   /* smoke it leaves behind */
-  for(let i=0;i<GTR.length;i+=4){const q=GTR[i],k=i/26;ctx.globalAlpha=g.a*k*.16;oval(ctx,q[0]+Math.sin(t*2+i)*5,q[1]+10,15+k*5,9,below?'#1a2a30':'#39404f')}
-  ctx.globalAlpha=g.a*.5;oval(ctx,x,y+23,20,6,'#000');
-  ctx.translate(x,y);const lean=Math.sin(t*1.1+g.ph)*.05+look*.07;ctx.transform(1,0,-lean,1,0,0);
+  for(let i=0;i<GTR.length;i+=4){const q=GTR[i],k=i/26;X.globalAlpha=g.a*k*.16;oval(X,q[0]+Math.sin(t*2+i)*5,q[1]+10,15+k*5,9,below?'#1a2a30':'#39404f')}
+  X.globalAlpha=g.a*.5;oval(X,x,y+23,20,6,'#000');
+  X.translate(x,y);const lean=Math.sin(t*1.1+g.ph)*.05+look*.07;X.transform(1,0,-lean,1,0,0);
   const sway=i=>Math.sin(t*2.1+i*1.7)*2.6,H0=-50;
   /* hem: torn strips that never touch the floor */
-  ctx.globalAlpha=g.a*.9;
-  const body=ctx.createLinearGradient(0,H0,0,30);
+  X.globalAlpha=g.a*.9;
+  const body=X.createLinearGradient(0,H0,0,30);
   if(below){body.addColorStop(0,'#5a4d72');body.addColorStop(.5,'#2b2438');body.addColorStop(1,'rgba(10,8,16,0)')}
   else{body.addColorStop(0,'#c5cad2');body.addColorStop(.35,'#7f8794');body.addColorStop(.75,'#363b47');body.addColorStop(1,'rgba(16,18,26,0)')}
-  ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-5,H0+4);ctx.bezierCurveTo(-12,-34,-15,-18,-13,-4);ctx.bezierCurveTo(-15,8,-18,16,-17+sway(1),26);
-  for(let i=0;i<7;i++){const a=-17+i*5.2;ctx.lineTo(a+2.4+sway(i),i%2?14:20);ctx.lineTo(a+5+sway(i+1),25+(i%3)*5)}
-  ctx.bezierCurveTo(17,12,14,4,13,-4);ctx.bezierCurveTo(15,-18,12,-34,5,H0+4);ctx.closePath();ctx.fill();
-  ctx.save();ctx.clip();ctx.lineWidth=1.1;for(let i=-4;i<=4;i++){ctx.strokeStyle=i%2?'rgba(0,0,0,.3)':'rgba(235,240,250,'+(below?.07:.16)+')';ctx.beginPath();ctx.moveTo(i*1.1,H0+8);ctx.bezierCurveTo(i*2.4,-28,i*2.8+sway(i)*.5,-6,i*4.2+sway(i),28);ctx.stroke()}ctx.restore();
+  X.fillStyle=body;X.beginPath();X.moveTo(-5,H0+4);X.bezierCurveTo(-12,-34,-15,-18,-13,-4);X.bezierCurveTo(-15,8,-18,16,-17+sway(1),26);
+  for(let i=0;i<7;i++){const a=-17+i*5.2;X.lineTo(a+2.4+sway(i),i%2?14:20);X.lineTo(a+5+sway(i+1),25+(i%3)*5)}
+  X.bezierCurveTo(17,12,14,4,13,-4);X.bezierCurveTo(15,-18,12,-34,5,H0+4);X.closePath();X.fill();
+  X.save();X.clip();X.lineWidth=1.1;for(let i=-4;i<=4;i++){X.strokeStyle=i%2?'rgba(0,0,0,.3)':'rgba(235,240,250,'+(below?.07:.16)+')';X.beginPath();X.moveTo(i*1.1,H0+8);X.bezierCurveTo(i*2.4,-28,i*2.8+sway(i)*.5,-6,i*4.2+sway(i),28);X.stroke()}X.restore();
   /* arms, one joint too many */
   const reach=near*13;
   for(const s of[-1,1]){const w=Math.sin(t*1.4+s)*3,ex=s*(15+w*.3),ey=-14+w*.5-reach*.4,hx=s*(17-reach*.5)+look*reach*.9,hy=8-reach*1.5+w;
-    line(ctx,[[s*6,-36],[ex,ey-4]],below?'#3a3049':'#6f7683',3.6);line(ctx,[[ex,ey-4],[s*13,ey+7]],below?'#2b2438':'#8f96a2',2.6);line(ctx,[[s*13,ey+7],[hx,hy]],'#9c9a94',1.9);
-    for(let f=-1.5;f<=1.5;f++)line(ctx,[[hx,hy],[hx+f*2+s*.6,hy+5],[hx+f*2.5+look*3,hy+10.5]],'#8a877f',.85)}
+    line(X,[[s*6,-36],[ex,ey-4]],below?'#3a3049':'#6f7683',3.6);line(X,[[ex,ey-4],[s*13,ey+7]],below?'#2b2438':'#8f96a2',2.6);line(X,[[s*13,ey+7],[hx,hy]],'#9c9a94',1.9);
+    for(let f=-1.5;f<=1.5;f++)line(X,[[hx,hy],[hx+f*2+s*.6,hy+5],[hx+f*2.5+look*3,hy+10.5]],'#8a877f',.85)}
   /* head */
   const hx=look*2.6,hy=H0+6+Math.sin(t*3.3)*.8,tilt=Math.sin(t*.9+g.ph)*.2+(near>.6?Math.sin(t*31)*.05:0);
-  ctx.save();ctx.translate(hx,hy);ctx.rotate(tilt);
+  X.save();X.translate(hx,hy);X.rotate(tilt);
   if(below){ /* your hair, your collar, nothing inside */
-    oval(ctx,0,1,7,8.6,'#22140e');oval(ctx,0,2,4.8,6.4,'#020203');poly(ctx,[[-7,9],[0,14],[7,9],[4,6],[-4,6]],'#6f6089');
-    for(const s of[-1,1])line(ctx,[[s*5.6,0],[s*7+sway(3)*.3,9],[s*5,17]],'#22140e',2);
+    oval(X,0,1,7,8.6,'#22140e');oval(X,0,2,4.8,6.4,'#020203');poly(X,[[-7,9],[0,14],[7,9],[4,6],[-4,6]],'#6f6089');
+    for(const s of[-1,1])line(X,[[s*5.6,0],[s*7+sway(3)*.3,9],[s*5,17]],'#22140e',2);
   }else{
-    const f=ctx.createRadialGradient(-1.5,-2,1,0,1,10);f.addColorStop(0,'#dfe0dc');f.addColorStop(.6,'#9d9f9e');f.addColorStop(1,'#4d505a');
-    ctx.fillStyle=f;ctx.beginPath();ctx.ellipse(0,0,6.2,8.8,0,0,TAU);ctx.fill();
-    for(let i=0;i<7;i++){const s=i<4?-1:1,k=i%4;line(ctx,[[s*(1+k*1.4),-8.4],[s*(5.4+k*.7),0],[s*(5+k)+sway(i)*.5,13+k*3]],'#14141a',1.3)}
+    const f=X.createRadialGradient(-1.5,-2,1,0,1,10);f.addColorStop(0,'#dfe0dc');f.addColorStop(.6,'#9d9f9e');f.addColorStop(1,'#4d505a');
+    X.fillStyle=f;X.beginPath();X.ellipse(0,0,6.2,8.8,0,0,TAU);X.fill();
+    for(let i=0;i<7;i++){const s=i<4?-1:1,k=i%4;line(X,[[s*(1+k*1.4),-8.4],[s*(5.4+k*.7),0],[s*(5+k)+sway(i)*.5,13+k*3]],'#14141a',1.3)}
   }
   /* sockets and a mouth that opens as it nears */
   const mo=2.6+near*7+Math.sin(t*7)*.5;
-  if(!below)for(const s of[-1,1]){oval(ctx,s*2.7,-1.6,1.9,2.6+near*.8,'#050407',s*.18);line(ctx,[[s*2.8,1],[s*3.1,5+near*3]],'rgba(8,6,10,.55)',1)}
-  oval(ctx,0,5+mo*.35,1.7+near*1.1,mo*.75,'#040305');
-  ctx.restore();ctx.restore();
+  if(!below)for(const s of[-1,1]){oval(X,s*2.7,-1.6,1.9,2.6+near*.8,'#050407',s*.18);line(X,[[s*2.8,1],[s*3.1,5+near*3]],'rgba(8,6,10,.55)',1)}
+  oval(X,0,5+mo*.35,1.7+near*1.1,mo*.75,'#040305');
+  X.restore();X.restore();
 }
 /* eyes are drawn over the darkness, so they are the last thing to go */
 function drawGhostEyes(){
@@ -3485,7 +3486,7 @@ function openLogForm(ok){
 /* ===== Stage 3: carry the bottles to the table and pour them into the beaker (no counters) ===== */
 const BPOS0=[[70,24],[500,296],[200,24]],BLBL=['Acid. Handle with care.','Base. Clear as water.','Reagent. Yellow as old teeth.'];
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-function drawHeld(){const c=BOT[T.held].c;rect(ctx,player.x+6,player.y-32,8,6,'#ccc');rect(ctx,player.x+4,player.y-26,12,16,c);ctx.fillStyle='#fff';ctx.font='bold 9px Georgia';ctx.textAlign='center';ctx.fillText('ABC'[T.held],player.x+10,player.y-14)}
+function drawHeld(X=ctx){const c=BOT[T.held].c;rect(X,player.x+6,player.y-32,8,6,'#ccc');rect(X,player.x+4,player.y-26,12,16,c);X.fillStyle='#fff';X.font='bold 9px Georgia';X.textAlign='center';X.fillText('ABC'[T.held],player.x+10,player.y-14)}
 function dropBottle(){
   if(T.held==null)return;
   const i=T.held;(T.bp=T.bp||BPOS0.map(a=>a.slice()))[i]=[clamp(player.x-8,40,570),clamp(player.y-18,70,320)];
@@ -4076,62 +4077,141 @@ function clockHand(c,deg,len,w,held){
   if(held){c.strokeStyle='rgba(242,206,132,.9)';c.lineWidth=1.4;c.stroke()}c.restore();
 }
 function handPath(c,l,w){c.beginPath();c.moveTo(-w*.5,16);c.lineTo(-w*.34,-l*.5);c.arc(0,-l*.62,w*1.15,2.2,TAU+.95);c.lineTo(w*.34,-l*.5);c.lineTo(w*.5,16);c.closePath();c.moveTo(-w*.5,-l*.72);c.lineTo(0,-l);c.lineTo(w*.5,-l*.72);c.closePath()}
-/* ================= ART: THE PAINTED HALL =================
-   The Entrance Hall and the heroine as pre-rendered paintings (made by art-source/, see docs/VISUAL-STYLE-GUIDE.md).
-   Two paintings of the same room: by night, and as her lantern would show it. Each frame the second is cut
-   to the lantern's reach and added to the first. If any picture fails to load, the drawn room is used. */
-const ART={};let artLeft=0;
-for(const n of['foyer-night','foyer-lit','foyer-eyes-night','foyer-eyes-lit','foyer-props-night','foyer-props-lit','heroine-amb','heroine-lamp']){
-  const i=new Image();artLeft++;i.onload=()=>{artLeft--};i.src='assets/'+n+'.webp';ART[n]=i;
+/* Generated by art-source/pack_rooms.py. See 11-painted-rooms.js for what the lists mean. */
+const PAINTED={
+cellar:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["safe",44,32,104,132,0,720,324],["altar",204,20,234,162,0,0,0],["c0",134,90,180,160,1,468,0],["c1",198,90,180,160,1,828,0],["c2",262,90,180,160,1,0,324],["c3",326,90,180,160,1,360,324]],"m":[[112,54,60,60,54,164,0],[124,234,74,172,54,284,0],[210,216,172,18,42,700,0],[210,280,172,18,42,736,0],[210,344,172,18,42,772,0],[210,408,172,18,42,808,0],[152,498,84,82,70,0,0],[310,520,260,36,52,628,0]],"l":[]},
+dining:{"f":["night","lit","mask"],"s":[],"m":[[172,232,116,24,54,800,0],[172,308,116,24,54,848,0],[172,384,116,24,52,896,0],[240,194,172,252,68,296,0],[276,232,234,24,40,992,0],[276,308,234,24,42,944,0],[276,384,234,24,40,1040,0],[108,536,4,48,78,200,0],[104,54,0,100,84,0,0]],"l":[[226.4,190.3],[257.6,190.3],[288.8,191.5],[320.0,189.5],[351.2,190.9],[382.4,190.9],[413.6,191.2]]},
+foyer:{"f":["night","lit","eyes-night","eyes-lit","props-night","props-lit"],"s":[],"m":[],"l":[[271.5,32]]},
+library:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["b0",66,16,34,40,0,0,0],["b1",108,16,34,40,0,68,0],["b2",150,16,34,40,0,136,0],["b3",192,16,34,40,0,204,0],["out",492,16,28,40,0,272,0],["gap",492,16,28,36,0,328,0]],"m":[[224,94,168,124,58,136,0],[252,434,174,68,76,0,0]],"l":[[198.0,176.4]]},
+};
+/* ================= ART: PAINTED ROOMS =================
+   Every room is a pair of pre-rendered paintings (made by art-source/, see docs/VISUAL-STYLE-GUIDE.md): the room by
+   night, and the same room as her lantern would show it. Each frame the second is cut to the lantern's reach and
+   added to the first. PAINTED (10-painted-data.js, generated) lists, for each room:
+     f  its picture files            s  pieces that change: [name,x,y,w,h,glow,sheetX,sheetY]
+     m  outlines of furniture she can walk behind: [baseY,x,y,w,h,sheetX,sheetY,onlyWithState]
+     l  flames: [x,y]
+   PSTATE says when a piece shows. LIVE lists the objects that are still drawn in code, because they move or carry a
+   clue that changes. If a picture cannot be loaded, the room falls back to the drawn version. */
+const PSTATE={},PVAR={},LIVE={},PMORE={};
+const PIMG={},ART={};let artLeft=0,artBad=false;
+for(const n of['heroine-amb','heroine-lamp']){const i=new Image();artLeft++;i.onload=()=>{artLeft--};i.onerror=()=>{artBad=true};i.src='assets/'+n+'.webp';ART[n]=i}
+function paintLoad(id){
+  if(PIMG[id]||!PAINTED[id])return PIMG[id];
+  const r=PIMG[id]={left:0,bad:false,t:0};
+  for(const n of PAINTED[id].f){const i=new Image();r.left++;i.onload=()=>{r.left--};i.onerror=()=>{r.bad=true};i.src='assets/'+id+'-'+n+'.webp';r[n]=i}
+  return r;
 }
-const paintedHall=()=>roomId==='foyer'&&artLeft===0;
+/* keep this room and the ones behind its doors; let the rest go */
+let paintAt='';
+function paintNear(){
+  if(paintAt===roomId)return;paintAt=roomId;
+  const near=new Set([roomId,...((ROOMS[roomId]||{objs:[]}).objs.map(o=>o.to).filter(Boolean))]);
+  for(const id in PIMG)if(!near.has(id))delete PIMG[id];
+  paintLoad(roomId);const go=()=>{if(paintAt===roomId)near.forEach(paintLoad)};if(PIMG[roomId]&&PIMG[roomId].left)setTimeout(go,400);else go();
+}
+/* 1 ready, 0 still loading, -1 not painted */
+function paintState(){
+  if(!PAINTED[roomId]||artBad)return -1;paintNear();const r=paintLoad(roomId);
+  if(r.bad)return -1;if(!r.left&&!artLeft)return 1;
+  r.t=r.t||performance.now();return performance.now()-r.t>4000?-1:0;
+}
 /* where her flame is, from her feet, for each direction */
 const HLAMP={down:[-12,-20],right:[8.5,-18],up:[12,-32],left:[-8.5,-35]};
 const HDIR={down:0,right:1,up:2,left:3};
-const LITC=mkCv(W*2,H*2),ltx=LITC.getContext('2d');
-/* c: where to draw; k: 0 the night painting, 1 the lantern painting */
-function hallBack(c,k){
-  const t=k?'lit':'night',g=player.x<110?0:player.x>190?2:1;
-  c.drawImage(ART['foyer-'+t],0,0,W,H);
-  if(g!==1)c.drawImage(ART['foyer-eyes-'+t],0,g?96:0,400,96,48,2,200,48);
+const LITC=mkCv(W*2,H*2),ltx=LITC.getContext('2d'),LIVEC=mkCv(W*2,H*2),lvx=LIVEC.getContext('2d'),FIG=mkCv(400,440),fgx=FIG.getContext('2d');
+const DUSK='rgba(5,6,9,.8)',WARM='rgba(26,13,4,.3)';
+/* your copy: the same girl, drained and cold */
+function coldHer(){const a=ART['heroine-lamp'],v=mkCv(a.width,a.height),c=v.getContext('2d');c.drawImage(a,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(40,74,84,.62)';c.fillRect(0,0,v.width,v.height);return ART['heroine-cold']=v}
+function heroine(c,img,x,y,dir,step,moving){
+  const f=moving?Math.floor((step%TAU)/TAU*12+12)%12:12+Math.floor(time*1.5%6);
+  c.drawImage(ART[img]||coldHer(),f*96,HDIR[dir]*152,96,152,x-24,y-64,48,76);
 }
-function hallRoses(c,k){c.drawImage(ART['foyer-props-'+(k?'lit':'night')],0,0,120,208,512,232,60,104)}
-function hallRocker(c,k){
-  const s=ART['foyer-props-'+(k?'lit':'night')],d=T.dread||0,a=Math.sin(time*(1.4+d*.5))*(OPT.calm?.6:1),q=(a+1)*2.5,i=Math.min(4,q|0),f=q-i;
-  for(const[n,al]of[[i,1],[i+1,f]]){c.globalAlpha=al;c.drawImage(s,120+n*168,0,168,168,36,250,84,84)}c.globalAlpha=1;
+function herShade(c,x,y){const g=c.createRadialGradient(0,0,1,0,0,15);g.addColorStop(0,'rgba(4,3,3,.62)');g.addColorStop(.5,'rgba(4,3,3,.34)');g.addColorStop(1,'rgba(4,3,3,0)');c.save();c.translate(x,y-3);c.scale(1,.55);c.fillStyle=g;c.fillRect(-15,-15,30,30);c.restore()}
+/* someone standing in the room, cut by the furniture that is nearer to us */
+function figure(c,y,x,fn,tint){
+  const X=Math.round(x)-100,Y=Math.round(y)-160,g=fgx;
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,400,440);g.setTransform(2,0,0,2,-2*X,-2*Y);
+  g.save();fn(g);g.restore();
+  if(tint){g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(X,Y,200,220)}
+  g.globalCompositeOperation='destination-out';
+  for(const m of PAINTED[roomId].m)if(m[0]>y&&m[1]<X+200&&m[1]+m[3]>X&&m[2]<Y+220&&m[2]+m[4]>Y&&(!m[7]||pieceOn(m[7])))g.drawImage(PIMG[roomId].mask,m[5],m[6],m[3]*2,m[4]*2,m[1],m[2],m[3],m[4]);
+  c.drawImage(FIG,X,Y,200,220);
 }
-function hallHer(c,k,lamp){
-  const p=player,f=p.moving?Math.floor((p.step%TAU)/TAU*12+12)%12:12+Math.floor(time*1.5%6),x=Math.round(p.x*2)/2,y=Math.round(p.y*2)/2;
-  if(!k){const g=c.createRadialGradient(0,0,1,0,0,15);g.addColorStop(0,'rgba(4,3,3,.62)');g.addColorStop(.5,'rgba(4,3,3,.34)');g.addColorStop(1,'rgba(4,3,3,0)');c.save();c.translate(x,y-3);c.scale(1,.55);c.fillStyle=g;c.fillRect(-15,-15,30,30);c.restore()}
-  c.drawImage(ART[k?'heroine-lamp':'heroine-amb'],f*96,HDIR[p.dir]*152,96,152,x-24,y-64,48,76);
+const pieceOn=n=>{const f=(PSTATE[roomId]||{})[n];return !!(f&&f())};
+/* k: 0 the night painting, 1 the lantern painting */
+function paintBack(c,k){
+  const r=PIMG[roomId],t=k?'lit':'night',v=!k&&PVAR[roomId]&&PVAR[roomId]();
+  c.drawImage(r[v||t],0,0,W,H);
+  for(const s of PAINTED[roomId].s)if(pieceOn(s[0])){
+    if(s[5]){c.globalCompositeOperation='lighten';if(!OPT.calm)c.globalAlpha=.9+.06*Math.sin(time*8.3+s[1])+.04*Math.sin(time*13.7+s[2])}
+    c.drawImage(r['bits-'+t],s[6],s[7],s[3]*2,s[4]*2,s[1],s[2],s[3],s[4]);c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  }
+  if(PMORE[roomId]&&PMORE[roomId].back)PMORE[roomId].back(c,k);
 }
-function drawPaintedHall(){
-  const out=lightsOut>0,lamp=!out&&!T.hide;flick=lanternNow();GLOW.length=0;
-  const things=[[334,hallRocker],[332,hallRoses]];if(!T.hide)things.push([player.y,hallHer]);things.sort((a,b)=>a[0]-b[0]);
-  hallBack(ctx,0);things.forEach(q=>q[1](ctx,0));
+const liveObj=o=>{const L=LIVE[roomId];if(!L||!o.draw||!visO(o))return false;const t=typeof o.label==='function'?o.label():o.label||'';return L.test?L.test(t):L(o,t)};
+function drawPaintedRoom(){
+  const R=room(),c=ltx,out=lightsOut>0,cand=roomId==='corr',fs=cand?flameState().s:1,has=carriesLight(),lamp=!out&&!T.hide;
+  flick=lanternNow();GLOW.length=0;
+  /* things still drawn in code: flat ones on one sheet, standing ones as figures */
+  const live=R.objs.filter(liveObj),flat=live.filter(o=>!o.solid),figs=[];
+  if(flat.length){lvx.setTransform(1,0,0,1,0,0);lvx.globalCompositeOperation='source-over';lvx.clearRect(0,0,W*2,H*2);lvx.setTransform(2,0,0,2,0,0);flat.forEach(o=>o.draw(lvx,o))}
+  for(const o of live)if(o.solid)figs.push([o.y+o.h,o.x+o.w/2,g=>o.draw(g,o),DUSK,WARM]);
+  if(PMORE[roomId]&&PMORE[roomId].figs)figs.push(...PMORE[roomId].figs());
+  if(!T.hide){
+    const p=player,x=Math.round(p.x*2)/2,y=Math.round(p.y*2)/2,hurt=invuln>0&&!OPT.calm&&Math.sin(time*26)>.55?.6:1;
+    figs.push([p.y,x,(g,k)=>{g.globalAlpha=hurt;if(!k)herShade(g,x,y);heroine(g,k?'heroine-lamp':'heroine-amb',x,y,p.dir,p.step,p.moving);if(chapter===3&&T.held!=null)drawHeld(g)}]);
+  }
+  if(T.dop&&(roomId==='hallR'||roomId==='hallM')&&T.h[0]){const d=T.h[0];figs.push([d[2],640-d[1],g=>drawDouble(640-d[1],d[2],g),'rgba(6,16,20,.45)'])}
+  if(ghost.on&&ghostRoom())figs.push([ghost.y+26,ghost.x,g=>drawGhost(g),'rgba(5,6,9,.5)']);
+  figs.sort((a,b)=>a[0]-b[0]);
+  /* the lantern painting, cut to the light that reaches it */
+  const h=HLAMP[player.dir],lx=player.x+h[0]*.7,ly=player.y-10,r=playerLightR()*1.12*flick;
+  c.setTransform(2,0,0,2,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  if(!out){
+    paintBack(c,1);if(flat.length){c.drawImage(LIVEC,0,0,W,H)}
+    for(const f of figs)figure(c,f[0],f[1],g=>f[2](g,1),f[4]);
+    if(redMode||roomId==='m5'){c.globalCompositeOperation='multiply';rect(c,0,0,W,H,'#ff6a4e');c.globalCompositeOperation='source-over'}
+    else if(!has){c.globalCompositeOperation='multiply';rect(c,0,0,W,H,'#8d9cc4');c.globalCompositeOperation='source-over'}
+    lnx.setTransform(1,0,0,1,0,0);lnx.globalCompositeOperation='source-over';lnx.clearRect(0,0,W/2,H/2);lnx.setTransform(.5,0,0,.5,0,0);
+    if(lamp){
+      pool(lnx,lx,ly,r,'255,255,255',has?.92:.4);
+      shadows(lx,ly,r);lnx.globalCompositeOperation='destination-out';lnx.imageSmoothingQuality='high';lnx.globalAlpha=.8;lnx.drawImage(SHAD,0,0,W,H);lnx.globalAlpha=1;
+    }else if(T.hide)pool(lnx,player.x,player.y-10,90,'255,255,255',.16);
+    /* eyes grown used to the dark: a trace of the second painting everywhere */
+    lnx.globalCompositeOperation='destination-over';rect(lnx,0,0,W,H,'rgba(255,255,255,'+(OPT.bright*(cand?.2:.34))+')');lnx.globalCompositeOperation='source-over';
+    c.globalCompositeOperation='destination-in';c.imageSmoothingQuality='high';c.drawImage(LANT,0,0,W,H);
+  }
+  paintBack(ctx,0);
+  if(flat.length){lvx.globalCompositeOperation='source-atop';rect(lvx,0,0,W,H,DUSK);ctx.drawImage(LIVEC,0,0,W,H)}
+  for(const f of figs)figure(ctx,f[0],f[1],g=>f[2](g,0),f[3]);
   if(out){rect(ctx,0,0,W,H,'rgba(2,2,4,.55)');return}
-  /* the second painting, cut to the light that reaches it */
-  const c=ltx,h=HLAMP[player.dir],lx=player.x+h[0]*.7,ly=player.y-10,r=playerLightR()*1.12*flick;
-  c.setTransform(2,0,0,2,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,W,H);
-  hallBack(c,1);things.forEach(q=>q[1](c,1));
-  lnx.setTransform(1,0,0,1,0,0);lnx.globalCompositeOperation='source-over';lnx.clearRect(0,0,W/2,H/2);lnx.setTransform(.5,0,0,.5,0,0);
-  if(lamp){
-    pool(lnx,lx,ly,r,'255,255,255',.92);
-    shadows(lx,ly,r);lnx.globalCompositeOperation='destination-out';lnx.imageSmoothingQuality='high';lnx.globalAlpha=.8;lnx.drawImage(SHAD,0,0,W,H);lnx.globalAlpha=1;
-  }
-  /* eyes grown used to the dark: a trace of the second painting everywhere */
-  lnx.globalCompositeOperation='destination-over';rect(lnx,0,0,W,H,'rgba(255,255,255,'+(OPT.bright*.34)+')');lnx.globalCompositeOperation='source-over';
-  c.globalCompositeOperation='destination-in';c.imageSmoothingQuality='high';c.drawImage(LANT,0,0,W,H);
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.drawImage(LITC,0,0,W,H);
-  if(lamp){ /* and once more, close to the flame */
-    lnx.clearRect(0,0,W,H);pool(lnx,lx,ly,r*.62,'255,255,255',1);c.drawImage(LANT,0,0,W,H);ctx.drawImage(LITC,0,0,W,H);
+  if(lamp&&has){ /* and once more, close to the flame */
+    lnx.clearRect(0,0,W,H);pool(lnx,lx,ly,r*.62,'255,255,255',fs);c.drawImage(LANT,0,0,W,H);ctx.drawImage(LITC,0,0,W,H);
   }
-  /* the one candle still burning on the wall is never quite still */
-  if(!OPT.calm)rglow(ctx,271.5,32,26,'255,176,96',.05+.03*Math.sin(time*8.3)+.02*Math.sin(time*13.7));
-  if(lamp)rglow(ctx,player.x+h[0],player.y+h[1],13,'255,184,104',.16*flick);
+  /* flames are never quite still */
+  if(!OPT.calm)PAINTED[roomId].l.forEach((q,i)=>rglow(ctx,q[0],q[1],26,'255,176,96',.05+.03*Math.sin(time*8.3+i*2)+.02*Math.sin(time*13.7+i*5)));
+  if(lamp&&has&&fs>.03)rglow(ctx,player.x+h[0],player.y+h[1],13,redMode?'255,110,80':'255,184,104',.16*flick*fs);
+  for(const q of GLOW)rglow(ctx,q[0],q[1],10,q[3],.16+.07*Math.sin(time*2+q[2]));
   ctx.restore();
-  drawMotes();if(T.fig>0)drawWatcher();
+  if(cand&&has&&lamp)drawFlame(player.x+h[0],player.y+h[1]);
+  if(PMORE[roomId]&&PMORE[roomId].over)PMORE[roomId].over(ctx);
+  drawMotes();if(ghost.on&&ghostRoom()&&ghost.a>.25)drawGhostEyes();if(T.fig>0)drawWatcher();
 }
+/* ---------- what changes, room by room ---------- */
+PMORE.foyer={ /* three portraits whose eyes follow her, dead roses, a chair that rocks by itself */
+  back(c,k){const g=player.x<110?0:player.x>190?2:1;if(g!==1)c.drawImage(PIMG.foyer['eyes-'+(k?'lit':'night')],0,g?96:0,400,96,48,2,200,48)},
+  figs:()=>[[332,542,(c,k)=>c.drawImage(PIMG.foyer['props-'+(k?'lit':'night')],0,0,120,208,512,232,60,104)],[334,78,(c,k)=>{
+    const s=PIMG.foyer['props-'+(k?'lit':'night')],d=T.dread||0,a=Math.sin(time*(1.4+d*.5))*(OPT.calm?.6:1),q=(a+1)*2.5,i=Math.min(4,q|0),f=q-i;
+    for(const[n,al]of[[i,1],[i+1,f]]){c.globalAlpha=al;c.drawImage(s,120+n*168,0,168,168,36,250,84,84)}c.globalAlpha=1}]]
+};
+{const bk=i=>(S.bk||[]).includes(i)||S.books;
+PSTATE.library={b0:()=>bk(0),b1:()=>bk(1),b2:()=>bk(2),b3:()=>bk(3),out:()=>S.books&&!S.page,gap:()=>S.page}}
+LIVE.dining=o=>false;
+PMORE.dining={back(c,k){ /* the clock hands */
+  const a=(S.clockHour%12)*Math.PI/6,x=560,y=30.5;c.save();c.lineCap='round';for(const[t,l,w]of[[a,5.2,1.1],[0,7.8,.7]])line(c,[[x,y],[x+Math.sin(t)*l,y-Math.cos(t)*l*.707]],k?'#17100b':'#050403',w);circ(c,x,y,.8,'#17100b');c.restore()}};
+PSTATE.cellar={safe:()=>S.safe,altar:()=>S.altar,c0:()=>lit[0],c1:()=>lit[1],c2:()=>lit[2],c3:()=>lit[3]};
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
@@ -4370,7 +4450,7 @@ function camera(dt){ /* a slow lean toward the player, and a settling push on ar
   CAM.x=clamp(CAM.x,W/2-m,W/2+m);CAM.y=clamp(CAM.y,H/2-n,H/2+n);
 }
 function drawRoom(){
-  if(paintedHall()){drawPaintedHall();return}
+  const ps=paintState();if(ps>0){drawPaintedRoom();return}if(!ps){rect(ctx,0,0,W,H,'#020203');return}
   const R=room();flick=lanternNow();GLOW.length=0;
   ctx.drawImage(roomBG(roomId),0,0,W,H);
   const gloss=(MOOD[roomId]||{}).g;
@@ -4391,11 +4471,11 @@ function drawRoom(){
   if(T.fig>0)drawWatcher();
 }
 /* your copy repeats what you did a second ago, the other way round */
-function drawDouble(x,y){
+function drawDouble(x,y,c=ctx){
   const d=player.dir==='left'?'right':player.dir==='right'?'left':player.dir;
-  castShadow(ctx,x,y);ctx.save();for(const k of[-1,1]){ctx.globalAlpha=.16;drawWalker(ctx,x+k*(2+Math.sin(time*5)*1.6),y,d,player.step,player.moving,'cold',false,{face:0})}
-  ctx.globalAlpha=.88;drawWalker(ctx,x,y,d,player.step,player.moving,'cold',false,{face:0});ctx.restore();
-  ctx.save();ctx.globalCompositeOperation='lighter';rglow(ctx,x,y-22,34,'110,220,220',.2);if(d!=='up')for(const s of[-1.7,1.7])circ(ctx,x+s+(d==='right'?2:d==='left'?-2:0),y-40.5,.75,'rgba(205,255,250,.95)');ctx.restore();
+  castShadow(c,x,y);c.save();for(const k of[-1,1]){c.globalAlpha=.16;drawWalker(c,x+k*(2+Math.sin(time*5)*1.6),y,d,player.step,player.moving,'cold',false,{face:0})}
+  c.globalAlpha=.88;drawWalker(c,x,y,d,player.step,player.moving,'cold',false,{face:0});c.restore();
+  c.save();c.globalCompositeOperation='lighter';rglow(c,x,y-22,34,'110,220,220',.2);if(d!=='up')for(const s of[-1.7,1.7])circ(c,x+s+(d==='right'?2:d==='left'?-2:0),y-40.5,.75,'rgba(205,255,250,.95)');c.restore();
 }
 /* the tall figure, for the second or two that it is there */
 function drawWatcher(){

@@ -80,7 +80,7 @@ function camera(dt){ /* a slow lean toward the player, and a settling push on ar
   CAM.x=clamp(CAM.x,W/2-m,W/2+m);CAM.y=clamp(CAM.y,H/2-n,H/2+n);
 }
 function drawRoom(){
-  if(paintedHall()){drawPaintedHall();return}
+  const ps=paintState();if(ps>0){drawPaintedRoom();return}if(!ps){rect(ctx,0,0,W,H,'#020203');return}
   const R=room();flick=lanternNow();GLOW.length=0;
   ctx.drawImage(roomBG(roomId),0,0,W,H);
   const gloss=(MOOD[roomId]||{}).g;
@@ -101,11 +101,11 @@ function drawRoom(){
   if(T.fig>0)drawWatcher();
 }
 /* your copy repeats what you did a second ago, the other way round */
-function drawDouble(x,y){
+function drawDouble(x,y,c=ctx){
   const d=player.dir==='left'?'right':player.dir==='right'?'left':player.dir;
-  castShadow(ctx,x,y);ctx.save();for(const k of[-1,1]){ctx.globalAlpha=.16;drawWalker(ctx,x+k*(2+Math.sin(time*5)*1.6),y,d,player.step,player.moving,'cold',false,{face:0})}
-  ctx.globalAlpha=.88;drawWalker(ctx,x,y,d,player.step,player.moving,'cold',false,{face:0});ctx.restore();
-  ctx.save();ctx.globalCompositeOperation='lighter';rglow(ctx,x,y-22,34,'110,220,220',.2);if(d!=='up')for(const s of[-1.7,1.7])circ(ctx,x+s+(d==='right'?2:d==='left'?-2:0),y-40.5,.75,'rgba(205,255,250,.95)');ctx.restore();
+  castShadow(c,x,y);c.save();for(const k of[-1,1]){c.globalAlpha=.16;drawWalker(c,x+k*(2+Math.sin(time*5)*1.6),y,d,player.step,player.moving,'cold',false,{face:0})}
+  c.globalAlpha=.88;drawWalker(c,x,y,d,player.step,player.moving,'cold',false,{face:0});c.restore();
+  c.save();c.globalCompositeOperation='lighter';rglow(c,x,y-22,34,'110,220,220',.2);if(d!=='up')for(const s of[-1.7,1.7])circ(c,x+s+(d==='right'?2:d==='left'?-2:0),y-40.5,.75,'rgba(205,255,250,.95)');c.restore();
 }
 /* the tall figure, for the second or two that it is there */
 function drawWatcher(){
