@@ -115,5 +115,5 @@ function drawPaintedRoom(){
   ctx.restore();
   if(cand&&has&&lamp)drawFlame(player.x+h[0],player.y+h[1]);
   if(PMORE[roomId]&&PMORE[roomId].over)PMORE[roomId].over(ctx);
-  drawMotes();if(ghost.on&&ghostRoom()&&ghost.a>.25)drawGhostEyes();if(T.fig>0)drawWatcher();
+  paintedExtras(ctx);drawMotes();if(ghost.on&&ghostRoom()&&ghost.a>.25)drawGhostEyes();if(T.fig>0)drawWatcher();
 }

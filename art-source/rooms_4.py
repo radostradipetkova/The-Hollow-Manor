@@ -283,12 +283,12 @@ def nursery():
     sprite('teddy', lambda: teddy(P(442, 274).x, P(442, 274).y, 0, 1.3, .12))
     for i, a in enumerate((-.16, -.08, 0, .08, .16)):
         sprite('rock%d' % i, lambda: rocking(a))
-    night('#464552', 1.9)
-    light(lambda: area(P(320, 150, 2.8), 1.6, '#a89db8', 44, P(320, 200)))
+    night('#464552', 2.4)
+    light(lambda: area(P(320, 150, 2.8), 1.6, '#b5a4ae', 85, P(320, 200)))
     light(lambda: area(P(300, 366, .8), .7, '#a3906c', 9, P(320, 290)))
 
 
-def moon(x, power=900):
+def moon(x, power=620):
     """moonlight through a window at x, falling into the room"""
     light(lambda: area((P(x, 0).x - .5, 3.2, 5.0), .5, '#a9bcd8', power, (P(x, 0).x + .4, -3.2, 0)))
 
@@ -374,12 +374,12 @@ def stool(x, y, cover='velvet'):
         box((0, 0, .41), (.38, .36, .04), W, .012)
         lathe((0, 0, .43), [(0, .05), (.1, .048), (.16, .03), (.17, 0)], M[cover], 24)
         box((0, .19, .72), (.28, .02, .16), W, .01, (-.14, 0, 0))
-    return placed(fn, c.x, c.y, 0, a)
+    return placed(fn, c.x, c.y, 0, a, 1.2)
 
 
 def seance_table():
     W, c = M['walnut'], P(320, 214)
-    for m, n, prof in ((W, 60, [(0, .62), (1.28, .62), (1.32, .64), (1.32, .67), (1.28, .69), (0, .69)]), (M['velvet'], 60, [(0, .7), (1.0, .7), (1.02, .692)]), (M['brass'], 60, [(.92, .703), (.95, .703)]),
+    for m, n, prof in ((W, 60, [(0, .62), (1.28, .62), (1.32, .64), (1.32, .67), (1.28, .69), (0, .69)]), (M['velvet'], 60, [(0, .7), (1.0, .7), (1.02, .692)]), 
                        (W, 30, [(0, 0), (.42, 0), (.44, .05), (.2, .1), (.1, .2), (.13, .4), (.1, .55), (.3, .62)])):
         lathe((c.x, c.y, 0), prof, m, n).scale.y = .74
     lathe((c.x, c.y, .7), [(0, 0), (.11, 0), (.1, .03), (.07, .05), (.07, .07), (0, .07)], M['brass'], 24)
@@ -408,7 +408,7 @@ def seance():
                 a = k * math.tau / 3 + .5
                 tube([(q.x + r * math.cos(a), q.y + r * math.sin(a), z) for r, z in ((.015, .2), (.07, .12), (.13, .015))], .011, M['brass'])
             turned((q.x, q.y, .14), (q.x, q.y, .42), [(0, .02), (.3, .03), (.5, .015), (.9, .02), (1, .05)], M['brass'], 14)
-            lathe((q.x, q.y, .42), [(0, 0), (.06, 0), (.1, .02), (.1, .03), (0, .015)], M['brass'], 22)
+            lathe((q.x, q.y, .42), [(0, 0), (.07, 0), (.13, .02), (.13, .035), (0, .015)], M['brass'], 22)
         solid(y + 26, holder)
         state('f%d' % i, light=lambda q=q: point((q.x, q.y - .08, 1.0), .04, '#ffac62', 60), rect=(x - 70, y - 70, 160, 170))
     for j, c in enumerate(('#7d2018', '#a89e86', '#2b4c7a', '#1f5634', '#141417')):
@@ -419,8 +419,8 @@ def seance():
         a = R.uniform(0, math.tau)
         c = P(320 + 178 * math.cos(a) * R.uniform(.9, 1.05), 218 + 104 * math.sin(a) * R.uniform(.9, 1.05))
         lathe(c, [(0, 0), (.08, 0), (.07, .008), (.035, .014), (.03, R.uniform(.03, .1)), (0, .03)], M['wax'], 14)
-    night('#3b3347', 1.5)
-    light(lambda: area(P(320, 214, 2.9), 1.0, '#9a86b0', 40, P(320, 214)))
+    night('#3b3540', 1.7)
+    light(lambda: area(P(320, 214, 2.9), 1.0, '#a08c9c', 55, P(320, 214)))
 
 
 def wardrobe():
@@ -495,7 +495,9 @@ def playroom():
     solid(176, cheval)
     C = mat('chalk', '#8f8a80', 1, var=.3, scale=30, spec=0)
     for x, y in ((451, 258), (440, 240), (462, 240), (451, 222), (440, 204), (462, 204)):  # hopscotch
-        tube([P(x, y, .004), P(x + 21, y, .004), P(x + 21, y + 17, .004), P(x, y + 17, .004), P(x, y, .004)], .007, C, [R.uniform(.4, 1.1) for _ in range(5)], 2)
+        q = [P(x + a + R.uniform(-.6, .6), y + b + R.uniform(-.6, .6), .004) for a, b in ((0, 0), (21, 0), (21, 17), (0, 17))]
+        for j in range(4):
+            tube([q[j], (q[j] + q[(j + 1) % 4]) / 2 + Vector((.01, .01, 0)), q[(j + 1) % 4]], .008, C, [R.uniform(.5, 1.1) for _ in range(3)], 2)
     blocks(P(206, 312).x, P(206, 312).y, 0, .12, 5)
     papers((70, 200, .4), (400, 316, -.7))
     night('#3f4757', 1.7)

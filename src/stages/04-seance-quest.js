@@ -45,7 +45,7 @@ ROOMS.seance={name:'The Seance Room',paint:PAINT.seance,lights:()=>{const L=[{x:
     act:()=>{T.sec=true;sfx.door();say('Cold air seeps through the wallpaper. It peels away like a scab, and behind it is a narrow door.',6)}},
   {...D(32,170,22,60,'seance',550,210,()=>!T.sec,'There is only wall here.')})}
 /* the symbol answers: hidden writing in other rooms */
-const hw=(id,x,y,w,h,text)=>({x,y,w,h,draw:(c,o)=>{
+const hw=(id,x,y,w,h,text)=>({x,y,w,h,ink:true,draw:(c,o)=>{
   if(!hasNote('Seance symbol'))return;
   const d=Math.hypot(player.x-(o.x+o.w/2),(player.y-12)-(o.y+o.h/2)),a=clamp((120-d)/70,0,1),key='Hidden writing: '+id;
   if(a>.7&&!hasNote(key)){addNote(key,text);say('Faint writing glows in the dark: "'+text+'"',6)}
