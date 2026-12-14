@@ -4082,18 +4082,31 @@ const PAINTED={
 archive:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["open",600,154,40,90,0,0,0],["you",532,0,64,68,0,80,0],["f1",96,2,64,62,2,208,0],["f3",96,2,64,62,2,336,0],["f2",96,2,64,62,2,464,0],["f0",96,2,64,62,2,592,0],["f4",96,2,64,62,2,720,0]],"m":[[244,94,198,104,48,0,0]],"l":[[112.0,201.9]]},
 attic:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["crayon",196,294,42,26,0,652,0],["t00",260,188,24,34,2,448,0],["t01",264,190,30,36,2,252,0],["t02",260,194,24,40,2,136,0],["t03",248,190,32,36,2,312,0],["t10",324,184,18,42,2,68,0],["t11",320,188,36,36,2,376,0],["t12",322,186,18,48,2,0,0],["t13",310,186,34,38,2,184,0],["t20",384,186,16,42,2,104,0],["t21",376,194,38,28,2,496,0],["t22",384,186,16,48,2,36,0],["t23",368,194,40,28,2,572,0]],"m":[[144,398,96,64,50,0,0],[240,248,200,48,38,128,0],[240,308,200,48,38,224,0],[240,368,200,48,38,320,0]],"l":[]},
 cellar:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["safe",44,32,104,132,0,720,324],["altar",204,20,234,162,0,0,0],["c0",134,90,180,160,1,468,0],["c1",198,90,180,160,1,828,0],["c2",262,90,180,160,1,0,324],["c3",326,90,180,160,1,360,324]],"m":[[112,54,60,60,54,164,0],[124,234,74,172,54,284,0],[210,216,172,18,42,700,0],[210,280,172,18,42,736,0],[210,344,172,18,42,772,0],[210,408,172,18,42,808,0],[152,498,84,82,70,0,0],[310,520,260,36,52,628,0]],"l":[]},
+cells:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["c0",94,4,76,106,0,0,0],["c1",204,4,74,106,0,152,0],["c2",314,4,74,106,0,300,0],["c3",424,4,76,106,0,448,0]],"m":[[326,44,254,38,74,0,0],[312,518,270,40,36,76,0]],"l":[]},
 contain:{"f":["night","lit","mask"],"s":[],"m":[[140,78,88,94,54,0,0],[234,248,188,104,48,188,0]],"l":[]},
+core:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["seals",90,0,432,98,0,0,0]],"m":[[110,88,62,40,50,152,0],[110,188,62,40,50,232,0],[110,388,62,40,50,312,0],[110,488,62,40,50,392,0],[166,58,94,38,74,0,0],[326,544,254,38,74,76,0],[142,470,94,36,50,472,0]],"l":[]},
 corr:{"f":["night","lit","bits-night","bits-lit"],"s":[["cand",0,110,250,260,1,0,0],["n1",22,170,28,28,0,880,520],["n3",22,170,28,28,0,936,520],["sib",100,324,440,60,0,0,520],["scr",310,314,40,28,0,992,520],["door",120,2,80,68,2,500,0]],"m":[],"l":[]},
+ctrl2:{"f":["night","lit"],"s":[],"m":[],"l":[]},
 dining:{"f":["night","lit","mask"],"s":[],"m":[[172,232,116,24,54,800,0],[172,308,116,24,54,848,0],[172,384,116,24,52,896,0],[240,194,172,252,68,296,0],[276,232,234,24,40,992,0],[276,308,234,24,42,944,0],[276,384,234,24,40,1040,0],[108,536,4,48,78,200,0],[104,54,0,100,84,0,0]],"l":[[226.4,190.3],[257.6,190.3],[288.8,191.5],[320.0,189.5],[351.2,190.9],[382.4,190.9],[413.6,191.2]]},
+dining2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["hand",122,290,36,20,0,68,0],["key",500,300,28,18,0,140,0],["plate",330,316,34,28,0,0,0]],"m":[[172,232,116,24,54,876,0],[172,308,116,24,54,924,0],[172,384,116,24,52,972,0],[240,194,172,252,68,372,0],[276,232,234,24,40,1068,0],[276,308,234,24,42,1020,0],[276,384,234,24,40,1116,0],[108,536,4,48,78,200,0],[104,54,0,100,84,0,0],[296,44,224,38,74,296,0],[292,520,254,36,40,1164,0]],"l":[]},
 foyer:{"f":["night","lit","eyes-night","eyes-lit","props-night","props-lit"],"s":[],"m":[],"l":[[271.5,32]]},
+foyer2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["hall",470,0,86,88,0,0,0],["b1",172,282,48,30,0,412,0],["b2",392,312,48,30,0,508,0],["rock0",80,280,24,52,2,172,0],["rock1",80,280,24,52,2,220,0],["rock2",80,280,24,52,2,268,0],["rock3",80,282,24,50,2,364,0],["rock4",80,282,24,52,2,316,0]],"m":[[330,512,280,48,58,0,0]],"l":[]},
+hallM:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["statue",34,134,62,108,0,512,0],["key",420,198,28,18,0,792,0],["pl0",116,210,128,146,0,0,0],["pl1",396,210,128,146,0,256,0],["p0",242,326,26,24,0,636,0],["p1",562,286,26,24,0,688,0],["p2",62,316,26,24,0,740,0]],"m":[[235,38,138,54,100,0,0,"statue"],[240,398,184,74,58,108,0]],"l":[]},
+hallR:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["aside",144,116,56,98,0,0,0],["p0",242,326,26,24,0,112,0],["p1",562,286,26,24,0,164,0],["p2",62,316,26,24,0,216,0]],"m":[[206,148,122,48,86,0,0]],"l":[]},
+heart2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["t0",282,232,18,12,0,244,0],["t1",300,232,18,12,0,280,0],["t2",320,232,16,12,0,316,0],["t3",338,232,18,12,0,348,0],["placed",278,226,82,24,0,80,0],["mara",90,74,40,84,2,0,0]],"m":[[132,146,0,348,226,0,0],[180,76,32,68,152,696,0],[270,278,228,84,44,832,0]],"l":[]},
 lab:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["k0",232,18,28,36,0,120,0],["k1",276,18,28,36,0,176,0],["k2",320,18,28,36,0,232,0],["k3",364,18,28,36,0,288,0],["bA",68,24,20,38,2,0,0],["bB",498,296,20,38,2,40,0],["bC",198,24,20,38,2,80,0]],"m":[[220,288,156,114,66,0,0],[216,408,164,40,52,228,0],[244,94,194,104,52,308,0]],"l":[]},
 library:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["b0",66,16,34,40,0,0,0],["b1",108,16,34,40,0,68,0],["b2",150,16,34,40,0,136,0],["b3",192,16,34,40,0,204,0],["out",492,16,28,40,0,272,0],["gap",492,16,28,36,0,328,0]],"m":[[224,94,168,124,58,136,0],[252,434,174,68,76,0,0]],"l":[[198.0,176.4]]},
+library2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["hand",184,288,28,20,0,76,0],["card",402,310,38,32,0,0,0]],"m":[[224,94,168,124,58,212,0],[252,434,174,68,76,0,0],[306,44,234,38,74,136,0],[142,500,106,36,38,460,0],[252,228,220,44,34,532,0]],"l":[]},
+machine:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["crystal",134,186,22,26,2,0,0]],"m":[[132,146,0,348,226,0,0],[200,278,152,84,50,772,0],[220,130,196,30,28,1004,0],[280,200,256,30,28,1064,0],[280,450,256,30,28,1124,0],[220,510,196,30,28,1184,0],[336,58,264,38,74,696,0],[142,522,88,32,46,940,0]],"l":[]},
 nursery:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["west",0,154,40,90,0,0,0],["east",596,152,28,84,0,80,0],["six",122,232,38,24,0,436,0],["teddy",428,248,30,38,2,376,0],["rock0",80,278,24,52,2,136,0],["rock1",80,280,24,52,2,184,0],["rock2",80,280,24,52,2,232,0],["rock3",80,282,24,52,2,280,0],["rock4",80,284,24,50,2,328,0]],"m":[[110,78,54,74,58,168,0],[330,478,286,74,46,612,0],[134,298,86,60,50,316,0],[220,466,156,84,66,0,0],[274,94,228,88,48,436,0]],"l":[]},
 observe:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["empty",206,8,228,50,0,0,0]],"m":[[206,68,148,64,60,0,0]],"l":[]},
 playroom:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["d0",348,18,24,32,0,188,0],["d1",360,18,24,34,0,0,0],["d2",374,18,24,34,0,48,0],["d3",386,18,22,34,0,96,0],["d4",398,18,24,34,0,140,0]],"m":[[120,78,58,104,64,260,0],[114,226,50,78,66,0,0],[330,478,286,74,46,468,0],[290,98,248,84,42,616,0],[176,538,120,52,66,156,0]],"l":[]},
+radio:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["tuned",262,150,116,76,0,0,0]],"m":[[220,282,144,76,70,76,0],[166,558,94,38,74,0,0],[312,70,254,34,58,228,0]],"l":[]},
 records:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["tape",496,298,38,22,0,0,0]],"m":[[244,94,198,104,48,0,0]],"l":[]},
 seance:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["sixth",288,278,34,44,0,320,340],["f0",240,90,160,170,1,0,0],["f1",302,120,160,170,1,320,0],["f2",282,176,160,170,1,640,0],["f3",198,176,160,170,1,960,0],["f4",178,120,160,170,1,0,340],["c1",316,160,10,16,2,388,340],["c2",316,160,10,16,2,408,340],["c3",316,160,10,16,2,428,340],["c4",316,160,10,16,2,448,340],["c5",316,160,10,16,2,468,340]],"m":[[148,308,110,24,44,328,0],[190,378,150,28,48,216,0],[272,352,242,28,40,376,0],[272,260,242,28,40,432,0],[190,234,150,28,48,272,0],[316,292,282,26,36,488,0,"sixth"],[238,266,164,108,62,0,0],[186,312,166,16,24,540,0],[216,374,196,16,24,572,0],[272,354,252,16,24,604,0],[272,270,252,16,24,636,0],[216,250,196,16,24,668,0]],"l":[]},
+study:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["p3",422,286,26,24,0,0,0],["shard",400,298,30,22,0,52,0]],"m":[[240,148,184,114,58,0,0]],"l":[]},
 tanks:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["vent",260,180,106,140,0,0,0]],"m":[[184,126,150,32,38,0,0],[184,226,150,32,38,64,0],[184,326,150,32,38,128,0],[184,426,150,32,38,192,0],[280,298,238,44,38,256,0]],"l":[]},
+thresh:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["seals",272,0,96,88,0,0,0],["s0",146,114,30,30,0,224,0],["u0",306,64,4,46,0,192,0],["v0",156,160,154,18,0,408,0],["s1",304,114,32,30,0,284,0],["u1",316,64,8,46,0,200,0],["s2",464,114,30,30,0,348,0],["u2",330,64,4,46,0,216,0],["v2",330,160,154,18,0,716,0]],"m":[[160,128,116,64,46,0,0],[160,288,116,64,46,128,0],[160,448,116,64,46,256,0]],"l":[]},
 whisper:{"f":["night","lit","mask"],"s":[],"m":[[214,300,160,24,48,188,0],[140,78,78,94,64,0,0]],"l":[]},
 };
 /* ================= ART: PAINTED ROOMS =================
@@ -4160,6 +4173,7 @@ function paintBack(c,k){
     c.drawImage(r['bits-'+t],s[6],s[7],s[3]*2,s[4]*2,s[1],s[2],s[3],s[4]);c.globalAlpha=1;c.globalCompositeOperation='source-over';
   }
   if(PMORE[roomId]&&PMORE[roomId].back)PMORE[roomId].back(c,k);
+  chalkMarks(c,k);
 }
 /* draw a cut-out piece; x,y move it from where it was painted */
 function piece(c,k,n,x=0,y=0){const s=PAINTED[roomId].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[roomId]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}
@@ -4341,6 +4355,87 @@ function paintedExtras(c){for(const o of room().objs){
   if(o.ink)o.draw(c,o); /* writing that only she can see; reading it also writes it in the journal */
   if(o.w===36&&o.h===56&&T.hide&&Math.abs(player.x-o.x-18)<60&&Math.abs(player.y-o.y-28)<70&&time%3.4>=.12)for(const x of[14.5,21.5])circ(c,o.x+x,o.y+7,.8,'rgba(236,214,178,.9)');
   if(T.lure>0&&!OPT.calm&&T.lx===o.x+18&&T.ly===o.y+32)for(let i=0;i<3;i++){const p=(time*.8+i/3)%1;c.strokeStyle='rgba(214,202,176,'+.2*(1-p)+')';c.lineWidth=1;c.beginPath();c.ellipse(o.x+18,o.y+14,8+p*34,(8+p*34)*.6,0,0,TAU);c.stroke()}}}
+/* ----- cycle 02: the same house, and something wrong with it ----- */
+const rocks=(id,still)=>()=>{const o=ROOMS[id].objs.find(q=>q.x===56&&q.y===286);if(!o)return[];
+  return[[o.y+44,o.x+22,(c,k)=>{const q=(Math.sin(time*1.2)*(OPT.calm?.4:.8)+1)*2,i=Math.min(3,q|0);piece(c,k,'rock'+i,o.x-70,o.y-286);c.globalAlpha=q-i;piece(c,k,'rock'+(i+1),o.x-70,o.y-286);c.globalAlpha=1}]]};
+PSTATE.foyer2={hall:()=>!!T.hall,b1:()=>!T.mnote,b2:lies('foyer2',/loose board/)(1)};PMORE.foyer2={figs:rocks('foyer2')};
+PSTATE.library2={hand:()=>!T.hand1,card:lies('library2',/behind the book/)()};
+PSTATE.dining2={hand:()=>!T.hand2,key:lies('dining2',/small key/)(),plate:lies('dining2',/under the plate/)()};
+PMORE.dining2={back(c,k){if(!T.clock2)return;const x=560,y=30.5;c.save();c.lineCap='round';for(const[t,l,w]of[[130*Math.PI/180,5.2,1.1],[120*Math.PI/180,7.8,.7]])line(c,[[x,y],[x+Math.sin(t)*l,y-Math.cos(t)*l*.707]],k?'#17100b':'#050403',w);circ(c,x,y,.8,'#17100b');c.restore()}};
+/* four screens: the time always, the letter once its recording has been heard */
+PMORE.ctrl2={back(c,k){MON.forEach(([t,h],i)=>{const x=140+i*110,on=T.ctrl||(T.ms2||[]).includes(i),sn=T.ctrl||(T.seen||[])[i],q=on?'#a9dcb0':'#7fae9c';
+  c.save();c.beginPath();c.roundRect(x-32.5,14.5,65,30,4);c.clip();c.globalAlpha=k?.5:1;rglow(c,x,28,44,on?'96,170,124':'70,128,122',on?.5:.3);
+  for(let j=0;j<11;j++)rect(c,x-33,15+j*2.8,66,.9,'rgba(0,0,0,.34)');const p=(time*.22+i*.23)%1;if(!OPT.calm)rect(c,x-33,14+p*31,66,2.4,'rgba(170,220,205,.09)');
+  c.globalAlpha=(k?.6:1)*(.86+.1*Math.sin(time*9+i*2));if(sn){txt(c,h.slice(-1),x,32,17,'#d9c48a',F_OLD);txt(c,t,x,42,8,q,'"Courier New",monospace')}else txt(c,t,x,34,13,q,'"Courier New",monospace');c.restore()})}};
+PSTATE.cells={};for(let i=0;i<4;i++)PSTATE.cells['c'+i]=()=>!!(T.cell||[])[i];
+PMORE.cells={back(c,k){for(let i=0;i<4;i++)letters(c,k,'ABCD'[i],132+i*110,75.6,9,(T.cell||[])[i]?'#2f5a3a':'#241a12',F_OLD,.8)}};
+PSTATE.radio={tuned:()=>!!T.tuned};
+PMORE.radio={back(c,k){const x=T.tuned?331.5:320+Math.sin(time*.5)*17;line(c,[[x,199.8],[x,205.6]],'#7d1f16',1)}};
+PSTATE.thresh={seals:()=>!!T.seals3};for(let i=0;i<3;i++)for(const n of'suv')PSTATE.thresh[n+i]=()=>!!(T.sl||[])[i];
+PMORE.thresh={back(c,k){SEALS.forEach((s,i)=>letters(c,k,s[0],160+i*160,148.4,6.6,(T.sl||[])[i]?'#2f5f45':'#2a241b',F_OLD,.75))}};
+PSTATE.heart2={placed:()=>!!T.placed};for(let i=0;i<4;i++)PSTATE.heart2['t'+i]=()=>!T.placed&&(T.tags||0)>i;
+PMORE.heart2={back:heartBeat(320,105),
+  figs:()=>[[180.4,110,(c,k)=>{piece(c,k,'mara',0,OPT.calm?0:Math.sin(time*.7)*1.6);
+    c.globalCompositeOperation='source-over';const a=k?.1:.06+(T.talk&&!T.mara?.05+.04*Math.sin(time*2):0);hgrad(c,84,98,52,66,[[0,'rgba(190,226,222,'+a*1.6+')'],[.1,'rgba(190,226,222,0)'],[.16,'rgba(220,240,236,'+a*1.8+')'],[.22,'rgba(190,226,222,0)'],[.9,'rgba(190,226,222,0)'],[1,'rgba(190,226,222,'+a+')']])}]]};
+/* ----- the maze ----- */
+const got=(k,i)=>()=>!!(T[k]||[])[i],ungot=(k,i)=>()=>!(T[k]||[])[i];
+PMORE.m0={back(c,k){letters(c,k,'TEN ROOMS',320,30,7.4,'#2c1a0c',F_OLD,.6);letters(c,k,'TEN PARTS',320,41,6.6,'#741f1a',F_OLD,.6)}};
+PSTATE.m1={};for(let i=0;i<4;i++){PSTATE.m1['cab'+i]=ungot('cab',i);PSTATE.m1['lit'+i]=()=>!!(T.p1||T.wire&&T.wire.includes(i))}
+PSTATE.m2={};for(let i=0;i<4;i++)PSTATE.m2['fire'+i]=()=>(T.p2?3:Math.min(3,T.fed||0))===i;
+PSTATE.m4={};for(let i=1;i<8;i++)PSTATE.m4['b'+i]=()=>sumPan()===i;for(let i=0;i<3;i++){PSTATE.m4['w'+i]=got('pan',i);PSTATE.m4['g'+i]=ungot('wt',i)}
+PMORE.m4={back(c,k){letters(c,k,'VI',110,151.5,8,'#1d150b',F_OLD,.8);const n=(t,x,y)=>letters(c,k,t,x,y,7.5,'#17151a',F_TEXT,.75);
+  WT.forEach((w,i)=>{if((T.pan||[])[i])n(w,248+i*70,203);if(!(T.wt||[])[i])n(w,[94,554,554][i],[312,312,122][i])})}};
+PMORE.m5={
+  back(c,k){['A  4 to 6 s','B  7 to 9 s','C  2 to 3.5 s'].forEach((s,i)=>letters(c,k,s,240,22+i*13,10,'#2c1a0c',F_OLD,.75));
+    [0,1,2].forEach(i=>letters(c,k,'ABC'[i],145+i*190,202,7,'#1d150b',F_OLD,.8));
+    const a=((time%12)/12)*TAU,x=460,y=33;line(c,[[x-Math.sin(a)*5,y+Math.cos(a)*3.6],[x+Math.sin(a)*24,y-Math.cos(a)*17]],k?'#7d1f16':'#4a120c',1.5);circ(c,x,y,1.6,'#17100b')},
+  figs:()=>[0,1,2].map(i=>[210.4,145+i*190,(c,k)=>{const t=(T.tr||[])[i]||{};if(t.s==null&&!t.ok)return;const e=t.ok?.8:clamp((time-t.s)/9,0,1);
+    piece(c,k,'blank',i*190);c.globalAlpha=Math.min(1,e*1.25);piece(c,k,'print',i*190);c.globalAlpha=1;if(!t.ok&&e>.75){c.globalCompositeOperation='source-atop';rect(c,145+i*190-14,168,28,20,'rgba(12,6,6,'+(e-.75)*2.6+')');c.globalCompositeOperation='source-over'}}])
+};
+PSTATE.m6={};[1,3,2].forEach((n,k)=>{for(let i=1;i<=n;i++)PSTATE.m6['p'+k+i]=()=>((T.pw||[])[k]||0)===i});
+PMORE.m6={
+  back(c,k){c.save();c.globalAlpha=k?.9:.6;NEEDW.forEach((n,i)=>{const x=214+i*26;line(c,[[x,52],[x,43]],'#39482a',1.1);oval(c,x-3,45,3,1.4,'#44562f',.5);oval(c,x+3,44,3,1.4,'#44562f',-.5);
+    for(let j=0;j<n;j++){const y=36-j*9;c.fillStyle='#33546b';c.beginPath();c.moveTo(x,y-5);c.bezierCurveTo(x+3.6,y,x+2.8,y+3,x,y+3);c.bezierCurveTo(x-2.8,y+3,x-3.6,y,x,y-5);c.fill()}if(i)line(c,[[x-13,16],[x-13,52]],'rgba(60,40,20,.35)',.6)});c.restore()},
+  figs:()=>(T.can||0)>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[]
+};
+PSTATE.m7={crank:()=>!T.cranked};
+/* the statues wait with their faces covered, until you are close */
+PMORE.m7={figs:()=>(T.st||STI).map(q=>[q[1]+22,q[0],(c,k)=>{const near=Math.hypot(player.x-q[0],player.y-14-q[1])<74;if(!k)herShade(c,q[0],q[1]+20);piece(c,k,near?'st1':'st0',q[0]-144,q[1]+14-183)}])};
+PSTATE.m8={open:()=>!!T.p8,down:()=>(T.parts||[]).filter(Boolean).length>=10};
+PSTATE.m9={gone:()=>!!T.p9,cw1:()=>!!T.cw,fuse1:()=>!!T.fuse,cw:()=>!T.cw,fuse:()=>!T.fuse};
+PSTATE.m10={music:()=>!T.p10};
+PSTATE.base={asm:()=>!!T.asm};
+PMORE.base={back:heartBeat(320,105),
+  over(c){if(T.asm)return;for(let i=0;i<10;i++){const x=109+(i%5)*10.5,y=222+(i/5|0)*5;circ(c,x,y,1.7,'#0a0604');if((T.parts||[])[i])circ(c,x,y,1.25,i<4?'#b08d4c':'#6fa3a3')}}};
+/* chalk on the doors already used */
+function chalkMarks(c,k){
+  if(!/^m\d/.test(roomId)||!T.vis)return;
+  for(const[s,x,y]of[['W',44,152],['E',596,152],['N',366,56],['S',366,340]])if(T.vis[roomId+s]){const r=rng(x+y);c.save();c.globalAlpha=k?.85:.4;c.lineCap='round';
+    for(const[a,b]of[[1,1],[1,-1]])for(let i=0;i<3;i++){const j=()=>(r()-.5)*1.4;line(c,[[x-5*a+j(),y-4*b+j()],[x+j(),y+j()],[x+5*a+j(),y+4*b+j()]],'rgba(206,200,184,.6)',.8+r()*.5)}c.restore()}
+}
+/* ways the maze can hurt you: the place is painted, this is only what moves. Always announced before it bites */
+function steam(c,x,y,r,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(196,198,190,'+a+')');g.addColorStop(.6,'rgba(186,188,180,'+a*.4+')');g.addColorStop(1,'rgba(180,182,176,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function hazards(c){
+  const id=roomId,hz=HAZ[id];if(!hz)return;
+  for(const h of hz()){
+    const on=h.a===2,warn=h.a===1;
+    if(id==='m1'){if(!on&&!warn)continue;c.save();c.globalCompositeOperation='lighter';
+      if(warn){for(const x of[h.x+8,h.x+h.w-8])rglow(c,x,h.y+15,26,'255,196,110',.4);for(let i=0;i<6;i++){const x=h.x+20+Math.random()*(h.w-40),y=h.y+8+Math.round(Math.random())*14;line(c,[[x,y],[x+Math.random()*6-3,y-2-Math.random()*5]],'rgba(255,226,176,.75)',.7);rglow(c,x,y,9,'255,196,120',.3)}}
+      else{vgrad(c,h.x,h.y-16,h.w,h.h+32,[[0,'rgba(110,150,210,0)'],[.5,'rgba(130,166,220,.26)'],[1,'rgba(110,150,210,0)']]);
+        for(let q=0;q<3;q++){const p=[],y0=h.y+(q===2?15:8+q*14);for(let x=h.x+10;x<=h.x+h.w-10;x+=9)p.push([x,y0+(Math.random()-.5)*(q===2?20:7)]);line(c,p,'rgba(120,160,230,.28)',3.4);line(c,p,'rgba(226,236,255,.8)',.8)}}
+      c.restore()}
+    else if(id==='m2'||id==='m6'){const v=id==='m2',L=v?h.h:h.w,n=Math.round(L/(on?13:34));if(!on&&!warn)continue;c.save();if(v)c.beginPath(),c.rect(0,58,W,H-58),c.clip();
+      for(let i=0;i<n*(on?2:1);i++){const p=(time*(on?1.25:.8)+i*.382)%1,u=(i*.618%1)*L,x=v?h.x+h.w/2+Math.sin(i*7.3+time*2)*(on?15:7):h.x+u,y=(v?h.y+u:h.y+h.h/2+Math.sin(i*5)*7)-p*(on?30:16);steam(c,x,y,(on?13:6)+p*(on?20:9),Math.sin(p*Math.PI)*(on?.34:.2))}c.restore()}
+    else if(id==='m3'){const cx=h.x+h.w/2; /* a real beam: it shows you the room */
+      c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(h.x-6,0,h.x+h.w+6,0);for(const[q,a]of[[0,0],[.2,.2],[.5,.34],[.8,.2],[1,0]])g.addColorStop(q,'rgba(214,218,200,'+a+')');c.fillStyle=g;c.fillRect(h.x-6,64,h.w+12,288);
+      for(const w of[h.w*.5,h.w*.36,h.w*.2]){c.save();c.beginPath();c.rect(cx-w,64,w*2,288);c.clip();c.globalAlpha=.5;c.drawImage(PIMG.m3.lit,0,0,W,H);c.restore()}
+      const b=c.createLinearGradient(0,8,0,64);b.addColorStop(0,'rgba(236,236,214,.34)');b.addColorStop(1,'rgba(214,218,200,.12)');poly(c,[[cx-5,10],[cx+5,10],[h.x+h.w,64],[h.x,64]],b);rglow(c,cx,10,16,'250,246,220',.6);c.restore();piece(c,1,'lamp',cx-320)}
+    else if(id==='m9'){const cx=h.x+h.w/2;
+      if(warn)for(let i=0;i<22;i++){const p=(time*1.3+i*.137)%1;circ(c,h.x+4+(i*17%(h.w-8)),h.y+p*h.h,.6+(i%3)*.3,'rgba(150,142,126,'+(1-p)*.7+')')}
+      if(on){for(let i=0;i<10;i++){const p=(time*1.9+i*.19)%1,x=h.x+6+(i*23%(h.w-12)),y=h.y-8+p*(h.h-6);c.save();c.globalAlpha=.16;line(c,[[x,y-26],[x,y-5]],'#a8a08e',5);c.globalAlpha=1;c.translate(x,y);c.rotate(p*7+i);piece(c,i%2,'rub'+i%3,-143,-194);c.restore()}steam(c,cx,h.y+h.h-12,34,.16)}}
+  }
+}
+for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));

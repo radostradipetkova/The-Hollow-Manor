@@ -124,3 +124,84 @@ function paintedExtras(c){for(const o of room().objs){
   if(o.ink)o.draw(c,o); /* writing that only she can see; reading it also writes it in the journal */
   if(o.w===36&&o.h===56&&T.hide&&Math.abs(player.x-o.x-18)<60&&Math.abs(player.y-o.y-28)<70&&time%3.4>=.12)for(const x of[14.5,21.5])circ(c,o.x+x,o.y+7,.8,'rgba(236,214,178,.9)');
   if(T.lure>0&&!OPT.calm&&T.lx===o.x+18&&T.ly===o.y+32)for(let i=0;i<3;i++){const p=(time*.8+i/3)%1;c.strokeStyle='rgba(214,202,176,'+.2*(1-p)+')';c.lineWidth=1;c.beginPath();c.ellipse(o.x+18,o.y+14,8+p*34,(8+p*34)*.6,0,0,TAU);c.stroke()}}}
+/* ----- cycle 02: the same house, and something wrong with it ----- */
+const rocks=(id,still)=>()=>{const o=ROOMS[id].objs.find(q=>q.x===56&&q.y===286);if(!o)return[];
+  return[[o.y+44,o.x+22,(c,k)=>{const q=(Math.sin(time*1.2)*(OPT.calm?.4:.8)+1)*2,i=Math.min(3,q|0);piece(c,k,'rock'+i,o.x-70,o.y-286);c.globalAlpha=q-i;piece(c,k,'rock'+(i+1),o.x-70,o.y-286);c.globalAlpha=1}]]};
+PSTATE.foyer2={hall:()=>!!T.hall,b1:()=>!T.mnote,b2:lies('foyer2',/loose board/)(1)};PMORE.foyer2={figs:rocks('foyer2')};
+PSTATE.library2={hand:()=>!T.hand1,card:lies('library2',/behind the book/)()};
+PSTATE.dining2={hand:()=>!T.hand2,key:lies('dining2',/small key/)(),plate:lies('dining2',/under the plate/)()};
+PMORE.dining2={back(c,k){if(!T.clock2)return;const x=560,y=30.5;c.save();c.lineCap='round';for(const[t,l,w]of[[130*Math.PI/180,5.2,1.1],[120*Math.PI/180,7.8,.7]])line(c,[[x,y],[x+Math.sin(t)*l,y-Math.cos(t)*l*.707]],k?'#17100b':'#050403',w);circ(c,x,y,.8,'#17100b');c.restore()}};
+/* four screens: the time always, the letter once its recording has been heard */
+PMORE.ctrl2={back(c,k){MON.forEach(([t,h],i)=>{const x=140+i*110,on=T.ctrl||(T.ms2||[]).includes(i),sn=T.ctrl||(T.seen||[])[i],q=on?'#a9dcb0':'#7fae9c';
+  c.save();c.beginPath();c.roundRect(x-32.5,14.5,65,30,4);c.clip();c.globalAlpha=k?.5:1;rglow(c,x,28,44,on?'96,170,124':'70,128,122',on?.5:.3);
+  for(let j=0;j<11;j++)rect(c,x-33,15+j*2.8,66,.9,'rgba(0,0,0,.34)');const p=(time*.22+i*.23)%1;if(!OPT.calm)rect(c,x-33,14+p*31,66,2.4,'rgba(170,220,205,.09)');
+  c.globalAlpha=(k?.6:1)*(.86+.1*Math.sin(time*9+i*2));if(sn){txt(c,h.slice(-1),x,32,17,'#d9c48a',F_OLD);txt(c,t,x,42,8,q,'"Courier New",monospace')}else txt(c,t,x,34,13,q,'"Courier New",monospace');c.restore()})}};
+PSTATE.cells={};for(let i=0;i<4;i++)PSTATE.cells['c'+i]=()=>!!(T.cell||[])[i];
+PMORE.cells={back(c,k){for(let i=0;i<4;i++)letters(c,k,'ABCD'[i],132+i*110,75.6,9,(T.cell||[])[i]?'#2f5a3a':'#241a12',F_OLD,.8)}};
+PSTATE.radio={tuned:()=>!!T.tuned};
+PMORE.radio={back(c,k){const x=T.tuned?331.5:320+Math.sin(time*.5)*17;line(c,[[x,199.8],[x,205.6]],'#7d1f16',1)}};
+PSTATE.thresh={seals:()=>!!T.seals3};for(let i=0;i<3;i++)for(const n of'suv')PSTATE.thresh[n+i]=()=>!!(T.sl||[])[i];
+PMORE.thresh={back(c,k){SEALS.forEach((s,i)=>letters(c,k,s[0],160+i*160,148.4,6.6,(T.sl||[])[i]?'#2f5f45':'#2a241b',F_OLD,.75))}};
+PSTATE.heart2={placed:()=>!!T.placed};for(let i=0;i<4;i++)PSTATE.heart2['t'+i]=()=>!T.placed&&(T.tags||0)>i;
+PMORE.heart2={back:heartBeat(320,105),
+  figs:()=>[[180.4,110,(c,k)=>{piece(c,k,'mara',0,OPT.calm?0:Math.sin(time*.7)*1.6);
+    c.globalCompositeOperation='source-over';const a=k?.1:.06+(T.talk&&!T.mara?.05+.04*Math.sin(time*2):0);hgrad(c,84,98,52,66,[[0,'rgba(190,226,222,'+a*1.6+')'],[.1,'rgba(190,226,222,0)'],[.16,'rgba(220,240,236,'+a*1.8+')'],[.22,'rgba(190,226,222,0)'],[.9,'rgba(190,226,222,0)'],[1,'rgba(190,226,222,'+a+')']])}]]};
+/* ----- the maze ----- */
+const got=(k,i)=>()=>!!(T[k]||[])[i],ungot=(k,i)=>()=>!(T[k]||[])[i];
+PMORE.m0={back(c,k){letters(c,k,'TEN ROOMS',320,30,7.4,'#2c1a0c',F_OLD,.6);letters(c,k,'TEN PARTS',320,41,6.6,'#741f1a',F_OLD,.6)}};
+PSTATE.m1={};for(let i=0;i<4;i++){PSTATE.m1['cab'+i]=ungot('cab',i);PSTATE.m1['lit'+i]=()=>!!(T.p1||T.wire&&T.wire.includes(i))}
+PSTATE.m2={};for(let i=0;i<4;i++)PSTATE.m2['fire'+i]=()=>(T.p2?3:Math.min(3,T.fed||0))===i;
+PSTATE.m4={};for(let i=1;i<8;i++)PSTATE.m4['b'+i]=()=>sumPan()===i;for(let i=0;i<3;i++){PSTATE.m4['w'+i]=got('pan',i);PSTATE.m4['g'+i]=ungot('wt',i)}
+PMORE.m4={back(c,k){letters(c,k,'VI',110,151.5,8,'#1d150b',F_OLD,.8);const n=(t,x,y)=>letters(c,k,t,x,y,7.5,'#17151a',F_TEXT,.75);
+  WT.forEach((w,i)=>{if((T.pan||[])[i])n(w,248+i*70,203);if(!(T.wt||[])[i])n(w,[94,554,554][i],[312,312,122][i])})}};
+PMORE.m5={
+  back(c,k){['A  4 to 6 s','B  7 to 9 s','C  2 to 3.5 s'].forEach((s,i)=>letters(c,k,s,240,22+i*13,10,'#2c1a0c',F_OLD,.75));
+    [0,1,2].forEach(i=>letters(c,k,'ABC'[i],145+i*190,202,7,'#1d150b',F_OLD,.8));
+    const a=((time%12)/12)*TAU,x=460,y=33;line(c,[[x-Math.sin(a)*5,y+Math.cos(a)*3.6],[x+Math.sin(a)*24,y-Math.cos(a)*17]],k?'#7d1f16':'#4a120c',1.5);circ(c,x,y,1.6,'#17100b')},
+  figs:()=>[0,1,2].map(i=>[210.4,145+i*190,(c,k)=>{const t=(T.tr||[])[i]||{};if(t.s==null&&!t.ok)return;const e=t.ok?.8:clamp((time-t.s)/9,0,1);
+    piece(c,k,'blank',i*190);c.globalAlpha=Math.min(1,e*1.25);piece(c,k,'print',i*190);c.globalAlpha=1;if(!t.ok&&e>.75){c.globalCompositeOperation='source-atop';rect(c,145+i*190-14,168,28,20,'rgba(12,6,6,'+(e-.75)*2.6+')');c.globalCompositeOperation='source-over'}}])
+};
+PSTATE.m6={};[1,3,2].forEach((n,k)=>{for(let i=1;i<=n;i++)PSTATE.m6['p'+k+i]=()=>((T.pw||[])[k]||0)===i});
+PMORE.m6={
+  back(c,k){c.save();c.globalAlpha=k?.9:.6;NEEDW.forEach((n,i)=>{const x=214+i*26;line(c,[[x,52],[x,43]],'#39482a',1.1);oval(c,x-3,45,3,1.4,'#44562f',.5);oval(c,x+3,44,3,1.4,'#44562f',-.5);
+    for(let j=0;j<n;j++){const y=36-j*9;c.fillStyle='#33546b';c.beginPath();c.moveTo(x,y-5);c.bezierCurveTo(x+3.6,y,x+2.8,y+3,x,y+3);c.bezierCurveTo(x-2.8,y+3,x-3.6,y,x,y-5);c.fill()}if(i)line(c,[[x-13,16],[x-13,52]],'rgba(60,40,20,.35)',.6)});c.restore()},
+  figs:()=>(T.can||0)>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[]
+};
+PSTATE.m7={crank:()=>!T.cranked};
+/* the statues wait with their faces covered, until you are close */
+PMORE.m7={figs:()=>(T.st||STI).map(q=>[q[1]+22,q[0],(c,k)=>{const near=Math.hypot(player.x-q[0],player.y-14-q[1])<74;if(!k)herShade(c,q[0],q[1]+20);piece(c,k,near?'st1':'st0',q[0]-144,q[1]+14-183)}])};
+PSTATE.m8={open:()=>!!T.p8,down:()=>(T.parts||[]).filter(Boolean).length>=10};
+PSTATE.m9={gone:()=>!!T.p9,cw1:()=>!!T.cw,fuse1:()=>!!T.fuse,cw:()=>!T.cw,fuse:()=>!T.fuse};
+PSTATE.m10={music:()=>!T.p10};
+PSTATE.base={asm:()=>!!T.asm};
+PMORE.base={back:heartBeat(320,105),
+  over(c){if(T.asm)return;for(let i=0;i<10;i++){const x=109+(i%5)*10.5,y=222+(i/5|0)*5;circ(c,x,y,1.7,'#0a0604');if((T.parts||[])[i])circ(c,x,y,1.25,i<4?'#b08d4c':'#6fa3a3')}}};
+/* chalk on the doors already used */
+function chalkMarks(c,k){
+  if(!/^m\d/.test(roomId)||!T.vis)return;
+  for(const[s,x,y]of[['W',44,152],['E',596,152],['N',366,56],['S',366,340]])if(T.vis[roomId+s]){const r=rng(x+y);c.save();c.globalAlpha=k?.85:.4;c.lineCap='round';
+    for(const[a,b]of[[1,1],[1,-1]])for(let i=0;i<3;i++){const j=()=>(r()-.5)*1.4;line(c,[[x-5*a+j(),y-4*b+j()],[x+j(),y+j()],[x+5*a+j(),y+4*b+j()]],'rgba(206,200,184,.6)',.8+r()*.5)}c.restore()}
+}
+/* ways the maze can hurt you: the place is painted, this is only what moves. Always announced before it bites */
+function steam(c,x,y,r,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(196,198,190,'+a+')');g.addColorStop(.6,'rgba(186,188,180,'+a*.4+')');g.addColorStop(1,'rgba(180,182,176,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function hazards(c){
+  const id=roomId,hz=HAZ[id];if(!hz)return;
+  for(const h of hz()){
+    const on=h.a===2,warn=h.a===1;
+    if(id==='m1'){if(!on&&!warn)continue;c.save();c.globalCompositeOperation='lighter';
+      if(warn){for(const x of[h.x+8,h.x+h.w-8])rglow(c,x,h.y+15,26,'255,196,110',.4);for(let i=0;i<6;i++){const x=h.x+20+Math.random()*(h.w-40),y=h.y+8+Math.round(Math.random())*14;line(c,[[x,y],[x+Math.random()*6-3,y-2-Math.random()*5]],'rgba(255,226,176,.75)',.7);rglow(c,x,y,9,'255,196,120',.3)}}
+      else{vgrad(c,h.x,h.y-16,h.w,h.h+32,[[0,'rgba(110,150,210,0)'],[.5,'rgba(130,166,220,.26)'],[1,'rgba(110,150,210,0)']]);
+        for(let q=0;q<3;q++){const p=[],y0=h.y+(q===2?15:8+q*14);for(let x=h.x+10;x<=h.x+h.w-10;x+=9)p.push([x,y0+(Math.random()-.5)*(q===2?20:7)]);line(c,p,'rgba(120,160,230,.28)',3.4);line(c,p,'rgba(226,236,255,.8)',.8)}}
+      c.restore()}
+    else if(id==='m2'||id==='m6'){const v=id==='m2',L=v?h.h:h.w,n=Math.round(L/(on?13:34));if(!on&&!warn)continue;c.save();if(v)c.beginPath(),c.rect(0,58,W,H-58),c.clip();
+      for(let i=0;i<n*(on?2:1);i++){const p=(time*(on?1.25:.8)+i*.382)%1,u=(i*.618%1)*L,x=v?h.x+h.w/2+Math.sin(i*7.3+time*2)*(on?15:7):h.x+u,y=(v?h.y+u:h.y+h.h/2+Math.sin(i*5)*7)-p*(on?30:16);steam(c,x,y,(on?13:6)+p*(on?20:9),Math.sin(p*Math.PI)*(on?.34:.2))}c.restore()}
+    else if(id==='m3'){const cx=h.x+h.w/2; /* a real beam: it shows you the room */
+      c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(h.x-6,0,h.x+h.w+6,0);for(const[q,a]of[[0,0],[.2,.2],[.5,.34],[.8,.2],[1,0]])g.addColorStop(q,'rgba(214,218,200,'+a+')');c.fillStyle=g;c.fillRect(h.x-6,64,h.w+12,288);
+      for(const w of[h.w*.5,h.w*.36,h.w*.2]){c.save();c.beginPath();c.rect(cx-w,64,w*2,288);c.clip();c.globalAlpha=.5;c.drawImage(PIMG.m3.lit,0,0,W,H);c.restore()}
+      const b=c.createLinearGradient(0,8,0,64);b.addColorStop(0,'rgba(236,236,214,.34)');b.addColorStop(1,'rgba(214,218,200,.12)');poly(c,[[cx-5,10],[cx+5,10],[h.x+h.w,64],[h.x,64]],b);rglow(c,cx,10,16,'250,246,220',.6);c.restore();piece(c,1,'lamp',cx-320)}
+    else if(id==='m9'){const cx=h.x+h.w/2;
+      if(warn)for(let i=0;i<22;i++){const p=(time*1.3+i*.137)%1;circ(c,h.x+4+(i*17%(h.w-8)),h.y+p*h.h,.6+(i%3)*.3,'rgba(150,142,126,'+(1-p)*.7+')')}
+      if(on){for(let i=0;i<10;i++){const p=(time*1.9+i*.19)%1,x=h.x+6+(i*23%(h.w-12)),y=h.y-8+p*(h.h-6);c.save();c.globalAlpha=.16;line(c,[[x,y-26],[x,y-5]],'#a8a08e',5);c.globalAlpha=1;c.translate(x,y);c.rotate(p*7+i);piece(c,i%2,'rub'+i%3,-143,-194);c.restore()}steam(c,cx,h.y+h.h-12,34,.16)}}
+  }
+}
+for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}

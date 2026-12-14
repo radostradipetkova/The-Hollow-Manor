@@ -132,9 +132,9 @@ def lure(kind, x, y):
     solid(y + 32, fn)
 
 
-def radio_set(x, y, z, w, h, on=False, m='walnut'):
+def radio_set(x, y, z, w, h, on=False, m='walnut', deep=.62):
     """a cathedral wireless; x, y is the middle of its foot"""
-    D_, n = w * .62, 20
+    D_, n = w * deep, 20
     pr = [(w / 2 * c, h * .5 + h * .5 * s) for c, s in [(math.cos(math.pi * i / n), math.sin(math.pi * i / n)) for i in range(n + 1)]]
     pr = [(w / 2, 0)] + pr + [(-w / 2, 0)]
     vs = [(x + a, y + q * D_ / 2, z + b) for q in (-1, 1) for a, b in pr]
@@ -278,7 +278,8 @@ def hall(mir=False, second=False):
     for i, x in enumerate((48, 120, 192)):
         portrait(X(x + 56) if mir else x, 4, 56, 56, None if mir else i, 'dull' if mir else 'gilt')
     rug(210, 430, 150, 300, 'rug', '#7fa3a4' if mir else '#ffffff', rot=-.4 if mir else .4)
-    wall_mirror()
+    if not second:
+        wall_mirror()
 
 
 SCRAPS = ((240, 330), (560, 290), (60, 320))
@@ -434,7 +435,7 @@ def stele(x, k, on):
         box((cx, y0 + .22, .08), (.9, .5, .16), S, .02)
         box((cx, y0 + .3, .32), (.6, .3, .4), S, .03)
         lathe((cx, y0 + .32, .9), [(0, 0), (.42, 0), (.43, .02), (.43, .2), (.4, .22), (.36, .2), (0, .2)], S, 48, UP)
-    f, z, w = y0 + .11, .9, .018
+    f, z, w = y0 + (.085 if on else .11), .9, .022 if on else .018
     def ring_(r, sx=1, sz=1, dz=0, n=36):
         tube([(cx + r * sx * math.cos(a), f, z + dz + r * sz * math.sin(a)) for a in [i * math.tau / n for i in range(n)]], w, G, cyclic=True, res=2)
     if k == 0:
@@ -462,12 +463,14 @@ def door_open(xc, w=72, h=1.93, col='#2c6f6c', k=.8):
     for s in (-1, 1):
         box((cx + s * (W2 - .06), -.04, h / 2), (.12, .1, h), M['teal'], .01)
     box((cx, -.04, h), (W2 * 2, .1, .12), M['teal'], .01)
-    box((cx, -.004, h / 2), (W2 * 2 - .24, .01, h - .06), M['dark'], 0)
-    g = glow('beyond' + col, col, k)
-    box((cx, -.012, h * .42), (W2 * 2 - .7, .006, h * .72), g, 0)
-    for i in range(4):  # steps going down
-        t = 1 - i * .16
-        box((cx, -.02 - .002 * i, .06 + i * .13), ((W2 * 2 - .3) * t, .006, .035), M['steel'], 0)
+    box((cx, -.04, h / 2), (W2 * 2 - .2, .02, h - .04), M['dark'], 0)
+    for i in range(7):  # a passage going away from us, and a light at the end of it
+        t = .86 ** (i * 1.35)
+        w_, h_, z0 = (W2 * 2 - .28) * t, (h - .12) * t, .02 + .34 * (1 - t)
+        g = glow('beyond%d' % i + col, col, k * (.012, .03, .06, .12, .22, .42, .8)[i])
+        box((cx, -.052 - i * .002, z0 + h_ / 2), (w_, .002, h_), g, 0)
+        if i:  # the edge of each step down
+            box((cx, -.053 - i * .002, z0 + .012), (w_, .002, .02), M['dark'], 0)
     for s in (-1, 1):
         box((cx + s * (W2 - .1), -.34, h / 2), (.06, .62, h - .06), M['steel'], .01, (0, 0, s * -.18))
 

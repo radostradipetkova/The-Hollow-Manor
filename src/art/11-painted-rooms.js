@@ -62,6 +62,7 @@ function paintBack(c,k){
     c.drawImage(r['bits-'+t],s[6],s[7],s[3]*2,s[4]*2,s[1],s[2],s[3],s[4]);c.globalAlpha=1;c.globalCompositeOperation='source-over';
   }
   if(PMORE[roomId]&&PMORE[roomId].back)PMORE[roomId].back(c,k);
+  chalkMarks(c,k);
 }
 /* draw a cut-out piece; x,y move it from where it was painted */
 function piece(c,k,n,x=0,y=0){const s=PAINTED[roomId].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[roomId]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}

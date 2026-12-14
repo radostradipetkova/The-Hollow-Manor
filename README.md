@@ -10,7 +10,7 @@ The playable game is still served from **game.js** via **index.html**, exactly a
 - `src/cycle-02/` — second-cycle rooms, cell block and reveal
 - `src/maze/` — the maze, switchboard, rooms and Unwinder
 - `src/puzzles/` — cross-stage interactions and puzzles
-- `src/art/` — materials, architecture, rooms, characters, furniture and interface surfaces, drawn in code, plus `10-painted-hall.js`, which shows the pre-rendered Entrance Hall and heroine
+- `src/art/` — materials, architecture, rooms, characters, furniture and interface surfaces, drawn in code, plus `10-painted-data.js` to `12-painted-changes.js`, which show the pre-rendered rooms and heroine
 - `assets/` — the pre-rendered pictures
 - `art-source/` — the Blender and canvas scripts that make them (see below)
 - `src/core/` — shared game state, UI, rendering and controls

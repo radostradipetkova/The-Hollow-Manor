@@ -49,6 +49,13 @@ An automated player ran the local build in Chrome on Windows. It walked with the
 
 Before and after pictures are in [docs/remaster](remaster).
 
+## Painted rooms
+
+- [ ] In every room, the things that change do change: opened drawers, moved rocks, lit lamps, placed dolls, grown plants, filled seals
+- [ ] The heroine passes behind and in front of furniture without being cut wrongly
+- [ ] Stage 3: the third bottle and the hidden writing show only under emergency light; Stage 4: hidden writing still adds its journal note
+- [ ] The maze warns before every danger: rails spark, steam gathers, dust falls; chalk crosses mark used doors
+
 ## Painted Entrance Hall
 
 - [ ] Portraits, rocking chair, roses and the loose board respond; all four doors open or refuse as before
