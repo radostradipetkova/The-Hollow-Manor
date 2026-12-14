@@ -155,8 +155,8 @@ PSTATE.m4={};for(let i=1;i<8;i++)PSTATE.m4['b'+i]=()=>sumPan()===i;for(let i=0;i
 PMORE.m4={back(c,k){letters(c,k,'VI',110,151.5,8,'#1d150b',F_OLD,.8);const n=(t,x,y)=>letters(c,k,t,x,y,7.5,'#17151a',F_TEXT,.75);
   WT.forEach((w,i)=>{if((T.pan||[])[i])n(w,248+i*70,203);if(!(T.wt||[])[i])n(w,[94,554,554][i],[312,312,122][i])})}};
 PMORE.m5={
-  back(c,k){['A  4 to 6 s','B  7 to 9 s','C  2 to 3.5 s'].forEach((s,i)=>letters(c,k,s,240,22+i*13,10,'#2c1a0c',F_OLD,.75));
-    [0,1,2].forEach(i=>letters(c,k,'ABC'[i],145+i*190,202,7,'#1d150b',F_OLD,.8));
+  back(c,k){['A  4 to 6 s','B  7 to 9 s','C  2 to 3.5 s'].forEach((s,i)=>letters(c,k,s,240,21+i*14,11,k?'#2c1a0c':'#120605',F_OLD,.95));
+    [0,1,2].forEach(i=>letters(c,k,'ABC'[i],145+i*190,202,8,'#1d150b',F_OLD,.95));
     const a=((time%12)/12)*TAU,x=460,y=33;line(c,[[x-Math.sin(a)*5,y+Math.cos(a)*3.6],[x+Math.sin(a)*24,y-Math.cos(a)*17]],k?'#7d1f16':'#4a120c',1.5);circ(c,x,y,1.6,'#17100b')},
   figs:()=>[0,1,2].map(i=>[210.4,145+i*190,(c,k)=>{const t=(T.tr||[])[i]||{};if(t.s==null&&!t.ok)return;const e=t.ok?.8:clamp((time-t.s)/9,0,1);
     piece(c,k,'blank',i*190);c.globalAlpha=Math.min(1,e*1.25);piece(c,k,'print',i*190);c.globalAlpha=1;if(!t.ok&&e>.75){c.globalCompositeOperation='source-atop';rect(c,145+i*190-14,168,28,20,'rgba(12,6,6,'+(e-.75)*2.6+')');c.globalCompositeOperation='source-over'}}])
@@ -183,7 +183,19 @@ function chalkMarks(c,k){
     for(const[a,b]of[[1,1],[1,-1]])for(let i=0;i<3;i++){const j=()=>(r()-.5)*1.4;line(c,[[x-5*a+j(),y-4*b+j()],[x+j(),y+j()],[x+5*a+j(),y+4*b+j()]],'rgba(206,200,184,.6)',.8+r()*.5)}c.restore()}
 }
 /* ways the maze can hurt you: the place is painted, this is only what moves. Always announced before it bites */
-function steam(c,x,y,r,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(196,198,190,'+a+')');g.addColorStop(.6,'rgba(186,188,180,'+a*.4+')');g.addColorStop(1,'rgba(180,182,176,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+let PUFF=null,BEAM=null;
+function steam(c,x,y,r,a){
+  if(!PUFF){PUFF=document.createElement('canvas');PUFF.width=PUFF.height=128;const p=PUFF.getContext('2d'),g=p.createRadialGradient(64,64,0,64,64,64);for(const[q,v]of[[0,.9],[.35,.55],[.7,.16],[1,0]])g.addColorStop(q,'rgba(190,192,184,'+v+')');p.fillStyle=g;p.fillRect(0,0,128,128)}
+  if(a<=.004)return;c.globalAlpha=Math.min(1,a);c.drawImage(PUFF,x-r,y-r,r*2,r*2);c.globalAlpha=1
+}
+/* the lantern painting of the room, cut to a soft upright strip */
+function beam(c,x,w){
+  if(!BEAM){BEAM=document.createElement('canvas');BEAM.height=576}
+  const W2=Math.round(w*2),im=PIMG.m3.lit,q=im.width/W;if(BEAM.width!==W2)BEAM.width=W2;
+  const b=BEAM.getContext('2d');b.globalCompositeOperation='copy';b.drawImage(im,x*q,64*q,w*q,288*q,0,0,W2,576);b.globalCompositeOperation='destination-in';
+  const g=b.createLinearGradient(0,0,W2,0);for(const[p,a]of[[0,0],[.12,.12],[.3,.7],[.5,1],[.7,.7],[.88,.12],[1,0]])g.addColorStop(p,'rgba(0,0,0,'+a+')');b.fillStyle=g;b.fillRect(0,0,W2,576);
+  c.drawImage(BEAM,x,64,w,288)
+}
 function hazards(c){
   const id=roomId,hz=HAZ[id];if(!hz)return;
   for(const h of hz()){
@@ -193,15 +205,16 @@ function hazards(c){
       else{vgrad(c,h.x,h.y-16,h.w,h.h+32,[[0,'rgba(110,150,210,0)'],[.5,'rgba(130,166,220,.26)'],[1,'rgba(110,150,210,0)']]);
         for(let q=0;q<3;q++){const p=[],y0=h.y+(q===2?15:8+q*14);for(let x=h.x+10;x<=h.x+h.w-10;x+=9)p.push([x,y0+(Math.random()-.5)*(q===2?20:7)]);line(c,p,'rgba(120,160,230,.28)',3.4);line(c,p,'rgba(226,236,255,.8)',.8)}}
       c.restore()}
-    else if(id==='m2'||id==='m6'){const v=id==='m2',L=v?h.h:h.w,n=Math.round(L/(on?13:34));if(!on&&!warn)continue;c.save();if(v)c.beginPath(),c.rect(0,58,W,H-58),c.clip();
-      for(let i=0;i<n*(on?2:1);i++){const p=(time*(on?1.25:.8)+i*.382)%1,u=(i*.618%1)*L,x=v?h.x+h.w/2+Math.sin(i*7.3+time*2)*(on?15:7):h.x+u,y=(v?h.y+u:h.y+h.h/2+Math.sin(i*5)*7)-p*(on?30:16);steam(c,x,y,(on?13:6)+p*(on?20:9),Math.sin(p*Math.PI)*(on?.34:.2))}c.restore()}
+    else if(id==='m2'||id==='m6'){const v=id==='m2',L=v?h.h:h.w,n=Math.round(L/(on?9:34));if(!on&&!warn)continue;c.save();
+      for(let i=0;i<n;i++){const p=(time*(on?1.1:.8)+i*.382)%1,u=(i*.618%1)*L,x=v?h.x+h.w/2+Math.sin(i*7.3+time*2)*(on?11:7):h.x+u,y=(v?h.y+u:h.y+h.h/2+Math.sin(i*5)*7)-p*(on?26:16),r=(on?15:6)+p*(on?20:9);
+        steam(c,x,y,r,Math.sin(p*Math.PI)*(on?.34:.22)*clamp((y-r*.5-60)/26,0,1))}c.restore()}
     else if(id==='m3'){const cx=h.x+h.w/2; /* a real beam: it shows you the room */
-      c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(h.x-6,0,h.x+h.w+6,0);for(const[q,a]of[[0,0],[.2,.2],[.5,.34],[.8,.2],[1,0]])g.addColorStop(q,'rgba(214,218,200,'+a+')');c.fillStyle=g;c.fillRect(h.x-6,64,h.w+12,288);
-      for(const w of[h.w*.5,h.w*.36,h.w*.2]){c.save();c.beginPath();c.rect(cx-w,64,w*2,288);c.clip();c.globalAlpha=.5;c.drawImage(PIMG.m3.lit,0,0,W,H);c.restore()}
-      const b=c.createLinearGradient(0,8,0,64);b.addColorStop(0,'rgba(236,236,214,.34)');b.addColorStop(1,'rgba(214,218,200,.12)');poly(c,[[cx-5,10],[cx+5,10],[h.x+h.w,64],[h.x,64]],b);rglow(c,cx,10,16,'250,246,220',.6);c.restore();piece(c,1,'lamp',cx-320)}
+      c.save();c.globalCompositeOperation='lighter';if(PIMG.m3&&PIMG.m3.lit)beam(c,h.x-9,h.w+18);
+      const g=c.createLinearGradient(h.x-9,0,h.x+h.w+9,0);for(const[q,a]of[[0,0],[.2,.06],[.5,.22],[.8,.06],[1,0]])g.addColorStop(q,'rgba(206,212,198,'+a+')');c.fillStyle=g;c.fillRect(h.x-9,64,h.w+18,288);
+      const b=c.createLinearGradient(0,10,0,64);b.addColorStop(0,'rgba(230,232,212,.3)');b.addColorStop(1,'rgba(206,212,198,.07)');poly(c,[[cx-5,12],[cx+5,12],[h.x+h.w-4,64],[h.x+4,64]],b);rglow(c,cx,11,15,'250,246,220',.5);c.restore();piece(c,1,'lamp',cx-320)}
     else if(id==='m9'){const cx=h.x+h.w/2;
       if(warn)for(let i=0;i<22;i++){const p=(time*1.3+i*.137)%1;circ(c,h.x+4+(i*17%(h.w-8)),h.y+p*h.h,.6+(i%3)*.3,'rgba(150,142,126,'+(1-p)*.7+')')}
-      if(on){for(let i=0;i<10;i++){const p=(time*1.9+i*.19)%1,x=h.x+6+(i*23%(h.w-12)),y=h.y-8+p*(h.h-6);c.save();c.globalAlpha=.16;line(c,[[x,y-26],[x,y-5]],'#a8a08e',5);c.globalAlpha=1;c.translate(x,y);c.rotate(p*7+i);piece(c,i%2,'rub'+i%3,-143,-194);c.restore()}steam(c,cx,h.y+h.h-12,34,.16)}}
+      if(on){for(let i=0;i<10;i++){const p=(time*1.9+i*.19)%1,x=h.x+6+(i*23%(h.w-12)),y=h.y-8+p*(h.h-6);c.save();const q=c.createLinearGradient(0,y-30,0,y);q.addColorStop(0,'rgba(150,144,128,0)');q.addColorStop(1,'rgba(150,144,128,.14)');poly(c,[[x-.4,y-30],[x+.4,y-30],[x+3,y],[x-3,y]],q);c.translate(x,y);c.rotate(p*7+i);piece(c,0,'rub'+i%3,-143,-194);c.globalAlpha=.4;piece(c,1,'rub'+i%3,-143,-194);c.restore()}steam(c,cx,h.y+h.h-12,34,.16)}}
   }
 }
 for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}
