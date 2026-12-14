@@ -5,18 +5,19 @@ const MARA_REVEAL=[
   ['MARA','I have only ever wanted to be found.',null,50]];
 const CRK=[[320,190,280,100],[320,190,365,110],[320,190,275,260],[320,190,368,280],[320,190,320,95],[300,150,272,140],[340,230,368,215]];
 let RV={t:0,ev:{},sh:[],flash:0};
-function startReveal(){mode='reveal';RV={t:0,ev:{},sh:[],flash:0};$('msg').classList.remove('show');ghost.on=false}
+function startReveal(){revealArt();mode='reveal';RV={t:0,ev:{},sh:[],flash:0};$('msg').classList.remove('show');ghost.on=false}
 function revealTick(dt){
   RV.t+=dt;const t=RV.t,ev=RV.ev,once=(k,at,f)=>{if(t>=at&&!ev[k]){ev[k]=1;f()}};
   once('hum',.2,()=>tone(55,3,'sine',.3));
   [3.2,4.1,4.9,5.6].forEach((a,i)=>once('c'+i,a,()=>{noise(.2,.25,3500);tone(900+i*140,.15,'square',.07,-300)}));
-  once('shatter',6,()=>{noise(1,.6,6000);tone(1400,.6,'triangle',.2,-900);tone(70,1,'sine',.5,-30);RV.flash=1;for(let i=0;i<46;i++)RV.sh.push({x:320+(Math.random()-.5)*70,y:120+Math.random()*160,vx:(Math.random()-.5)*160,vy:-Math.random()*120,r:Math.random()*5+2})});
+  once('shatter',6,()=>{noise(1,.6,6000);tone(1400,.6,'triangle',.2,-900);tone(70,1,'sine',.5,-30);RV.flash=1;for(let i=0;i<46;i++)RV.sh.push({x:320+(Math.random()-.5)*70,y:120+Math.random()*160,vx:(Math.random()-.5)*160,vy:-Math.random()*120,r:Math.random()*5+2,fl:232+Math.random()*92})});
   [7.4,8.4,9.4].forEach((a,i)=>once('st'+i,a,()=>sfx.step()));
-  RV.sh.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=380*dt;if(p.y>306){p.y=306;p.vy=0;p.vx*=.6}});
+  RV.sh.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=380*dt;const fl=revealArt()?p.fl:306;if(p.y>fl){p.y=fl;p.vy=0;p.vx*=.6}});
   if(RV.flash>0)RV.flash=Math.max(0,RV.flash-dt*1.6);
   if(t>12.5&&!ev.done){ev.done=1;playCards(MARA_REVEAL,handPrompt)}
 }
 function drawReveal(){
+  if(revealArt()){paintedReveal();return}
   const t=RV.t,c=ctx,k=t<6?1:Math.max(.35,1-(t-6)*.3);
   c.drawImage(roomBG('heart2'),0,0,W,H);rect(c,0,0,W,H,'rgba(2,8,10,.62)');
   c.save();c.globalCompositeOperation='lighter';rglow(c,320,190,260,'70,190,200',.3*k);rglow(c,320,300,210,'90,200,205',.16*k);c.restore();

@@ -73,6 +73,7 @@ function lampBody(c,lit){ /* hangs from 0,-6 to 0,7 */
 }
 const FIG_PAD={pad:6,tex:'cloth',amt:.3,lit:.35};
 function drawWalker(c,x,y,dir,ph,moving,who,lamp,o={}){
+  if((who==='you'||who==='cold')&&!artLeft&&!artBad){heroine(c,who==='you'?'heroine-lamp':'heroine-cold',x,y,dir,ph,moving);return}
   const left=dir==='left',d=left?'right':dir,fr=moving?Math.floor((ph%TAU)/TAU*12+12)%12:0,br=moving?0:Math.round((Math.sin(time*1.9)+1)*1.5)/3,bl=!moving&&time%4.7<.13;
   const key='fig'+who+d+(moving?1:0)+fr+'|'+br+(bl?'b':'')+(lamp?'l':'')+(o.face===0?'x':'');
   const s=sprite(key,34,52,a=>{a.translate(17,48);figure(a,d,fr/12*TAU,moving?1:0,WHO[who],{lamp,b:br,blink:bl,face:o.face})},FIG_PAD);
@@ -100,45 +101,45 @@ function drawPlayer(){
 /* ---------- the thing in the rooms ---------- */
 const GTR=[];
 /* upstairs it is a burial veil with something tall inside; below, it has borrowed your coat */
-function drawGhost(){
+function drawGhost(X=ctx){
   const g=ghost,x=g.x,y=g.y,t=time,below=chapter>=6,n=Math.hypot(player.x-x,player.y-14-y),near=clamp(1-n/170,0,1),look=clamp((player.x-x)/60,-1,1);
   GTR.push([x,y]);if(GTR.length>26)GTR.shift();if(Math.hypot(GTR[0][0]-x,GTR[0][1]-y)>90)GTR.length=0;
-  ctx.save();
+  X.save();
   /* smoke it leaves behind */
-  for(let i=0;i<GTR.length;i+=4){const q=GTR[i],k=i/26;ctx.globalAlpha=g.a*k*.16;oval(ctx,q[0]+Math.sin(t*2+i)*5,q[1]+10,15+k*5,9,below?'#1a2a30':'#39404f')}
-  ctx.globalAlpha=g.a*.5;oval(ctx,x,y+23,20,6,'#000');
-  ctx.translate(x,y);const lean=Math.sin(t*1.1+g.ph)*.05+look*.07;ctx.transform(1,0,-lean,1,0,0);
+  for(let i=0;i<GTR.length;i+=4){const q=GTR[i],k=i/26;X.globalAlpha=g.a*k*.16;oval(X,q[0]+Math.sin(t*2+i)*5,q[1]+10,15+k*5,9,below?'#1a2a30':'#39404f')}
+  X.globalAlpha=g.a*.5;oval(X,x,y+23,20,6,'#000');
+  X.translate(x,y);const lean=Math.sin(t*1.1+g.ph)*.05+look*.07;X.transform(1,0,-lean,1,0,0);
   const sway=i=>Math.sin(t*2.1+i*1.7)*2.6,H0=-50;
   /* hem: torn strips that never touch the floor */
-  ctx.globalAlpha=g.a*.9;
-  const body=ctx.createLinearGradient(0,H0,0,30);
+  X.globalAlpha=g.a*.9;
+  const body=X.createLinearGradient(0,H0,0,30);
   if(below){body.addColorStop(0,'#5a4d72');body.addColorStop(.5,'#2b2438');body.addColorStop(1,'rgba(10,8,16,0)')}
   else{body.addColorStop(0,'#c5cad2');body.addColorStop(.35,'#7f8794');body.addColorStop(.75,'#363b47');body.addColorStop(1,'rgba(16,18,26,0)')}
-  ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-5,H0+4);ctx.bezierCurveTo(-12,-34,-15,-18,-13,-4);ctx.bezierCurveTo(-15,8,-18,16,-17+sway(1),26);
-  for(let i=0;i<7;i++){const a=-17+i*5.2;ctx.lineTo(a+2.4+sway(i),i%2?14:20);ctx.lineTo(a+5+sway(i+1),25+(i%3)*5)}
-  ctx.bezierCurveTo(17,12,14,4,13,-4);ctx.bezierCurveTo(15,-18,12,-34,5,H0+4);ctx.closePath();ctx.fill();
-  ctx.save();ctx.clip();ctx.lineWidth=1.1;for(let i=-4;i<=4;i++){ctx.strokeStyle=i%2?'rgba(0,0,0,.3)':'rgba(235,240,250,'+(below?.07:.16)+')';ctx.beginPath();ctx.moveTo(i*1.1,H0+8);ctx.bezierCurveTo(i*2.4,-28,i*2.8+sway(i)*.5,-6,i*4.2+sway(i),28);ctx.stroke()}ctx.restore();
+  X.fillStyle=body;X.beginPath();X.moveTo(-5,H0+4);X.bezierCurveTo(-12,-34,-15,-18,-13,-4);X.bezierCurveTo(-15,8,-18,16,-17+sway(1),26);
+  for(let i=0;i<7;i++){const a=-17+i*5.2;X.lineTo(a+2.4+sway(i),i%2?14:20);X.lineTo(a+5+sway(i+1),25+(i%3)*5)}
+  X.bezierCurveTo(17,12,14,4,13,-4);X.bezierCurveTo(15,-18,12,-34,5,H0+4);X.closePath();X.fill();
+  X.save();X.clip();X.lineWidth=1.1;for(let i=-4;i<=4;i++){X.strokeStyle=i%2?'rgba(0,0,0,.3)':'rgba(235,240,250,'+(below?.07:.16)+')';X.beginPath();X.moveTo(i*1.1,H0+8);X.bezierCurveTo(i*2.4,-28,i*2.8+sway(i)*.5,-6,i*4.2+sway(i),28);X.stroke()}X.restore();
   /* arms, one joint too many */
   const reach=near*13;
   for(const s of[-1,1]){const w=Math.sin(t*1.4+s)*3,ex=s*(15+w*.3),ey=-14+w*.5-reach*.4,hx=s*(17-reach*.5)+look*reach*.9,hy=8-reach*1.5+w;
-    line(ctx,[[s*6,-36],[ex,ey-4]],below?'#3a3049':'#6f7683',3.6);line(ctx,[[ex,ey-4],[s*13,ey+7]],below?'#2b2438':'#8f96a2',2.6);line(ctx,[[s*13,ey+7],[hx,hy]],'#9c9a94',1.9);
-    for(let f=-1.5;f<=1.5;f++)line(ctx,[[hx,hy],[hx+f*2+s*.6,hy+5],[hx+f*2.5+look*3,hy+10.5]],'#8a877f',.85)}
+    line(X,[[s*6,-36],[ex,ey-4]],below?'#3a3049':'#6f7683',3.6);line(X,[[ex,ey-4],[s*13,ey+7]],below?'#2b2438':'#8f96a2',2.6);line(X,[[s*13,ey+7],[hx,hy]],'#9c9a94',1.9);
+    for(let f=-1.5;f<=1.5;f++)line(X,[[hx,hy],[hx+f*2+s*.6,hy+5],[hx+f*2.5+look*3,hy+10.5]],'#8a877f',.85)}
   /* head */
   const hx=look*2.6,hy=H0+6+Math.sin(t*3.3)*.8,tilt=Math.sin(t*.9+g.ph)*.2+(near>.6?Math.sin(t*31)*.05:0);
-  ctx.save();ctx.translate(hx,hy);ctx.rotate(tilt);
+  X.save();X.translate(hx,hy);X.rotate(tilt);
   if(below){ /* your hair, your collar, nothing inside */
-    oval(ctx,0,1,7,8.6,'#22140e');oval(ctx,0,2,4.8,6.4,'#020203');poly(ctx,[[-7,9],[0,14],[7,9],[4,6],[-4,6]],'#6f6089');
-    for(const s of[-1,1])line(ctx,[[s*5.6,0],[s*7+sway(3)*.3,9],[s*5,17]],'#22140e',2);
+    oval(X,0,1,7,8.6,'#22140e');oval(X,0,2,4.8,6.4,'#020203');poly(X,[[-7,9],[0,14],[7,9],[4,6],[-4,6]],'#6f6089');
+    for(const s of[-1,1])line(X,[[s*5.6,0],[s*7+sway(3)*.3,9],[s*5,17]],'#22140e',2);
   }else{
-    const f=ctx.createRadialGradient(-1.5,-2,1,0,1,10);f.addColorStop(0,'#dfe0dc');f.addColorStop(.6,'#9d9f9e');f.addColorStop(1,'#4d505a');
-    ctx.fillStyle=f;ctx.beginPath();ctx.ellipse(0,0,6.2,8.8,0,0,TAU);ctx.fill();
-    for(let i=0;i<7;i++){const s=i<4?-1:1,k=i%4;line(ctx,[[s*(1+k*1.4),-8.4],[s*(5.4+k*.7),0],[s*(5+k)+sway(i)*.5,13+k*3]],'#14141a',1.3)}
+    const f=X.createRadialGradient(-1.5,-2,1,0,1,10);f.addColorStop(0,'#dfe0dc');f.addColorStop(.6,'#9d9f9e');f.addColorStop(1,'#4d505a');
+    X.fillStyle=f;X.beginPath();X.ellipse(0,0,6.2,8.8,0,0,TAU);X.fill();
+    for(let i=0;i<7;i++){const s=i<4?-1:1,k=i%4;line(X,[[s*(1+k*1.4),-8.4],[s*(5.4+k*.7),0],[s*(5+k)+sway(i)*.5,13+k*3]],'#14141a',1.3)}
   }
   /* sockets and a mouth that opens as it nears */
   const mo=2.6+near*7+Math.sin(t*7)*.5;
-  if(!below)for(const s of[-1,1]){oval(ctx,s*2.7,-1.6,1.9,2.6+near*.8,'#050407',s*.18);line(ctx,[[s*2.8,1],[s*3.1,5+near*3]],'rgba(8,6,10,.55)',1)}
-  oval(ctx,0,5+mo*.35,1.7+near*1.1,mo*.75,'#040305');
-  ctx.restore();ctx.restore();
+  if(!below)for(const s of[-1,1]){oval(X,s*2.7,-1.6,1.9,2.6+near*.8,'#050407',s*.18);line(X,[[s*2.8,1],[s*3.1,5+near*3]],'rgba(8,6,10,.55)',1)}
+  oval(X,0,5+mo*.35,1.7+near*1.1,mo*.75,'#040305');
+  X.restore();X.restore();
 }
 /* eyes are drawn over the darkness, so they are the last thing to go */
 function drawGhostEyes(){

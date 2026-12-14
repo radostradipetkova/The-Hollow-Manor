@@ -48,3 +48,17 @@ An automated player ran the local build in Chrome on Windows. It walked with the
 - The title counts endings "of 5", but three can be reached.
 
 Before and after pictures are in [docs/remaster](remaster).
+
+## Painted rooms
+
+- [ ] In every room, the things that change do change: opened drawers, moved rocks, lit lamps, placed dolls, grown plants, filled seals
+- [ ] The heroine passes behind and in front of furniture without being cut wrongly
+- [ ] Stage 3: the third bottle and the hidden writing show only under emergency light; Stage 4: hidden writing still adds its journal note
+- [ ] The maze warns before every danger: rails spark, steam gathers, dust falls; chalk crosses mark used doors
+- [ ] The reveal plays through: the glass cracks and breaks, she walks over, and the hand prompt appears
+
+## Painted Entrance Hall
+
+- [ ] Portraits, rocking chair, roses and the loose board respond; all four doors open or refuse as before
+- [ ] The heroine faces and walks correctly in four directions and passes behind and in front of the chair and table
+- [ ] Brightness and Reduced effects change the room; with a file from `assets/` blocked, the older drawn room appears and nothing crashes
