@@ -55,6 +55,7 @@ Before and after pictures are in [docs/remaster](remaster).
 - [ ] The heroine passes behind and in front of furniture without being cut wrongly
 - [ ] Stage 3: the third bottle and the hidden writing show only under emergency light; Stage 4: hidden writing still adds its journal note
 - [ ] The maze warns before every danger: rails spark, steam gathers, dust falls; chalk crosses mark used doors
+- [ ] The reveal plays through: the glass cracks and breaks, she walks over, and the hand prompt appears
 
 ## Painted Entrance Hall
 

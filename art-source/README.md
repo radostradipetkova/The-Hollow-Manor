@@ -22,6 +22,8 @@ blender -b --factory-startup -P art-source/pack_rooms.py -- library            #
 
 A room is painted twice, by night and by lantern. `solid` marks furniture the heroine can walk behind, `state` a piece that appears or changes with the story, and `sprite` a piece the game moves. `src/art/12-painted-changes.js` says when each piece is shown. Run `npm run build` after packing.
 
+The last scene is seen closer and has its own script: `blender -b --factory-startup -P art-source/reveal.py -- reveal all` writes `assets/reveal-*.webp`.
+
 `foyer.py -- look night` and `heroine.py -- look` give quick previews. `HM_SPP` sets the number of samples.
 
 The rooms keep the game's exact layout: one metre is 40 units wide, and the camera looks down at 45 degrees. `P(x, y, z)` in `lib.py` turns a position in the game into a position in the scene.

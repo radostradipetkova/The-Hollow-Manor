@@ -21,7 +21,7 @@ let paintAt='';
 function paintNear(){
   if(paintAt===roomId)return;paintAt=roomId;
   const near=new Set([roomId,...((ROOMS[roomId]||{objs:[]}).objs.map(o=>o.to).filter(Boolean))]);
-  for(const id in PIMG)if(!near.has(id))delete PIMG[id];
+  for(const id in PIMG)if(!near.has(id)){for(const n of PAINTED[id].f)PIMG[id][n].removeAttribute('src');delete PIMG[id]} /* phones are short of memory */
   paintLoad(roomId);const go=()=>{if(paintAt===roomId)near.forEach(paintLoad)};if(PIMG[roomId]&&PIMG[roomId].left)setTimeout(go,400);else go();
 }
 /* 1 ready, 0 still loading, -1 not painted */
@@ -43,7 +43,7 @@ function heroine(c,img,x,y,dir,step,moving){
 }
 function herShade(c,x,y){const g=c.createRadialGradient(0,0,1,0,0,15);g.addColorStop(0,'rgba(4,3,3,.62)');g.addColorStop(.5,'rgba(4,3,3,.34)');g.addColorStop(1,'rgba(4,3,3,0)');c.save();c.translate(x,y-3);c.scale(1,.55);c.fillStyle=g;c.fillRect(-15,-15,30,30);c.restore()}
 /* someone standing in the room, cut by the furniture that is nearer to us */
-function figure(c,y,x,fn,tint){
+function standing(c,y,x,fn,tint){
   const X=Math.round(x)-100,Y=Math.round(y)-160,g=fgx;
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,400,440);g.setTransform(2,0,0,2,-2*X,-2*Y);
   g.save();fn(g);g.restore();
@@ -89,7 +89,7 @@ function drawPaintedRoom(){
   c.setTransform(2,0,0,2,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
   if(!out){
     paintBack(c,1);if(flat.length){c.drawImage(LIVEC,0,0,W,H)}
-    for(const f of figs)figure(c,f[0],f[1],g=>f[2](g,1),f[4]);
+    for(const f of figs)standing(c,f[0],f[1],g=>f[2](g,1),f[4]);
     if(redMode||roomId==='m5'){c.globalCompositeOperation='multiply';rect(c,0,0,W,H,'#ff6a4e');c.globalCompositeOperation='source-over'}
     else if(!has){c.globalCompositeOperation='multiply';rect(c,0,0,W,H,'#8d9cc4');c.globalCompositeOperation='source-over'}
     lnx.setTransform(1,0,0,1,0,0);lnx.globalCompositeOperation='source-over';lnx.clearRect(0,0,W/2,H/2);lnx.setTransform(.5,0,0,.5,0,0);
@@ -103,7 +103,7 @@ function drawPaintedRoom(){
   }
   paintBack(ctx,0);
   if(flat.length){lvx.globalCompositeOperation='source-atop';rect(lvx,0,0,W,H,DUSK);ctx.drawImage(LIVEC,0,0,W,H)}
-  for(const f of figs)figure(ctx,f[0],f[1],g=>f[2](g,0),f[3]);
+  for(const f of figs)standing(ctx,f[0],f[1],g=>f[2](g,0),f[3]);
   if(out){rect(ctx,0,0,W,H,'rgba(2,2,4,.55)');return}
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.drawImage(LITC,0,0,W,H);
   if(lamp&&has){ /* and once more, close to the flame */

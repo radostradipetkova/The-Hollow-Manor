@@ -222,7 +222,7 @@ if args[0] == 'look':
     for d in DIRS:
         shoot(d, 0, 0, 0, 'h_%s_s0' % d)
         shoot(d, 1.1, 1, 0, 'h_%s_w0' % d)
-else:
+elif args[0] == 'sheet':
     import json
     for d in DIRS:
         for i in range(12):

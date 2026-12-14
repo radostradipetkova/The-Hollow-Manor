@@ -379,13 +379,20 @@ def floating():
     for s in (-1, 1):
         tube([(s * .05, -.092, 1.372), (s * .032, -.099, 1.367), (s * .016, -.096, 1.371)], .004, M['ink'], res=3)
     tube([(-.02, -.096, 1.305), (0, -.1, 1.303), (.02, -.096, 1.305)], .0035, mat('lip', '#5a3a36', .5), res=3)
-    H = mat('marahair', '#22150f', .6, var=.3, scale=20)
-    for i in range(90):
-        a, e = R.uniform(0, math.tau), R.uniform(.15, 1.25)
-        p = Vector((.078 * math.cos(a) * math.sin(e), .01 + .088 * abs(math.sin(a)) * math.sin(e) - .03, 1.37 + .1 * math.cos(e)))
-        l, w = R.uniform(.2, .46), R.uniform(-.1, .1)
-        q = p + Vector((p.x * 1.2 + w, R.uniform(-.03, .06), l * .5))
-        tube([p, q, p + Vector((p.x * 2.6 + w * .4 + R.uniform(-.06, .06), R.uniform(-.04, .08), l))], .009, H, [1, .9, .2], 8)
+    H = mat('marahair', '#22150f', .85, var=.3, scale=20, spec=.12)
+    cap = np.maximum(ellipsoid(g, (0, .022, 1.378), (.09, .1, .108)), -ellipsoid(g, (0, -.1, 1.34), (.06, .075, .088)))
+    sculpt('marahair', cap + .003 * np.sin(X * 160), lo, st, H)
+    for i in range(130):  # it drifts the way the water last moved
+        a, e = R.uniform(-.5, math.pi + .5), R.uniform(.3, 1.6)
+        n = Vector((math.cos(a) * math.sin(e), .7 * math.sin(a) * math.sin(e), math.cos(e)))
+        p = Vector((0, .022, 1.375)) + Vector((n.x * .084, n.y * .1, n.z * .1))
+        l, w, t = R.uniform(.16, .38), R.uniform(0, 6), n + Vector((.28, 0, .3))
+        t.normalize()
+        pts = [p]
+        for k in range(1, 7):
+            u = k / 6
+            pts.append(p + t * l * u + Vector((.06 * math.sin(w + u * 5) * u + .16 * u * u * l * 2, 0, .035 * math.cos(w + u * 4) * u - .1 * u * u)))
+        tube(pts, R.uniform(.007, .013), H, [1.1, 1.2, 1.1, .9, .6, .35, .08], 10)
 
 
 def mara_tank():

@@ -174,7 +174,8 @@ PSTATE.m8={open:()=>!!T.p8,down:()=>(T.parts||[]).filter(Boolean).length>=10};
 PSTATE.m9={gone:()=>!!T.p9,cw1:()=>!!T.cw,fuse1:()=>!!T.fuse,cw:()=>!T.cw,fuse:()=>!T.fuse};
 PSTATE.m10={music:()=>!T.p10};
 PSTATE.base={asm:()=>!!T.asm};
-PMORE.base={back:heartBeat(320,105),
+const BASEBEAT=heartBeat(320,105);
+PMORE.base={back(c,k){if(T.asm||(T.parts||[]).filter(Boolean).length>=10)revealArt();BASEBEAT(c,k)},
   over(c){if(T.asm)return;for(let i=0;i<10;i++){const x=109+(i%5)*10.5,y=222+(i/5|0)*5;circ(c,x,y,1.7,'#0a0604');if((T.parts||[])[i])circ(c,x,y,1.25,i<4?'#b08d4c':'#6fa3a3')}}};
 /* chalk on the doors already used */
 function chalkMarks(c,k){
@@ -218,3 +219,41 @@ function hazards(c){
   }
 }
 for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}
+/* ----- the reveal: the same glass, seen closer (art-source/reveal.py) ----- */
+let RVP=null;
+/* true once its pictures are here; until then, or if one is missing, the drawn version plays */
+function revealArt(){
+  if(!RVP){RVP={left:0,bad:false};for(const n of['a','b','mara','her']){const i=new Image();RVP.left++;i.onload=()=>{RVP.left--};i.onerror=()=>{RVP.bad=true};i.src='assets/reveal-'+n+'.webp';RVP[n]=i}}
+  return !RVP.bad&&!RVP.left;
+}
+function paintedReveal(){
+  const t=RV.t,c=ctx,q=64/30,calm=OPT.calm,X=x=>(x-170)*q,Y=y=>(y-24)*q,fl=calm?1:.93+.07*Math.sin(t*7.3)*Math.sin(t*3.1);
+  c.save();c.imageSmoothingQuality='high';rect(c,0,0,W,H,'#000');
+  if(t<6.3){
+    c.globalAlpha=clamp(t/1.2,0,1);c.drawImage(RVP.a,0,0,W,H);
+    c.save();c.beginPath();c.moveTo(266,110);c.quadraticCurveTo(320,152,374,110);c.lineTo(374,228);c.quadraticCurveTo(320,308,266,228);c.clip(); /* inside the glass */
+    c.drawImage(RVP.mara,320-34*q*.86,87+(calm?0:Math.sin(t*.9)*3),76*q*.86,92*q*.86);
+    /* the glass in front of her */
+    hgrad(c,263,106,114,170,[[0,'rgba(190,228,224,.2)'],[.06,'rgba(190,228,224,.02)'],[.14,'rgba(214,240,236,.15)'],[.2,'rgba(190,228,224,.01)'],[.88,'rgba(190,228,224,.01)'],[.95,'rgba(206,236,232,.1)'],[1,'rgba(190,228,224,.18)']]);
+    if(!calm)for(let i=0;i<7;i++){const p=(t*.16+i*.37)%1,x=284+(i*47%74)+Math.sin(t*1.7+i)*2;c.globalAlpha=.3*Math.sin(p*Math.PI);c.strokeStyle='#c6e8e4';c.lineWidth=.6;c.beginPath();c.arc(x,232-p*104,.8+i%3*.5,0,TAU);c.stroke()}
+    c.globalAlpha=1;c.restore();
+    const p=clamp((t-3)/3,0,1);if(p>0)CRK.forEach((k,i)=>{const r=clamp(p*1.6-i*.08,0,1);if(!r)return;const f=(x,y)=>[320+(x-320)*1.08,114+(y-95)*.6],a=f(k[0],k[1]),b=f(k[2],k[3]),g=rng(i*31+7),P=[a];
+      for(let j=1;j<=6;j++){const u=j/6*r;P.push([a[0]+(b[0]-a[0])*u+(g()-.5)*7,a[1]+(b[1]-a[1])*u+(g()-.5)*7])}
+      line(c,P.map(([x,y])=>[x+.7,y+.7]),'rgba(6,30,32,.6)',1.1);line(c,P,'rgba(226,246,244,.85)',.7);
+      for(const j of[2,4])if(r>j/6)line(c,[P[j],[P[j][0]+(g()-.5)*24*r,P[j][1]+(g()-.5)*18*r]],'rgba(226,246,244,.45)',.5)});
+  }
+  if(t>=6){
+    c.globalAlpha=clamp((t-6)/.3,0,1);c.drawImage(RVP.b,0,0,W,H);c.globalAlpha=1;
+    RV.sh.forEach(p=>{const a=clamp(8.6-t,0,1);if(!a)return;c.save();c.globalAlpha=a;c.translate(p.x,p.y);c.rotate(p.r+(p.y<p.fl?t*5:0));c.scale(.7,p.y<p.fl?.7:.4);poly(c,[[-p.r,0],[0,-p.r],[p.r*.8,p.r*.5]],'rgba(170,206,208,.7)');c.restore()});
+    if(t>=6.6){ /* she comes out of the dark of the tank and walks over: no sliding, one stride is 32 units */
+      const x=Math.max(279,318-(t-6.6)*12.5),go=x>279,n=RVP.her.width/13,f=go?Math.floor((318-x)/31.7*12)%12:12,sx=X(x),sy=Y(178);
+      const g=c.createRadialGradient(0,0,2,0,0,34);g.addColorStop(0,'rgba(2,5,6,.7)');g.addColorStop(1,'rgba(2,5,6,0)');c.save();c.translate(sx+4,sy-4);c.scale(1,.36);c.fillStyle=g;c.fillRect(-36,-36,72,72);c.restore();
+      c.globalAlpha=clamp((t-6.6)/.9,0,1);c.drawImage(RVP.her,f*n,0,n,RVP.her.height,sx-27*q,sy-60*q,54*q,68*q);
+      if(!calm&&go)for(let i=0;i<5;i++){const p=(t*.8+i*.21)%1;c.globalAlpha=(1-p)*.5;rect(c,sx-9+i*5,sy-52+p*50,.7,2.4,'#bfe0e0')}c.globalAlpha=1}
+  }
+  c.globalCompositeOperation='lighter';rglow(c,X(258.6),290,66,'255,170,88',.15*fl);c.globalCompositeOperation='source-over';
+  c.restore();c.drawImage(vig,0,0,W,H);rect(c,0,0,W,26,'#000');rect(c,0,H-44,W,44,'#000');
+  c.textAlign='center';c.font='17px '+F_TEXT;c.fillStyle='#ebe3d3';
+  const s=t<3?'The machine is unwinding.':t<6?'The glass begins to crack.':t>=9?'She is wearing your coat. She has your face.':'';if(s)c.fillText(s,W/2,H-17);
+  if(RV.flash>0)rect(c,0,0,W,H,'rgba(214,236,236,'+RV.flash*(calm?.3:.9)+')');
+}

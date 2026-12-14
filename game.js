@@ -3192,18 +3192,19 @@ const MARA_REVEAL=[
   ['MARA','I have only ever wanted to be found.',null,50]];
 const CRK=[[320,190,280,100],[320,190,365,110],[320,190,275,260],[320,190,368,280],[320,190,320,95],[300,150,272,140],[340,230,368,215]];
 let RV={t:0,ev:{},sh:[],flash:0};
-function startReveal(){mode='reveal';RV={t:0,ev:{},sh:[],flash:0};$('msg').classList.remove('show');ghost.on=false}
+function startReveal(){revealArt();mode='reveal';RV={t:0,ev:{},sh:[],flash:0};$('msg').classList.remove('show');ghost.on=false}
 function revealTick(dt){
   RV.t+=dt;const t=RV.t,ev=RV.ev,once=(k,at,f)=>{if(t>=at&&!ev[k]){ev[k]=1;f()}};
   once('hum',.2,()=>tone(55,3,'sine',.3));
   [3.2,4.1,4.9,5.6].forEach((a,i)=>once('c'+i,a,()=>{noise(.2,.25,3500);tone(900+i*140,.15,'square',.07,-300)}));
-  once('shatter',6,()=>{noise(1,.6,6000);tone(1400,.6,'triangle',.2,-900);tone(70,1,'sine',.5,-30);RV.flash=1;for(let i=0;i<46;i++)RV.sh.push({x:320+(Math.random()-.5)*70,y:120+Math.random()*160,vx:(Math.random()-.5)*160,vy:-Math.random()*120,r:Math.random()*5+2})});
+  once('shatter',6,()=>{noise(1,.6,6000);tone(1400,.6,'triangle',.2,-900);tone(70,1,'sine',.5,-30);RV.flash=1;for(let i=0;i<46;i++)RV.sh.push({x:320+(Math.random()-.5)*70,y:120+Math.random()*160,vx:(Math.random()-.5)*160,vy:-Math.random()*120,r:Math.random()*5+2,fl:232+Math.random()*92})});
   [7.4,8.4,9.4].forEach((a,i)=>once('st'+i,a,()=>sfx.step()));
-  RV.sh.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=380*dt;if(p.y>306){p.y=306;p.vy=0;p.vx*=.6}});
+  RV.sh.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=380*dt;const fl=revealArt()?p.fl:306;if(p.y>fl){p.y=fl;p.vy=0;p.vx*=.6}});
   if(RV.flash>0)RV.flash=Math.max(0,RV.flash-dt*1.6);
   if(t>12.5&&!ev.done){ev.done=1;playCards(MARA_REVEAL,handPrompt)}
 }
 function drawReveal(){
+  if(revealArt()){paintedReveal();return}
   const t=RV.t,c=ctx,k=t<6?1:Math.max(.35,1-(t-6)*.3);
   c.drawImage(roomBG('heart2'),0,0,W,H);rect(c,0,0,W,H,'rgba(2,8,10,.62)');
   c.save();c.globalCompositeOperation='lighter';rglow(c,320,190,260,'70,190,200',.3*k);rglow(c,320,300,210,'90,200,205',.16*k);c.restore();
@@ -4094,7 +4095,7 @@ foyer:{"f":["night","lit","eyes-night","eyes-lit","props-night","props-lit"],"s"
 foyer2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["hall",470,0,86,88,0,0,0],["b1",172,282,48,30,0,412,0],["b2",392,312,48,30,0,508,0],["rock0",80,280,24,52,2,172,0],["rock1",80,280,24,52,2,220,0],["rock2",80,280,24,52,2,268,0],["rock3",80,282,24,50,2,364,0],["rock4",80,282,24,52,2,316,0]],"m":[[330,512,280,48,58,0,0]],"l":[]},
 hallM:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["statue",34,134,62,108,0,512,0],["key",420,198,28,18,0,792,0],["pl0",116,210,128,146,0,0,0],["pl1",396,210,128,146,0,256,0],["p0",242,326,26,24,0,636,0],["p1",562,286,26,24,0,688,0],["p2",62,316,26,24,0,740,0]],"m":[[235,38,138,54,100,0,0,"statue"],[240,398,184,74,58,108,0]],"l":[]},
 hallR:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["aside",144,116,56,98,0,0,0],["p0",242,326,26,24,0,112,0],["p1",562,286,26,24,0,164,0],["p2",62,316,26,24,0,216,0]],"m":[[206,148,122,48,86,0,0]],"l":[]},
-heart2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["t0",282,232,18,12,0,244,0],["t1",300,232,18,12,0,280,0],["t2",320,232,16,12,0,316,0],["t3",338,232,18,12,0,348,0],["placed",278,226,82,24,0,80,0],["mara",90,74,40,84,2,0,0]],"m":[[132,146,0,348,226,0,0],[180,76,32,68,152,696,0],[270,278,228,84,44,832,0]],"l":[]},
+heart2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["t0",282,232,18,12,0,264,0],["t1",300,232,18,12,0,300,0],["t2",320,232,16,12,0,336,0],["t3",338,232,18,12,0,368,0],["placed",278,226,82,24,0,100,0],["mara",90,78,50,80,2,0,0]],"m":[[132,146,0,348,226,0,0],[180,76,32,68,152,696,0],[270,278,228,84,44,832,0]],"l":[]},
 lab:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["k0",232,18,28,36,0,120,0],["k1",276,18,28,36,0,176,0],["k2",320,18,28,36,0,232,0],["k3",364,18,28,36,0,288,0],["bA",68,24,20,38,2,0,0],["bB",498,296,20,38,2,40,0],["bC",198,24,20,38,2,80,0]],"m":[[220,288,156,114,66,0,0],[216,408,164,40,52,228,0],[244,94,194,104,52,308,0]],"l":[]},
 library:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["b0",66,16,34,40,0,0,0],["b1",108,16,34,40,0,68,0],["b2",150,16,34,40,0,136,0],["b3",192,16,34,40,0,204,0],["out",492,16,28,40,0,272,0],["gap",492,16,28,36,0,328,0]],"m":[[224,94,168,124,58,136,0],[252,434,174,68,76,0,0]],"l":[[198.0,176.4]]},
 library2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["hand",184,288,28,20,0,76,0],["card",402,310,38,32,0,0,0]],"m":[[224,94,168,124,58,212,0],[252,434,174,68,76,0,0],[306,44,234,38,74,136,0],[142,500,106,36,38,460,0],[252,228,220,44,34,532,0]],"l":[]},
@@ -4145,7 +4146,7 @@ let paintAt='';
 function paintNear(){
   if(paintAt===roomId)return;paintAt=roomId;
   const near=new Set([roomId,...((ROOMS[roomId]||{objs:[]}).objs.map(o=>o.to).filter(Boolean))]);
-  for(const id in PIMG)if(!near.has(id))delete PIMG[id];
+  for(const id in PIMG)if(!near.has(id)){for(const n of PAINTED[id].f)PIMG[id][n].removeAttribute('src');delete PIMG[id]} /* phones are short of memory */
   paintLoad(roomId);const go=()=>{if(paintAt===roomId)near.forEach(paintLoad)};if(PIMG[roomId]&&PIMG[roomId].left)setTimeout(go,400);else go();
 }
 /* 1 ready, 0 still loading, -1 not painted */
@@ -4167,7 +4168,7 @@ function heroine(c,img,x,y,dir,step,moving){
 }
 function herShade(c,x,y){const g=c.createRadialGradient(0,0,1,0,0,15);g.addColorStop(0,'rgba(4,3,3,.62)');g.addColorStop(.5,'rgba(4,3,3,.34)');g.addColorStop(1,'rgba(4,3,3,0)');c.save();c.translate(x,y-3);c.scale(1,.55);c.fillStyle=g;c.fillRect(-15,-15,30,30);c.restore()}
 /* someone standing in the room, cut by the furniture that is nearer to us */
-function figure(c,y,x,fn,tint){
+function standing(c,y,x,fn,tint){
   const X=Math.round(x)-100,Y=Math.round(y)-160,g=fgx;
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,400,440);g.setTransform(2,0,0,2,-2*X,-2*Y);
   g.save();fn(g);g.restore();
@@ -4213,7 +4214,7 @@ function drawPaintedRoom(){
   c.setTransform(2,0,0,2,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
   if(!out){
     paintBack(c,1);if(flat.length){c.drawImage(LIVEC,0,0,W,H)}
-    for(const f of figs)figure(c,f[0],f[1],g=>f[2](g,1),f[4]);
+    for(const f of figs)standing(c,f[0],f[1],g=>f[2](g,1),f[4]);
     if(redMode||roomId==='m5'){c.globalCompositeOperation='multiply';rect(c,0,0,W,H,'#ff6a4e');c.globalCompositeOperation='source-over'}
     else if(!has){c.globalCompositeOperation='multiply';rect(c,0,0,W,H,'#8d9cc4');c.globalCompositeOperation='source-over'}
     lnx.setTransform(1,0,0,1,0,0);lnx.globalCompositeOperation='source-over';lnx.clearRect(0,0,W/2,H/2);lnx.setTransform(.5,0,0,.5,0,0);
@@ -4227,7 +4228,7 @@ function drawPaintedRoom(){
   }
   paintBack(ctx,0);
   if(flat.length){lvx.globalCompositeOperation='source-atop';rect(lvx,0,0,W,H,DUSK);ctx.drawImage(LIVEC,0,0,W,H)}
-  for(const f of figs)figure(ctx,f[0],f[1],g=>f[2](g,0),f[3]);
+  for(const f of figs)standing(ctx,f[0],f[1],g=>f[2](g,0),f[3]);
   if(out){rect(ctx,0,0,W,H,'rgba(2,2,4,.55)');return}
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.drawImage(LITC,0,0,W,H);
   if(lamp&&has){ /* and once more, close to the flame */
@@ -4418,7 +4419,8 @@ PSTATE.m8={open:()=>!!T.p8,down:()=>(T.parts||[]).filter(Boolean).length>=10};
 PSTATE.m9={gone:()=>!!T.p9,cw1:()=>!!T.cw,fuse1:()=>!!T.fuse,cw:()=>!T.cw,fuse:()=>!T.fuse};
 PSTATE.m10={music:()=>!T.p10};
 PSTATE.base={asm:()=>!!T.asm};
-PMORE.base={back:heartBeat(320,105),
+const BASEBEAT=heartBeat(320,105);
+PMORE.base={back(c,k){if(T.asm||(T.parts||[]).filter(Boolean).length>=10)revealArt();BASEBEAT(c,k)},
   over(c){if(T.asm)return;for(let i=0;i<10;i++){const x=109+(i%5)*10.5,y=222+(i/5|0)*5;circ(c,x,y,1.7,'#0a0604');if((T.parts||[])[i])circ(c,x,y,1.25,i<4?'#b08d4c':'#6fa3a3')}}};
 /* chalk on the doors already used */
 function chalkMarks(c,k){
@@ -4462,6 +4464,44 @@ function hazards(c){
   }
 }
 for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}
+/* ----- the reveal: the same glass, seen closer (art-source/reveal.py) ----- */
+let RVP=null;
+/* true once its pictures are here; until then, or if one is missing, the drawn version plays */
+function revealArt(){
+  if(!RVP){RVP={left:0,bad:false};for(const n of['a','b','mara','her']){const i=new Image();RVP.left++;i.onload=()=>{RVP.left--};i.onerror=()=>{RVP.bad=true};i.src='assets/reveal-'+n+'.webp';RVP[n]=i}}
+  return !RVP.bad&&!RVP.left;
+}
+function paintedReveal(){
+  const t=RV.t,c=ctx,q=64/30,calm=OPT.calm,X=x=>(x-170)*q,Y=y=>(y-24)*q,fl=calm?1:.93+.07*Math.sin(t*7.3)*Math.sin(t*3.1);
+  c.save();c.imageSmoothingQuality='high';rect(c,0,0,W,H,'#000');
+  if(t<6.3){
+    c.globalAlpha=clamp(t/1.2,0,1);c.drawImage(RVP.a,0,0,W,H);
+    c.save();c.beginPath();c.moveTo(266,110);c.quadraticCurveTo(320,152,374,110);c.lineTo(374,228);c.quadraticCurveTo(320,308,266,228);c.clip(); /* inside the glass */
+    c.drawImage(RVP.mara,320-34*q*.86,87+(calm?0:Math.sin(t*.9)*3),76*q*.86,92*q*.86);
+    /* the glass in front of her */
+    hgrad(c,263,106,114,170,[[0,'rgba(190,228,224,.2)'],[.06,'rgba(190,228,224,.02)'],[.14,'rgba(214,240,236,.15)'],[.2,'rgba(190,228,224,.01)'],[.88,'rgba(190,228,224,.01)'],[.95,'rgba(206,236,232,.1)'],[1,'rgba(190,228,224,.18)']]);
+    if(!calm)for(let i=0;i<7;i++){const p=(t*.16+i*.37)%1,x=284+(i*47%74)+Math.sin(t*1.7+i)*2;c.globalAlpha=.3*Math.sin(p*Math.PI);c.strokeStyle='#c6e8e4';c.lineWidth=.6;c.beginPath();c.arc(x,232-p*104,.8+i%3*.5,0,TAU);c.stroke()}
+    c.globalAlpha=1;c.restore();
+    const p=clamp((t-3)/3,0,1);if(p>0)CRK.forEach((k,i)=>{const r=clamp(p*1.6-i*.08,0,1);if(!r)return;const f=(x,y)=>[320+(x-320)*1.08,114+(y-95)*.6],a=f(k[0],k[1]),b=f(k[2],k[3]),g=rng(i*31+7),P=[a];
+      for(let j=1;j<=6;j++){const u=j/6*r;P.push([a[0]+(b[0]-a[0])*u+(g()-.5)*7,a[1]+(b[1]-a[1])*u+(g()-.5)*7])}
+      line(c,P.map(([x,y])=>[x+.7,y+.7]),'rgba(6,30,32,.6)',1.1);line(c,P,'rgba(226,246,244,.85)',.7);
+      for(const j of[2,4])if(r>j/6)line(c,[P[j],[P[j][0]+(g()-.5)*24*r,P[j][1]+(g()-.5)*18*r]],'rgba(226,246,244,.45)',.5)});
+  }
+  if(t>=6){
+    c.globalAlpha=clamp((t-6)/.3,0,1);c.drawImage(RVP.b,0,0,W,H);c.globalAlpha=1;
+    RV.sh.forEach(p=>{const a=clamp(8.6-t,0,1);if(!a)return;c.save();c.globalAlpha=a;c.translate(p.x,p.y);c.rotate(p.r+(p.y<p.fl?t*5:0));c.scale(.7,p.y<p.fl?.7:.4);poly(c,[[-p.r,0],[0,-p.r],[p.r*.8,p.r*.5]],'rgba(170,206,208,.7)');c.restore()});
+    if(t>=6.6){ /* she comes out of the dark of the tank and walks over: no sliding, one stride is 32 units */
+      const x=Math.max(279,318-(t-6.6)*12.5),go=x>279,n=RVP.her.width/13,f=go?Math.floor((318-x)/31.7*12)%12:12,sx=X(x),sy=Y(178);
+      const g=c.createRadialGradient(0,0,2,0,0,34);g.addColorStop(0,'rgba(2,5,6,.7)');g.addColorStop(1,'rgba(2,5,6,0)');c.save();c.translate(sx+4,sy-4);c.scale(1,.36);c.fillStyle=g;c.fillRect(-36,-36,72,72);c.restore();
+      c.globalAlpha=clamp((t-6.6)/.9,0,1);c.drawImage(RVP.her,f*n,0,n,RVP.her.height,sx-27*q,sy-60*q,54*q,68*q);
+      if(!calm&&go)for(let i=0;i<5;i++){const p=(t*.8+i*.21)%1;c.globalAlpha=(1-p)*.5;rect(c,sx-9+i*5,sy-52+p*50,.7,2.4,'#bfe0e0')}c.globalAlpha=1}
+  }
+  c.globalCompositeOperation='lighter';rglow(c,X(258.6),290,66,'255,170,88',.15*fl);c.globalCompositeOperation='source-over';
+  c.restore();c.drawImage(vig,0,0,W,H);rect(c,0,0,W,26,'#000');rect(c,0,H-44,W,44,'#000');
+  c.textAlign='center';c.font='17px '+F_TEXT;c.fillStyle='#ebe3d3';
+  const s=t<3?'The machine is unwinding.':t<6?'The glass begins to crack.':t>=9?'She is wearing your coat. She has your face.':'';if(s)c.fillText(s,W/2,H-17);
+  if(RV.flash>0)rect(c,0,0,W,H,'rgba(214,236,236,'+RV.flash*(calm?.3:.9)+')');
+}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
