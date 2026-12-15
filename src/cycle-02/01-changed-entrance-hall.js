@@ -38,7 +38,7 @@ ROOMS.ctrl2={name:'The Control Room',paint:PAINT.ctrl2,lights:()=>[{x:320,y:100,
     act:()=>{
       if(T.ctrl){say('The screens show a single word: SUBJECT.',3);return}
       const q=T.ms2=T.ms2||[];if(q.includes(k)){say('That recording has already played.',2);return}
-      q.push(k);sfx.light();say(h+' ['+t+']: '+txt,8);addNote('Recording '+h.slice(-4),h+' ['+t+']: '+txt);
+      q.push(k);sfx.light();say(h+' ['+t+']: '+txt,8);addNote('Recording '+h.slice(-4),h+': '+txt);
       if(q.length<4)return;
       if(q.join('')===MSEQ){T.ctrl=true;heal();sfx.solve();shake=.5;addNote('The four experiments',EXPTXT);showNote('The four experiments',EXPTXT,()=>say('At the east end of the room, a steel door unlocks with a heavy clunk.',6))}
       else{T.ms2=[];sfx.bad();say('The screens scramble. The recordings were not played in the order they happened.',5)}

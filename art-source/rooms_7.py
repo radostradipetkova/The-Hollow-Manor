@@ -1,4 +1,5 @@
 """The maze under the house: ten rooms, ten parts, the stair down, and the machine at the bottom."""
+import random
 import kit
 from rooms_6 import *
 
@@ -164,18 +165,31 @@ def m1():
             box((p.x, p.y + .4, .22), (.3, .8, .44), M['teal'], .012)
             for j in range(3):
                 lathe((p.x, p.y - .012, .12 + j * .1), [(0, 0), (.03, 0), (.02, .02), (0, .026)], M['brass'], 10, UP)
-    for i, (x, y, c) in enumerate(((90, 86, '#8a2a20'), (520, 86, '#2b4c8a'), (90, 306, '#2b6238'), (520, 306, '#a08a2c'))):
-        def coil():
-            p, m = P(x + 13, y + 10), mat('cab%d' % i, c, .75, var=.15, scale=60, bump=.3, bscale=200)
-            pts = []
-            for k in range(70):
-                t = k * .28
-                r = .2 + .02 * math.sin(t * .7)
-                pts.append((p.x + r * math.cos(t) * 1.15, p.y + r * math.sin(t), .03 + .011 * (t / 6.28)))
-            pts += [(p.x + .34, p.y + .05, .05), (p.x + .44, p.y - .04, .03)]
-            tube(pts, .026, m, res=6)
-            turned((p.x + .42, p.y - .02, .035), (p.x + .58, p.y - .1, .035), [(0, .035), (.6, .035), (.62, .018), (1, .014)], M['brass'], 12)
-        state('cab%d' % i, coil)
+    # small live plates let into the floor: an iron frame, a black pit, two copper strips on porcelain
+    for x, y in ((176, 84), (436, 92), (106, 184), (296, 180), (496, 190), (206, 290), (426, 300)):
+        slab(x, x + 40, y, y + 32, -.02, .004, M['dark'], 0)
+        for a, b, c, d in ((x, x + 40, y - 1.5, y + 1), (x, x + 40, y + 31, y + 33.5), (x - 1.5, x + 1, y, y + 32), (x + 39, x + 41.5, y, y + 32)):
+            slab(a, b, c, d, 0, .03, M['iron'], .004)
+        for yy in (y + 10, y + 22):
+            slab(x + 5, x + 35, yy - 1.2, yy + 1.2, .0, .035, M['brass'], .004)
+            for xx in (x + 8, x + 32):
+                lathe(P(xx, yy), [(.035, 0), (.04, .012), (.03, .022), (.035, .03), (0, .03)], M['ceramic'], 12)
+
+    def compartment(open_, full):  # a steel locker let into the wall under the master panel
+        box((X, -.13, .3), (.66, .26, .54), M['steel'], .015)
+        box((X, -.2, .3), (.54, .14, .42), M['dark'], .006)
+        if not open_:
+            box((X, -.265, .3), (.58, .03, .46), M['steel'], .01)
+            for sx in (-1, 1):
+                box((X + sx * .2, -.285, .3), (.05, .012, .12), M['brass'], .004)
+            lathe((X, -.28, .3), [(0, 0), (.04, 0), (.035, .02), (0, .024)], M['iron'], 12, (0, -1, 0))
+            return
+        box((X + .58, -.42, .3), (.03, .3, .46), M['steel'], .01)  # the door swung wide
+        if full:
+            turned((X - .18, -.2, .2), (X + .18, -.2, .2), [(0, .05), (.08, .07), (.15, .06), (.85, .06), (.92, .07), (1, .05)], M['brass'], 24)
+    shut = group(lambda: compartment(False, False))
+    state('mopen', lambda: compartment(True, True), hide=shut)
+    state('mempty', lambda: compartment(True, False), hide=shut)
     night('#384246', 1.7)
     light(lambda: area(P(320, 318, 2.9), 1.6, '#8fa9ac', 46, P(320, 160)))
 
@@ -308,6 +322,41 @@ def balance(s):
                 weight(c.x + (i - (len(on) - 1) / 2) * .22, c.y - .02, c.z + .02, k * .8)
 
 
+def stone4(x, y, z, v, a=0.0):
+    """one of the chapel's four weights. 2, 3, 5 and 7: the heavier, the bigger"""
+    k = {2: 0, 3: 1, 5: 2, 7: 3}[v]
+    w, h = .2 + k * .05, .14 + k * .045
+    R2 = random.Random(v)
+    o = box((x, y, z + h / 2), (w, w * .8, h), mat('wstone%d' % v, ('#6b6760', '#5e5a55', '#57534f', '#4b4844')[k], .9, var=.3, scale=12, bump=.5, bscale=50, dirt='#1a1814'), .03, rot=(0, 0, a + R2.uniform(-.1, .1)))
+    tube([(x + .05 * math.cos(t), y, z + h + .04 + .05 * math.sin(t)) for t in [i * math.tau / 16 for i in range(16)]], .012, M['iron'], cyclic=True, res=3)
+    return o
+
+
+def balance4(tilt=0, hang=None):
+    """the four-hook beam: outer hooks twice as far from the knife edge as the inner ones"""
+    cx, y0 = P(450, 0).x, P(0, 146).y
+    y, B = y0 + .3, M['brass']
+    box((cx, y, .08), (1.5, .56, .16), M['stone'], .025)
+    box((cx, y, .22), (.8, .4, .14), M['pale'], .02)
+    turned((cx, y, .28), (cx, y, 1.98), [(0, .12), (.06, .06), (.12, .09), (.18, .045), (.8, .035), (.86, .07), (.9, .04), (1, .03)], B, 20)
+    for s in (-1, 1):  # the knife-edge saddle
+        box((cx + s * .05, y, 2.0), (.02, .12, .1), M['iron'], .004)
+    a = tilt * .17
+    L = 1.02
+    q = [Vector((cx + t * L * math.cos(a), y, 2.02 - math.sin(a) * t * L)) for t in (-1, -.5, 0, .5, 1)]
+    tube(q, .028, B, [.7, 1, 1.3, 1, .7])
+    for t in (-.75, -.25, .25, .75):  # engraved distance marks
+        p = Vector((cx + t * L * math.cos(a), y - .03, 2.02 - math.sin(a) * t * L + .03))
+        box(p, (.012, .01, .04), M['soot'], 0)
+    for i, e in enumerate((q[0], q[1], q[3], q[4])):
+        hook = [e, e + Vector((0, 0, -.06)), e + Vector((.03, 0, -.1)), e + Vector((0, 0, -.13))]
+        tube(hook, .008, M['iron'], res=2)
+        n = .38 if not hang else .3
+        tube([e + Vector((0, 0, -.12)), e + Vector((0, 0, -.12 - n))], .005, M['iron'], res=1)
+        if hang:
+            stone4(e.x, e.y, e.z - .12 - n - .2, hang[i])
+
+
 def m4():
     floor('tiles', '#5a5654', col2='#35313a', s=.7)
     wall('stone', '#4c4852')
@@ -341,25 +390,41 @@ def m4():
                 tube([(x + s * .34, y - .24, z + 1.02), (x + s * .34 + q, y - .24, z + .76)], .004, B, res=1)
             lathe((x + s * .34, y - .24, z + .74), [(0, 0), (.1, .02), (.11, .03), (0, .02)], B, 20)
         box((x, P(0, 160).y + .02, .4), (.62, .03, .26), B, .006)
-    solid(160, altar_)
-    rest = solid(146, lambda: balance(0))
-    for s in range(1, 8):
-        state('b%d' % s, lambda: balance(s), hide=rest, y=146)
-    for k in range(3):
-        def ped():
-            x0, x1, y0, y1 = fit(230 + k * 70, 200, 36, 30, .5)
+    alt = solid(160, altar_)
+
+    def altar_open(full, x0=80):
+        x, y, z = plinth(80, 90, 60, 70, .72, 'pale')
+        mourner(x, y, z, .9, pose=1)
+        fy = P(0, 160).y
+        box((x, fy + .1, .36), (.44, .2, .4), M['soot'], 0)  # the hollow behind the panels
+        for s_ in (-1, 1):  # the two front panels, slid apart
+            box((x + s_ * .42, fy - .02, .36), (.3, .06, .44), M['pale'], .02)
+        if full:  # the spring, coiled tight
+            tube([(x + .09 * math.cos(t), fy + .08 + .05 * math.sin(t), .2 + t * .012) for t in [i * .45 for i in range(28)]], .012, M['brass'], res=3)
+    state('aH', lambda: mourner(*plinth(80, 90, 60, 70, .72, 'pale'), .9, pose=1), hide=alt, y=160)
+    state('a1', lambda: altar_open(True), hide=alt, y=160)
+    state('a2', lambda: altar_open(False), hide=alt, y=160)
+    rest = solid(146, lambda: balance4(0))
+    state('tl', lambda: balance4(1), hide=rest, y=146)
+    state('tr', lambda: balance4(-1), hide=rest, y=146)
+    state('dA', lambda: balance4(0, (2, 7, 5, 3)), hide=rest, y=146)
+    state('dB', lambda: balance4(0, (3, 5, 7, 2)), hide=rest, y=146)
+    for k, (x, v) in enumerate(((150, 5), (230, 2), (410, 7), (490, 3))):  # four pedestals, out of order
+        def ped(x=x):
+            x0, x1, y0, y1 = fit(x, 200, 36, 30, .5)
             cx, cy = (x0 + x1) / 2, y0 + .28
             box((cx, cy, .05), (x1 - x0, .56, .1), M['stone'], .02)
             box((cx, cy, .24), (x1 - x0 - .16, .42, .34), M['pale'], .02)
             box((cx, cy, .45), (x1 - x0 - .02, .54, .09), M['pale'], .02)
-            lathe((cx, cy, .492), [(0, 0), (.2, 0), (.21, .004), (0, .004)], M['soot'], 28)
+            box((cx, y0 - .005, .27), (.36, .01, .12), M['brass'], .004)  # the numeral plate
             return cx, cy
         c = []
         solid(230, lambda: c.append(ped()))
-        state('w%d' % k, lambda: weight(*c[0], .496, k * 1.2), y=230)
-    for k, (x, y) in enumerate(((80, 300), (540, 300), (540, 110))):
-        p = P(x + 14, y + 14)
-        state('g%d' % k, lambda: weight(p.x, p.y, 0, k * 1.2))
+        state('w%d' % k, lambda c=c, v=v: stone4(*c[0], .496, v), y=230)
+    # a slate tablet in the arch beside the scales: the teaching drawing
+    X, z = P(500, 64).x, wallz(34)
+    box((X, -.04, z), (.9, .05, .8), mat('slate', '#2a2b2e', .7, var=.2, scale=8, dirt='#0c0c0d'), .02)
+    box((X, -.02, z), (.98, .03, .88), M['pale'], .02)
     night('#403c48', 1.8)
     light(lambda: area(P(320, 318, 2.9), 1.5, '#9a94ac', 50, P(320, 170)))
 
@@ -424,6 +489,9 @@ def m5():
 
 
 LEAF = ['#33402a', '#2b3a22', '#414a2c', '#26331f']
+# name, x, pot, petal colour, centre colour. The order of the pots is not the order of the clues
+GARDEN = [('purple', 100, 'footed', '#5d4677', '#2a1c33'), ('white', 172, 'classic', '#c9c4b4', '#8a7a4a'),
+          ('blue', 412, 'bowl', '#4b6488', '#2a3448'), ('red', 488, 'urn', '#7a2a2a', '#3a1414'), ('yellow', 564, 'box', '#b89a3a', '#3b2a14')]
 
 
 def leaf(p, d, l, m, w=.34):
@@ -491,42 +559,170 @@ def m6():
         lathe((p.x + .37, p.y - .03, .35), [(.02, -.02), (.06, .03), (0, .035)], Z, 14, (0, .8, 0))
         tube([(p.x - .13, p.y, .26), (p.x - .1, p.y, .44), (p.x + .05, p.y, .42), (p.x + .1, p.y, .3)], .014, Z)
     sprite('can', can)
-    need = (1, 3, 2)
-    for k in range(3):
-        c = P(252 + k * 130, 132)
+    # The Wilted Garden: five plants, each with its own pot, stem habit and flower.
+    LG, DLm = L, DL
 
-        def pot():
-            lathe(c, [(0, 0), (.27, 0), (.36, .44), (.4, .45), (.41, .55), (.36, .55), (.33, .47), (0, .47)], M['clay'], 34)
-            lathe(c + Vector((0, 0, .485)), [(0, .02), (.34, 0)], M['soil'], 30)
+    def scaled(fn, pivot, k, lift=0.0):
+        """build fn, then grow it k times about pivot and raise it"""
+        for o in group(fn):
+            o.location = pivot + (o.location - pivot) * k + Vector((0, 0, lift))
+            o.scale = o.scale * k
+    PS, GS = 1.5, 1.9  # pots and plants read too small from above at true size
+    # stages: 0 wilted (painted), 1-2 recovering, 3 in bloom, 4 drowned
+    water = mat('water', '#0c1414', .03, var=.05, spec=.9)
+    DRY = mat('drystem', '#3b3020', .85, var=.3, scale=10)
+    BLK = mat('blackleaf', '#16170f', .7, var=.3, scale=12)
+    WET = mat('wetsoil', '#070504', .15, var=.2, scale=30, spec=.8)
+    stem_c = mat('stem', '#3d4a26', .6, var=.2, scale=8)
+    for spec in GARDEN:
+        name, cx, pot_kind, petal, centre = spec
+        c = P(cx, 140)
+        top_z = {'classic': .4, 'urn': .58, 'bowl': .27, 'box': .42, 'footed': .43}[pot_kind]
 
-        def plant(n):
-            R.seed(40 + k * 7 + n)
-            h, ms = .2 + n * .2, DL if n == 0 else L
-            stems = 3 + n
-            for i in range(stems):
-                t = i * math.tau / stems + k
-                top = Vector((c.x + (.06 + .12 * n * .7) * math.cos(t), c.y + (.06 + .08 * n) * math.sin(t), .5 + h * R.uniform(.7, 1)))
-                if n == 0:
-                    top = Vector((c.x + .3 * math.cos(t), c.y + .2 * math.sin(t), .6))
-                mid = Vector((c.x + .04 * math.cos(t), c.y + .04 * math.sin(t), .5 + h * .6))
-                tube([c + Vector((0, 0, .48)), mid, top], .012, M['soil'] if n == 0 else L[1], [1.2, 1, .6], 6)
-                for j in range(3 + n * 2):
-                    q = mid.lerp(top, j / (2 + n * 2)) if j else mid
-                    d = Vector((math.cos(t + j * 2.2), math.sin(t + j * 2.2) * .8 - .3, -.5 if n == 0 else .25))
-                    leaf(q, d, (.14 + n * .035) * R.uniform(.8, 1.2), ms[(i + j) % len(ms)], .4)
-            if n == need[k]:
-                Q = mat('petal%d' % k, ('#8a4450', '#9a8752', '#6d5a86')[k], .7, var=.2, scale=14)
-                for f in range(3 if n > 1 else 1):
-                    t = f * 2.1 + k
-                    q = Vector((c.x + .17 * math.cos(t) * (f > 0), c.y - .04 + .1 * math.sin(t) * (f > 0), .56 + h + .05 * f))
-                    for e in range(6):
-                        leaf(q, Vector((math.cos(e * math.tau / 6), math.sin(e * math.tau / 6) * .8 - .3, .25)), .13, Q, .42)
-                    lathe(q, [(0, 0), (.03, .01), (0, .04)], M['brass'], 10)
-        dry = []
-        solid(140, pot)
-        dry += solid(140, lambda: plant(0))
-        for n in range(1, need[k] + 1):
-            state('p%d%d' % (k, n), lambda: plant(n), hide=dry, y=140)
+        def plaque(cx=cx):
+            q = P(cx, 172)
+            box((q.x, q.y + .03, .05), (.05, .05, .1), M['iron'], .004)  # a stake, and the plate leaning back on it
+            box((q.x, q.y, .13), (.95, .3, .035), M['brass'], .008, rot=(.785, 0, 0))
+
+        def pot(c=c, kind=pot_kind):
+            if kind == 'classic':
+                lathe(c, [(0, 0), (.2, 0), (.27, .36), (.3, .37), (.3, .43), (.26, .43), (.25, .4), (0, .4)], M['clay'], 34)
+            elif kind == 'urn':
+                lathe(c, [(0, 0), (.13, 0), (.14, .05), (.09, .1), (.19, .3), (.23, .5), (.2, .55), (.25, .6), (.21, .6), (0, .58)], M['stone'], 34)
+            elif kind == 'bowl':
+                lathe(c, [(0, 0), (.13, 0), (.14, .04), (.31, .14), (.37, .26), (.38, .3), (.34, .3), (0, .27)], mat('glaze', '#2d3b36', .3, var=.25, scale=6, spec=.5, dirt='#0d0c09'), 36)
+            elif kind == 'box':
+                box((c.x, c.y, .21), (.56, .44, .42), M['oak'], .01)
+                for sx in (-1, 1):
+                    box((c.x + sx * .27, c.y, .21), (.05, .46, .44), M['iron'], .004)
+                box((c.x, c.y, .44), (.6, .48, .04), M['oak'], .006)
+            else:
+                lathe(c, [(0, 0), (.17, 0), (.17, .04), (.08, .08), (.1, .14), (.26, .2), (.31, .42), (.34, .44), (.3, .44), (0, .42)], M['clay'], 34)
+                for i in range(3):
+                    lathe(c + Vector((0, 0, .26 + i * .05)), [(.285 + i * .009, 0), (.29 + i * .009, .012)], M['dull'], 34)
+            lathe(c + Vector((0, 0, top_z - .02)), [(0, .02), (.26 if kind != 'urn' else .2, 0)], M['soil'], 30)
+            # a little brass plaque on the floor in front, for the engraving
+        solid(150, lambda: (scaled(pot, c, PS), plaque()))
+
+        def plant(st, c=c, petal=petal, centre=centre, name=name, tz=top_z):
+            R.seed(sum(map(ord, name)) * 7 + st)
+            lift = (-.55, -.15, .3, .55, -.75)[st]
+            green = st in (1, 2, 3)
+            P1 = mat('pt_' + name, petal, .6, var=.18, scale=16)
+            P2 = mat('pd_' + name, petal, .9, var=.4, scale=16)
+            base = c + Vector((0, 0, tz))
+            n = {'white': 4, 'red': 5, 'yellow': 4, 'blue': 5, 'purple': 3}[name]
+            tops = []
+            for i in range(n):
+                t = i * math.tau / n + R.uniform(-.3, .3)
+                spread = .05 + .06 * (1 - lift)
+                h = (.42 if name == 'purple' else .32) * (1 + lift) + .05
+                mid = base + Vector((spread * math.cos(t), spread * math.sin(t) * .6, max(.08, h * .6)))
+                top = mid + Vector(((.12 + .2 * max(0, -lift)) * math.cos(t), (.1 + .14 * max(0, -lift)) * math.sin(t) * .6, h * .5 + lift * .25))
+                if lift < 0:
+                    top.z = max(base.z - .12, top.z)
+                sm = stem_c if green else (BLK if st == 4 else DRY)
+                tube([base, mid, top], .011 if name != 'purple' else .014, sm, [1.2, 1, .6], 6)
+                tops.append((top, t))
+                nl = 3 + (2 if green else 0)
+                for j in range(nl):
+                    q = base.lerp(mid, .3 + .7 * j / nl) if j < nl - 1 else mid.lerp(top, .5)
+                    d = Vector((math.cos(t + j * 2.3), math.sin(t + j * 2.3) * .8 - .3, (lift - .2) if st != 3 else .25))
+                    if green:
+                        lm = LG[(i + j) % len(LG)] if st == 3 or (st == 2 and j % 3) or (st == 1 and j % 2) else DLm[(i + j) % 3]
+                    else:
+                        lm = BLK if st == 4 else DLm[(i + j) % 3]
+                    leaf(q, d, (.1 + .05 * (st == 3)) * R.uniform(.8, 1.2), lm, .38 if st in (2, 3) else .22)
+            if st == 2:  # closed buds, a hint of their colour
+                for top, t in tops[:3]:
+                    lathe(top, [(0, 0), (.025, .015), (.03, .045), (.015, .07), (0, .08)], P2, 12)
+            if st == 4:  # drowned: water standing at the rim, spilled petals
+                lathe(base + Vector((0, 0, .005)), [(0, .01), (.25, 0)], water, 30)
+                lathe(c + Vector((0, 0, .002)), [(0, .004), (.5, 0)], water, 30)
+                for k in range(7):
+                    a2 = R.uniform(0, math.tau)
+                    leaf(c + Vector((.38 * math.cos(a2) * R.uniform(.8, 1.3), .25 * math.sin(a2), .006)), Vector((math.cos(a2 * 3), math.sin(a2 * 3), 0)), .06, P2, .5)
+            if st != 3:
+                return
+            for top, t in tops[:{'white': 2, 'red': 3, 'yellow': 2, 'blue': 2, 'purple': 3}[name]]:
+                if name == 'white':  # broad pale petals
+                    for e in range(5):
+                        a2 = e * math.tau / 5 + t
+                        leaf(top, Vector((math.cos(a2), math.sin(a2) * .8 - .2, .35)), .13, P1, .62)
+                    lathe(top, [(0, 0), (.03, .01), (0, .03)], M['wax'], 10)
+                elif name == 'red':  # layered, cupped
+                    for ring in range(3):
+                        for e in range(5 + ring):
+                            a2 = e * math.tau / (5 + ring) + ring * .5
+                            leaf(top + Vector((0, 0, .03 - ring * .012)), Vector((math.cos(a2), math.sin(a2) * .8 - .2, 1.4 - ring * .45)), .04 + ring * .025, P1, .7)
+                elif name == 'yellow':  # radial
+                    for e in range(16):
+                        a2 = e * math.tau / 16
+                        leaf(top, Vector((math.cos(a2), math.sin(a2) * .8 - .25, .15)), .11, P1, .2)
+                    lathe(top, [(0, 0), (.045, .01), (.04, .025), (0, .03)], mat('disk', centre, .9, var=.3, scale=40, bump=.5, bscale=200), 16)
+                elif name == 'blue':  # clustered florets
+                    for e in range(34):
+                        u, v = R.uniform(0, math.tau), math.acos(R.uniform(-.3, 1))
+                        q = top + Vector((.085 * math.sin(v) * math.cos(u), .085 * math.sin(v) * math.sin(u) * .8, .06 + .07 * math.cos(v)))
+                        dn = (q - top - Vector((0, 0, .06))).normalized()
+                        for f4 in range(4):
+                            leaf(q, dn + Vector((math.cos(f4 * 1.57 + u), math.sin(f4 * 1.57 + u), 0)) * .9, .026, P1, .7)
+                else:  # long spike of hanging bells
+                    sp = [top + Vector((0, 0, .02 * i)) for i in range(16)]
+                    tube(sp, .007, stem_c, None, 5)
+                    for i in range(1, 15):
+                        a2 = i * 2.4 + t
+                        q = sp[i] + Vector((.025 * math.cos(a2), .02 * math.sin(a2), 0))
+                        s2 = .5 + .5 * (1 - i / 15)
+                        turned(q, q + Vector((.03 * math.cos(a2), .02 * math.sin(a2) - .01, -.05 * s2)), [(0, .006), (.4, .014 * s2 + .004), (1, .02 * s2 + .004)], P1, 10)
+        plant0 = lambda pl=plant: pl(0)
+        bp = c + Vector((0, 0, top_z))
+        dry = solid(150, lambda: scaled(plant0, bp, GS, top_z * (PS - 1)))
+        for st in (1, 2, 3, 4):
+            state('%s%d' % (name, st), lambda st=st, bp=bp, pl=plant, tz=top_z: scaled(lambda: pl(st), bp, GS, tz * (PS - 1)), hide=dry, y=150)
+
+    # the root-bound compartment: an old stone potting chest against the back wall
+    def chest(open_=False):
+        x0, x1, y0, y1 = fit(214, 70, 54, 36, .46)
+        cx, cy, w, d, H = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, .4
+        box((cx, cy, .03), (w, d, .06), M['stone'], .01)
+        box((cx, cy, .07), (w - .1, d - .1, .02), M['soil'], 0)
+        for sx in (-1, 1):
+            box((cx + sx * (w / 2 - .04), cy, H / 2), (.08, d, H), M['stone'], .015)
+        for sy in (-1, 1):
+            box((cx, cy + sy * (d / 2 - .04), H / 2), (w, .08, H), M['stone'], .015)
+        if open_:  # the lid stands up against the back wall
+            box((cx, y1 + .03, H + d / 2 - .06), (w + .02, .07, d), M['stone'], .02)
+        else:
+            box((cx, cy, H + .03), (w + .03, d + .03, .06), M['stone'], .02)
+        return cx, cy, w, d
+
+    def roots(k):
+        x0, x1, y0, y1 = fit(214, 70, 54, 36, .46)
+        cx, cy, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+        R.seed(77)
+        RT = mat('root', '#2a1c11', .8, var=.35, scale=9, bump=.4, bscale=60)
+        for i in range(int(16 * k)):  # over the lid and down the front to the floor
+            u = R.uniform(-.45, .45) * w
+            pts = [Vector((cx + u * .6 + R.uniform(-.1, .1), y1 + .05, .47)), Vector((cx + u * .8, cy, .5 + R.uniform(0, .04))),
+                   Vector((cx + u, y0 - .03, .44)), Vector((cx + u * 1.05 + R.uniform(-.06, .06), y0 - .05, .2)),
+                   Vector((cx + u * 1.1 + R.uniform(-.15, .15), y0 - .14 - R.uniform(0, .12), .01))]
+            tube(pts, .03 * R.uniform(.6, 1.3), RT, [1.2, 1.1, 1, .8, .4], 7)
+        for i in range(int(8 * k)):  # around the corners
+            sx = R.choice((-1, 1))
+            pts = [Vector((cx + sx * w * .3, cy + R.uniform(-.2, .2), .5)), Vector((cx + sx * (w / 2 + .03), cy + R.uniform(-.3, .3), .42)),
+                   Vector((cx + sx * (w / 2 + .05), cy + R.uniform(-.3, .3), .15)), Vector((cx + sx * (w / 2 + .2), cy + R.uniform(-.4, .4), .01))]
+            tube(pts, .026 * R.uniform(.6, 1.2), RT, [1.1, 1, .8, .4], 7)
+
+    def part():
+        q = P(241, 86, .09)
+        box((q.x, q.y, q.z), (.18, .13, .01), M['paper'], .002, rot=(0, 0, .3))
+        lathe(q + Vector((.05, 0, .01)), [(0, .0), (.035, .0), (.03, .03), (.018, .055), (0, .06)], mat('silver', '#a8acb0', .25, 1, var=.1), 18)
+        lathe(q + Vector((-.03, -.01, .012)), [(0, 0), (.012, 0), (0, .01)], M['wax'], 8)
+    shut = solid(100, lambda: (chest(), roots(1)))
+    state('cmp1', lambda: (chest(), roots(.4)), hide=shut, y=100)
+    state('cmp2', lambda: (chest(True), part()), hide=shut, y=100)
+    state('cmp3', lambda: chest(True), hide=shut, y=100)
     mould(20, col='#1b2413', s=(.1, .6))
     night('#3a453c', 1.8)
     moon(490, 360)
@@ -549,11 +745,40 @@ def m7():
     sprite('st0', lambda: mourner(P(144, 0).x, P(0, 190).y + .2, 0, .95))
     sprite('st1', lambda: mourner(P(144, 0).x, P(0, 190).y + .2, 0, .95, 0, 'pale', 1))
 
-    def crank():
-        p = P(574, 312)
-        tube([(p.x - .3, p.y - .02, .04), (p.x + .02, p.y, .04), (p.x + .04, p.y + .2, .04)], .028, M['steel'], res=2)
-        turned((p.x + .04, p.y + .2, .05), (p.x + .34, p.y + .24, .05), [(0, .03), (.2, .05), (.8, .045), (1, .03)], M['oak'], 14)
+    def crank(at=None, z=.04):
+        p = at or P(574, 312)
+        tube([(p.x - .3, p.y - .02, z), (p.x + .02, p.y, z), (p.x + .04, p.y + .2, z)], .028, M['steel'], res=2)
+        turned((p.x + .04, p.y + .2, z + .01), (p.x + .34, p.y + .24, z + .01), [(0, .03), (.2, .05), (.8, .045), (1, .03)], M['oak'], 14)
     state('crank', crank)
+
+    # the iron-bound box the crank is locked in, until four statues are back in their niches
+    def ironbox(open_, full):
+        c, w, d, h = P(570, 304), 1.0, .62, .42
+        box((c.x, c.y, h / 2), (w, d, h), M['oak'], .012)
+        box((c.x, c.y, h / 2 + .02), (w - .08, d - .08, h), M['soot'], 0)
+        for bx in (-.36, 0, .36):
+            box((c.x + bx, c.y, h / 2), (.06, d + .02, h + .02), M['iron'], .006)
+        box((c.x, c.y, .05), (w + .03, d + .03, .06), M['iron'], .006)
+        for sx in (-1, 1):
+            box((c.x + sx * (w / 2 + .01), c.y, h * .62), (.03, .1, .14), M['iron'], .004)
+        if open_:
+            # the lid thrown back against its hinges, the stone catch broken off
+            box((c.x, c.y + d / 2 + .03, h + d / 2 - .04), (w + .02, .07, d), M['oak'], .012)
+            for bx in (-.36, 0, .36):
+                box((c.x + bx, c.y + d / 2 + .07, h + d / 2 - .04), (.065, .02, d + .02), M['iron'], .004)
+            box((c.x + .28, c.y - d / 2 - .12, .05), (.16, .12, .1), M['pale'], .02, rot=(0, 0, .6))
+            if full:
+                crank(Vector((c.x - .12, c.y + .1, 0)), h * .55)
+        else:
+            box((c.x, c.y, h + .04), (w + .04, d + .04, .08), M['oak'], .012)
+            for bx in (-.36, 0, .36):
+                box((c.x + bx, c.y, h + .045), (.065, d + .06, .09), M['iron'], .004)
+            # a carved stone catch pinning the lid to the front
+            box((c.x, c.y - d / 2 - .05, h * .72), (.18, .1, .26), M['pale'], .02)
+            box((c.x, c.y - d / 2 - .11, h * .72), (.08, .02, .08), M['soot'], 0)
+    state('box0', lambda: ironbox(False, False), y=318)
+    state('box1', lambda: ironbox(True, True), y=318)
+    state('box2', lambda: ironbox(True, False), y=318)
     for x, y in ((150, 214), (272, 300), (430, 180), (508, 270), (320, 150)):
         stain_(P(x, y, .003), .6, .4, soft('#15181b', rough=.08, spec=.9))
     night('#40444c', 2.0)
@@ -587,6 +812,11 @@ def m8():
             lathe((X, -.26, z), [(0, 0), (.1, 0), (.08, .12), (0, .14)], B, 22, UP)
     shut = group(lambda: round_door(False))
     state('open', lambda: round_door(True), hide=shut)
+
+    def axle():  # the steel axle on a worn cloth, inside the open vault
+        box((X, -.2, z - .02), (.62, .14, .012), M['linen'], .004)
+        turned((X - .27, -.2, z + .02), (X + .27, -.2, z + .02), [(0, .02), (.06, .03), (.1, .022), (.9, .022), (.94, .03), (1, .02)], M['steel'], 20)
+    state('axle', lambda: (round_door(True), axle()), hide=shut)
     for x0, x1 in ((40, 88), (262, 280), (440, 604)):  # walls of deposit boxes
         a, b = P(x0, 64).x, P(x1, 64).x
         nx, nz = max(1, round((b - a) / .34)), 8
@@ -598,16 +828,66 @@ def m8():
                 y = -.065 - (.31 if out else 0)
                 lathe((cx - w * .2, y, cz), [(0, 0), (.018, 0), (.014, .006), (0, .008)], B, 8, UP)
                 box((cx + w * .18, y, cz + .03), (w * .34, .006, .05), B, .002)
+    # three lockboxes, each a different lock: a brass dial, three iron tumblers, eight sliding plates
+    LB = (('gilt', 'brass'), ('iron', 'steel'), ('walnut', 'iron'))
+
+    def lgeo(k):
+        x0, x1, y0, y1 = fit(90 + k * 60, 70, 44, 30, .52)
+        return (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, .36
+
+    def lbody(k):
+        cx, cy, w, d, H = lgeo(k)
+        bm, tm = M[LB[k][0]], M[LB[k][1]]
+        box((cx, cy, .02), (w, d, .04), bm, .01)
+        for sx in (-1, 1):
+            box((cx + sx * (w / 2 - .03), cy, H / 2), (.06, d, H), bm, .012)
+        for sy in (-1, 1):
+            box((cx, cy + sy * (d / 2 - .03), H / 2), (w, .06, H), bm, .012)
+        box((cx, cy, .2), (w - .1, d - .1, .04), M['velvet'], .02)
+        if k == 0:  # a hammered brass rim and a keyhole plate
+            box((cx, cy, H - .02), (w + .02, d + .02, .04), tm, .01)
+            box((cx, cy - d / 2 - .005, H * .6), (.14, .012, .16), tm, .004)
+        elif k == 1:  # rivets down the front corners
+            for sx in (-1, 1):
+                for z in (.08, .18, .28):
+                    box((cx + sx * (w / 2 - .04), cy - d / 2 - .006, z), (.03, .012, .03), tm, .006)
+        else:  # iron bands round the oak
+            for u in (-.3, .3):
+                box((cx + u * w, cy, H / 2), (.05, d + .02, H + .01), tm, .005)
+            box((cx, cy - d / 2 - .01, H * .55), (.1, .02, .12), M['brass'], .004)
+
+    def lid(k, open_):
+        cx, cy, w, d, H = lgeo(k)
+        bm, tm = M[LB[k][0]], M[LB[k][1]]
+        if open_:  # the lid stands up against the wall, its lined inside towards us
+            box((cx, cy + d / 2 + .02, H + d / 2 - .04), (w + .02, .06, d), bm, .015)
+            box((cx, cy + d / 2 - .015, H + d / 2 - .04), (w - .08, .012, d - .08), M['velvet'] if k != 1 else tm, .004)
+            return
+        box((cx, cy, H + .03), (w + .03, d + .03, .06), bm, .015)
+        top = H + .06
+        if k == 0:  # three concentric brass rings
+            for r, zz in ((.15, .012), (.11, .02), (.07, .028), (.035, .036)):
+                lathe((cx, cy, top), [(0, 0), (r, 0), (r, zz), (r - .012, zz + .004), (0, zz + .004)], tm, 40, UP)
+        elif k == 1:  # three iron wheels behind little windows
+            for u in (-1, 0, 1):
+                box((cx + u * .17, cy, top + .004), (.13, .13, .008), M['dark'], .004)
+                lathe((cx + u * .17, cy, top), [(0, 0), (.05, 0), (.05, .018), (.04, .022), (0, .022)], tm, 18, UP)
+        else:  # a three by three frame of bronze plates, one missing
+            box((cx, cy, top + .004), (.33, .33, .008), M['dark'], .004)
+            for i in range(9):
+                if i == 4:
+                    continue
+                box((cx + (i % 3 - 1) * .105, cy + (1 - i // 3) * .105, top + .014), (.095, .095, .016), M['gilt'], .006)
+
+    def seal(k):
+        cx, cy, w, d, H = lgeo(k)
+        lathe((cx, cy, .22), [(0, 0), (.08, 0), (.08, .02), (.07, .026), (0, .026)], M[('gilt', 'steel', 'brass')[k]], 28, UP)
+
     for k in range(3):
-        def lb():
-            x0, x1, y0, y1 = fit(90 + k * 60, 70, 44, 30, .52)
-            cx, cy, m = (x0 + x1) / 2, y0 + .28, M[('green', 'steel', 'rust')[k]]
-            box((cx, cy, .2), (x1 - x0 - .04, .54, .4), m, .012)
-            box((cx, cy, .45), (x1 - x0, .58, .12), m, .02)
-            box((cx, y0 - .0, .34), (.2, .03, .2), B, .006)
-            box((cx, y0 - .018, .32), (.016, .004, .06), M['ink'], 0)
-            tube([(cx - .16, cy, .51), (cx - .14, cy, .58), (cx + .14, cy, .58), (cx + .16, cy, .51)], .014, B)
-        solid(100, lb)
+        solid(100, lambda k=k: lbody(k))
+        state('c%d' % k, lambda k=k: lid(k, False), y=100)
+        state('o%d' % k, lambda k=k: (lid(k, True), seal(k)), y=100)
+        state('e%d' % k, lambda k=k: lid(k, True), y=100)
 
     def down():  # the tenth part opens it
         slab(284, 356, 350, 404, .0, .056, M['dark'], 0)
@@ -627,7 +907,8 @@ def m8():
     light(lambda: area(P(320, 318, 2.9), 1.5, '#b3a888', 50, P(320, 160)))
 
 
-def m9():
+def m9(fake=False):
+    """the top landing; with fake, B4: the same landing, somewhere it cannot be"""
     floor('plates', '#414745')
     wall('brick', '#36332d')
     maze(True, False, True, False, 'steel', 'steel')
@@ -645,24 +926,73 @@ def m9():
         for i in range(4):
             fielded(cx + (i - 1.5) * (w - .3) / 4, -.052, .95, (w - .5) / 4, 1.5, M['walnut'], M['walnuth'])
         lathe((cx, -.1, 1.78), [(0, 0), (.1, 0), (.1, .03), (0, .05)], M['enamel'], 18)
-        n = 11  # the folding gate
+
+    def gate(open_):  # the folding gate: drawn shut, or concertinaed against the left post
+        n, span = 11, (w - .32) * (.16 if open_ else 1)
         for i in range(n):
-            x = cx - w / 2 + .16 + (w - .32) * i / (n - 1)
+            x = cx - w / 2 + .16 + span * i / (n - 1)
             box((x, -.14, .95), (.016, .016, 1.8), M['brass'], .002)
             if i < n - 1:
-                q = (w - .32) / (n - 1)
+                q = span / (n - 1)
                 for j in range(4):
                     for s in (-1, 1):
                         tube([(x, -.14, .32 + j * .42 - s * .12), (x + q, -.14, .32 + j * .42 + s * .12)], .008, M['dull'], res=1)
     here = group(car)
-    state('gone', hide=here)
+    if fake:
+        gate(True)
+    else:
+        shut_gate = group(lambda: gate(False))
+        state('gone', hide=here + shut_gate)
+        state('gate', lambda: gate(True), hide=shut_gate)
     X = b + .34
     box((X, -.08, 1.06), (.42, .16, .9), I, .012)
     for z in (1.28, .9):
         box((X, -.165, z), (.28, .02, .2), M['dark'], .004)
     tube([(X, -.1, 1.5), (X + .02, -.08, 2.2), (X - .2, -.06, 2.9)], .022, M['rubber'])
-    state('fuse1', lambda: turned((X - .12, -.19, 1.28), (X + .12, -.19, 1.28), [(0, .03), (.24, .03), (.25, .045), (.75, .045), (.76, .03), (1, .03)], M['ceramic'], 14), pad=2)
-    state('cw1', lambda: box((X, -.2, .9), (.22, .07, .16), M['steel'], .012), pad=2)
+    fuse1 = lambda: turned((X - .12, -.19, 1.28), (X + .12, -.19, 1.28), [(0, .03), (.24, .03), (.25, .045), (.75, .045), (.76, .03), (1, .03)], M['ceramic'], 14)
+    cw1 = lambda: box((X, -.2, .9), (.22, .07, .16), M['steel'], .012)
+    if fake:
+        fuse1(), cw1()
+    else:
+        state('fuse1', fuse1, pad=2)
+        state('cw1', cw1, pad=2)
+
+    def keybox(open_, full):  # the secured compartment under the cabinet: it answers only to the four seals
+        box((X, -.07, .3), (.5, .14, .46), I, .012)
+        box((X, -.12, .3), (.4, .08, .36), M['dark'], .004)
+        for i in range(4):
+            lathe((X - .15 + i * .1, -.15, .52), [(0, 0), (.028, 0), (.028, .01), (0, .012)], M['brass'] if open_ else M['dark'], 12, (0, -1, 0))
+        if not open_:
+            box((X, -.155, .3), (.42, .025, .38), I, .008)
+            lathe((X + .14, -.17, .3), [(0, 0), (.03, 0), (.025, .02), (0, .024)], M['brass'], 12, (0, -1, 0))
+            return
+        box((X - .2, -.33, .3), (.025, .38, .38), I, .008)  # the little door, swung out
+        if full:
+            box((X, -.12, .24), (.3, .04, .02), M['velvet'], .002)
+            turned((X - .1, -.13, .27), (X + .06, -.13, .27), [(0, .012), (.7, .012), (.72, .02), (1, .02)], M['brass'], 12)
+            lathe((X + .1, -.13, .27), [(0, 0), (.04, 0), (.04, .012), (0, .016)], M['brass'], 16, (0, -1, 0))
+    if fake:  # a hatch that was never there upstairs; its screws are new
+        hx, hz = P(180, 64).x, .78
+
+        def hatch(open_, full):
+            box((hx, -.04, hz), (.92, .08, 1.0), I, .01)
+            box((hx, -.07, hz), (.74, .04, .82), M['dark'], .004)
+            if not open_:
+                box((hx, -.1, hz), (.8, .03, .9), M['steel'], .01)
+                for sx in (-1, 1):
+                    for sz in (-1, 1):
+                        lathe((hx + sx * .34, -.12, hz + sz * .38), [(0, 0), (.025, 0), (.022, .01), (0, .012)], mat('newscrew', '#d8d4c8', .25, .9, spec=.8), 10, (0, -1, 0))
+                return
+            box((hx, -.3, hz - .52), (.8, .5, .03), M['steel'], .01)  # the panel, set down on the floor
+            if full:
+                lathe((hx, -.1, hz - .1), [(0, 0), (.13, 0), (.13, .02), (.1, .03), (0, .03)], M['brass'], 24, (0, -1, 0))
+        shut_h = group(lambda: hatch(False, False))
+        state('hopen', lambda: hatch(True, True), hide=shut_h)
+        state('hempty', lambda: hatch(True, False), hide=shut_h)
+    else:
+        shut_k = group(lambda: keybox(False, False))
+        state('kopen', lambda: keybox(True, True), hide=shut_k)
+        state('kempty', lambda: keybox(True, False), hide=shut_k)
     for x0 in (116, 290, 464):  # where the roof has been coming down
         p = P(x0 + 25, 208)
         for i in range(80):
@@ -678,17 +1008,22 @@ def m9():
         box((p.x, p.y, .13), (.42, .26, .26), I, .02)
         tube([(p.x - .1, p.y, .26), (p.x - .08, p.y, .36), (p.x + .08, p.y, .36), (p.x + .1, p.y, .26)], .022, I)
         box((p.x, p.y - .132, .13), (.2, .006, .08), M['brass'], .002)
-    state('cw', iron_weight)
+    if not fake:
+        state('cw', iron_weight)
 
     def fuse():
         p = P(534, 121)
         turned((p.x - .2, p.y, .06), (p.x + .2, p.y + .05, .06), [(0, .045), (.24, .045), (.25, .065), (.75, .065), (.76, .045), (1, .045)], M['ceramic'], 18)
         for s in (-1, 1):
             turned((p.x + s * .15, p.y + .025 + s * .019, .06), (p.x + s * .21, p.y + .025 + s * .027, .06), [(0, .049), (1, .049)], M['brass'], 18)
-    state('fuse', fuse)
+    if not fake:
+        state('fuse', fuse)
     skein([(500, 64), (506, 84), (540, 96), (560, 130), (604, 140)], .03)
     night('#3b403d', 1.6)
-    light(lambda: area(P(320, 190, 2.9), 1.5, '#9aa59f', 44, P(320, 200)))
+    if fake:  # the light comes from the wrong side: every shadow here leans the other way
+        light(lambda: area(P(120, 330, 2.6), 1.3, '#a4a89a', 44, P(420, 140)))
+    else:
+        light(lambda: area(P(320, 190, 2.9), 1.5, '#9aa59f', 44, P(320, 200)))
 
 
 def m10():

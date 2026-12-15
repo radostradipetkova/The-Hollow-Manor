@@ -20,7 +20,7 @@ const C2MAZE=[
   ['THE MANOR','Ten rooms. Ten mechanisms. Find them, and the way down will open.',null,45]];
 function restoreJournal(){
   const old=JB||[],cur=notes.slice();
-  notes=[...old,...cur.filter(n=>!old.some(o=>o.title===n.title))];
+  notes=[...old,...cur.filter(n=>!old.some(o=>o.title===n.title))];scrubC2Notes();
   T.jok=true;updateHUD();sfx.solve();heal();
   playCards(JOURNAL_CARDS,()=>{mode='play';say('Your journal is whole again, in your own handwriting.',6)});
 }
@@ -57,11 +57,11 @@ ROOMS.library2.objs.push({x:230,y:222,w:40,h:30,solid:true,label:'Search the lit
     c.textAlign='center';c.fillStyle=on?'#8af0b0':'#6fbf8a';c.font='bold 11px "Courier New",monospace';c.fillText(t,m.x+m.w/2,m.y+m.h-9);
     if(sn){c.fillStyle='#ffe9a8';c.font='bold 22px Georgia';c.fillText(L,m.x+m.w/2,m.y+30)}};
   o.act=()=>{
-    if(T.ctrl){say('The screens show a single word: SUBJECT.',3);return}
+    if(T.ctrl){say('The screen loops its last frame: '+h+', recorded at '+t+'.',6);return}
     (T.seen=T.seen||[])[k]=true;
     const q=T.ms2=T.ms2||[];
     if(q.includes(k)){say('That recording has already played in this run.',2);return}
-    sfx.light();addNote('Recording '+h.slice(-4),h+' ['+t+']: '+txt);
+    sfx.light();addNote('Recording '+h.slice(-4),h+': '+txt);
     if(L!=='ABCD'[q.length]){T.ms2=[];sfx.bad();say('That was experiment 07-'+L+'. The recordings only play in order, starting with A. The screens reset, but they remember their letters.',7);return}
     q.push(k);say(h+' ['+t+']: '+txt,8);
     if(q.length===4){T.ctrl=true;heal();sfx.solve();shake=.5;addNote('The four experiments',EXPTXT);showNote('The four experiments',EXPTXT,()=>say('At the east end of the room, a steel door unlocks with a heavy clunk.',6))}

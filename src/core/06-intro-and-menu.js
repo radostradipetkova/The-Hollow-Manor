@@ -111,6 +111,7 @@ function saveGame(){
 /* a reload can land between a solved puzzle and the timer or note that was about to pay it off: finish the job */
 function repairProgress(){
   const TT=T,later=(f,ms)=>setTimeout(()=>{if(T===TT)f()},ms);
+  if(chapter>=7)scrubC2Notes();
   if(chapter===2&&T.door||chapter===3&&T.tape||chapter===4&&T.done||chapter===5&&T.truth){later(stageEnd,2200);return}
   if(chapter===4){
     if(T.doorShut){T.doorShut=false;addNote('Round 6',ROUND6)}
