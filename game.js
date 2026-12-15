@@ -86,6 +86,7 @@ const STN=['The Hollow Manor','The Forgotten Wing','The Underground Laboratory',
 /* sanity is three candles: lit, or snuffed and smoking */
 const candleSvg=on=>'<svg viewBox="0 0 15 34" class="'+(on?'':'off')+'" aria-hidden="true"><path d="M3 33V15q4.500-2.200 9 0v18z" fill="'+(on?'#d9caa2':'#8b8068')+'"/><path d="M3 18q1.300 4 1.700 0M12 33V15l-2.600-.8V33z" fill="rgba(60,36,14,.4)"/><path d="M7.500 14.500v-3.200" stroke="#1c120a" stroke-width="1.200"/>'+(on?'<g class="fl"><ellipse cx="7.500" cy="7" rx="9" ry="10" fill="#ff9a3c" opacity=".16"/><path d="M7.500 0c3.200 4.600 3.600 7 3.300 8.800a3.300 3.300 0 0 1-6.600 0C3.900 7 4.300 4.600 7.500 0z" fill="#ffae4a"/><path d="M7.500 5c1.600 2.400 1.700 3.500 1.600 4.500a1.600 1.600 0 0 1-3.200 0c-.1-1 0-2.100 1.600-4.500z" fill="#fff2c8"/></g>':'<path class="smoke" d="M7.500 10c-3-3 3-4 .4-7" stroke="#b8b0a0" stroke-width="1" fill="none"/>')+'</svg>';
 const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+const HUDX=[]; /* rooms can add a chip of their own */
 function updateHUD(){document.body.dataset.chapter=chapter;$('stageName').textContent=chapter===8?'The Maze Beneath':chapter===7?'Cycle 02: The Changed Hall':'Stage '+chapter+' of 6: '+STN[chapter-1];
   setHtml($('hearts'),[0,1,2].map(i=>candleSvg(i<hearts)).join(''));$('hearts').setAttribute('aria-label','Sanity: '+hearts+' of 3');
   let h='';
@@ -98,6 +99,7 @@ function updateHUD(){document.body.dataset.chapter=chapter;$('stageName').textCo
   if(typeof T!=='undefined'&&T&&T.obj)h+='<span class="chip key">Objective: '+T.obj+'</span>';
   if(typeof T!=='undefined'&&T&&T.parts&&T.parts.filter(Boolean).length)h+='<span class="chip key">Maze finds '+T.parts.filter(Boolean).length+'/10</span>';
   if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h+='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>';
+  for(const f of HUDX)h+=f()||'';
   if(notes.length)h+='<span class="chip">'+notes.length+(notes.length>1?' notes':' note')+'</span>';
   setHtml($('inv'),h.replace(/class="chip( key)?"/g,'class="tag"'));
 }
@@ -2643,10 +2645,12 @@ function mazeUpdate(dt){
   const hz=HAZ[roomId];
   if(hz&&invuln<=0){const L=player.x-9,R=player.x+9,Tp=player.y-12,B=player.y;for(const h of hz()){if(h.a===2&&L<h.x+h.w&&R>h.x&&Tp<h.y+h.h&&B>h.y){hurt();return}}}
   if(roomId==='m7')statueUpdate(dt);
-  if(roomId==='m10')g5Update(dt);
+  if(roomId==='m10')g5Update(dt);else G5at='';
   if(roomId==='m6')gardenUpdate();
   if(roomId==='m4')chapelUpdate(dt);
-  if(roomId==='m8')vaultUpdate(dt);else G5at='';
+  if(roomId==='m8')vaultUpdate(dt);
+  if(roomId==='m1')swUpdate(dt);
+  swHud();
 }
 /* timing mini-game for the vault lock */
 const TM={i:null,hits:0,need:3,ok:null,z:40,p:0};
@@ -2668,158 +2672,12 @@ function openTiming(title,need,ok){
   TM.i=setInterval(()=>{if(!modal||modal.id!=='tim'){clearInterval(TM.i);return}TM.p=(1+Math.sin(performance.now()/1000*(2.8+TM.hits*.7)))/2*94;$('tMark').style.left=TM.p+'%'},16);
   openModal('tim',c=>{if(c==='Escape')closeModal();else if(c==='Space'||c==='Enter'||c==='KeyE')tmPress()});
 }
-/* ===== cable-patching mini-game for the Dead Switchboard ===== */
-const WG={el:null,cv:null,cx:null,raf:0,ok:null,held:null,px:0,py:0,sx:0,sy:0,moved:false,drag:false,sparks:[],shk:0,done:false};
-const WGW=600,WGH=340,WGL=96,WGR=500,wgY=i=>70+i*70;
-const WSYM=[0,1,2,3]; /* red triangle, blue cross, green circle, yellow square */
-function wgSym(c,k,x,y,s,col,lw){c.strokeStyle=col;c.lineWidth=lw||2.2;c.lineJoin='round';c.beginPath();
-  if(k===0){c.moveTo(x,y-s);c.lineTo(x+s*1.05,y+s*.8);c.lineTo(x-s*1.05,y+s*.8);c.closePath()}
-  else if(k===1){c.moveTo(x-s*.8,y-s*.8);c.lineTo(x+s*.8,y+s*.8);c.moveTo(x+s*.8,y-s*.8);c.lineTo(x-s*.8,y+s*.8)}
-  else if(k===2){c.arc(x,y,s*.9,0,6.3)}
-  else c.rect(x-s*.8,y-s*.8,s*1.6,s*1.6);
-  c.stroke()}
-function wgShade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
-  const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
-/* a sagging cable from the left wall to (x,y) */
-function wgCable(c,k,y0,x1,y1){
-  const col=CAB[k][3],x0=-10,dx=x1-x0,sag=26+Math.abs(dx)*.12+Math.abs(y1-y0)*.1;
-  const path=()=>{c.beginPath();c.moveTo(x0,y0);c.bezierCurveTo(x0+dx*.35,y0+sag,x1-dx*.3,y1+sag*.7,x1,y1)};
-  c.lineCap='round';
-  path();c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=15;c.stroke();
-  path();c.strokeStyle=wgShade(col,-.45);c.lineWidth=12;c.stroke();
-  path();c.strokeStyle=col;c.lineWidth=8;c.stroke();
-  c.save();c.translate(0,-2.5);path();c.strokeStyle=wgShade(col,.45);c.globalAlpha=.55;c.lineWidth=2.5;c.stroke();c.restore();
-}
-/* plug head: coloured sleeve with symbol, copper tip pointing right */
-function wgPlug(c,k,x,y,lift){
-  const col=CAB[k][3];c.save();c.translate(x,y);if(lift){c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=14;c.shadowOffsetY=6}
-  c.fillStyle=wgShade(col,-.35);c.beginPath();c.roundRect(-34,-13,36,26,6);c.fill();c.shadowColor='transparent';
-  c.fillStyle=col;c.beginPath();c.roundRect(-32,-11,32,20,5);c.fill();
-  c.fillStyle='rgba(255,255,255,.18)';c.fillRect(-30,-9,28,5);
-  wgSym(c,WSYM[k],-16,0,5.5,'rgba(20,14,10,.85)',2.4);
-  /* brass collar + copper prong */
-  c.fillStyle='#b48a3e';c.fillRect(1,-8,6,16);c.fillStyle='#e2bb6a';c.fillRect(1,-8,6,3);
-  const g=c.createLinearGradient(0,-4,0,4);g.addColorStop(0,'#f0a56a');g.addColorStop(.5,'#c4672e');g.addColorStop(1,'#7a3a18');
-  c.fillStyle=g;c.beginPath();c.moveTo(7,-4);c.lineTo(22,-4);c.quadraticCurveTo(27,0,22,4);c.lineTo(7,4);c.fill();
-  c.strokeStyle='rgba(60,25,8,.6)';c.lineWidth=1;for(let i=11;i<20;i+=3){c.beginPath();c.moveTo(i,-4);c.lineTo(i,4);c.stroke()}
-  c.restore();
-}
-const switchArt=()=>tile('switchboard',()=>{
-  const cv=mkCv(WGW*2,WGH*2),c=cv.getContext('2d');c.scale(2,2);cover(c,'walnut',0,0,WGW,WGH,.6);panel(c,10,10,WGW-20,WGH-20);
-  c.save();c.beginPath();c.rect(14,14,WGW-28,WGH-28);c.clip();cover(c,'iron',14,14,WGW-28,WGH-28,.8);rect(c,14,14,WGW-28,WGH-28,'rgba(8,10,12,.5)');stain(c,14,14,WGW-28,WGH-28,'#6b3417',.7,21,1);stain(c,14,14,WGW-28,WGH-28,'#05070a',.8,5,1.2);c.restore();
-  /* dead rows of older sockets between the two strips */
-  for(let j=0;j<7;j++)for(let i=0;i<9;i++){const x=150+i*34,y=66+j*36;circ(c,x,y,7.500,'#0b0b0b');ring(c,x,y,6.500,6.500,'rgba(168,130,70,.42)',1.600);circ(c,x,y,3,'#000')}
-  /* scorch where it failed */
-  rglow(c,330,190,120,'0,0,0',.75);
-  plate(c,WGW/2-128,21,256,19,'Vane Estate. House exchange No. 4',11);
-  for(const[x,y]of[[26,26],[WGW-26,26],[26,WGH-26],[WGW-26,WGH-26]])screw(c,x,y,4.500);
-  rect(c,16,46,50,WGH-72,'#07080a');hgrad(c,16,46,50,WGH-72,[[0,'rgba(255,255,255,.07)'],[1,'rgba(0,0,0,0)']]);
-  block(c,WGR-34,44,108,WGH-70,'#3a2817');panel(c,WGR-34,44,108,WGH-70);
-  for(let j=0;j<4;j++){const y=wgY(j);c.save();c.beginPath();c.roundRect(WGR+19,y-14,42,28,3);c.clip();cover(c,'card',WGR+19,y-14,42,28,.4);c.restore()}
-  pool1(c,WGW,WGH,WGW/2,WGH/2,390);return cv;
-});
-function wgDraw(){
-  const c=WG.cx,t=performance.now()/1000,wire=T.wire,ord=T.wireOrd;
-  c.save();c.clearRect(0,0,WGW,WGH);
-  if(WG.shk>0){c.translate((Math.random()-.5)*WG.shk*10,(Math.random()-.5)*WG.shk*10)}
-  /* panel: dark wood frame, slate face */
-  let g;c.drawImage(switchArt(),0,0,WGW,WGH);
-  for(let j=0;j<4;j++){
-    const y=wgY(j),k=ord[j],lit=wire[k]===j,fl=lit?1:Math.max(0,Math.sin(t*(2.1+j*.37)+j*1.9))**3*.8+.06*Math.random();
-    /* enamel label with the socket's symbol */
-    wgSym(c,WSYM[k],WGR+31,y,6,'#2b2117',2.2);
-    /* indicator lamp (flickers until wired) */
-    const col=CAB[k][3];
-    c.fillStyle='#0a0a0a';c.beginPath();c.arc(WGR+50,y,7,0,6.3);c.fill();
-    c.save();c.globalAlpha=.25+.75*fl;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=lit?22:16*fl;c.beginPath();c.arc(WGR+50,y,5.2,0,6.3);c.fill();c.restore();
-    /* brass jack */
-    g=c.createRadialGradient(WGR-2,y-3,2,WGR,y,15);g.addColorStop(0,'#f2d38a');g.addColorStop(.6,'#a77c34');g.addColorStop(1,'#4d3614');
-    c.fillStyle=g;c.beginPath();c.arc(WGR,y,14,0,6.3);c.fill();
-    c.fillStyle='#050505';c.beginPath();c.arc(WGR,y,6.5,0,6.3);c.fill();
-    /* highlight socket under a held plug */
-    if(WG.held!==null&&!lit&&Math.hypot(WG.px-WGR,WG.py-y)<34){c.strokeStyle='rgba(255,240,190,.8)';c.lineWidth=2;c.beginPath();c.arc(WGR,y,19,0,6.3);c.stroke()}
-  }
-  /* placed cables first, then resting plugs, then the one in hand on top */
-  for(let k=0;k<4;k++)if(wire[k]!=null){const y=wgY(wire[k]);wgCable(c,k,wgY(k),WGR-30,y);wgPlug(c,k,WGR-22,y)}
-  for(let k=0;k<4;k++)if(wire[k]==null&&WG.held!==k){const bob=Math.sin(t*1.6+k)*1.5;wgCable(c,k,wgY(k),WGL-6,wgY(k)+bob);wgPlug(c,k,WGL,wgY(k)+bob)}
-  if(WG.held!==null){const k=WG.held;wgCable(c,k,wgY(k),WG.px-26,WG.py);wgPlug(c,k,WG.px-20,WG.py,true)}
-  /* sparks */
-  for(const s of WG.sparks){c.strokeStyle='rgba(255,'+(170+Math.random()*80|0)+',90,'+Math.min(1,s.l*2).toFixed(2)+')';c.lineWidth=1.6;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-s.vx*.03,s.y-s.vy*.03);c.stroke()}
-  if(WG.done){c.fillStyle='rgba(255,230,160,'+(.12+.08*Math.sin(t*20)).toFixed(2)+')';c.fillRect(0,0,WGW,WGH)}
-  c.restore();
-}
-function wgLoop(){
-  if(!modal||modal.id!=='wires'){WG.raf=0;WG.held=null;return}
-  const dt=1/60;WG.shk=Math.max(0,WG.shk-dt*2.5);
-  for(const s of WG.sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=500*dt;s.l-=dt}
-  WG.sparks=WG.sparks.filter(s=>s.l>0);
-  wgDraw();WG.raf=requestAnimationFrame(wgLoop);
-}
-function wgPos(e){const r=WG.cv.getBoundingClientRect();WG.px=(e.clientX-r.left)*WGW/r.width;WG.py=(e.clientY-r.top)*WGH/r.height}
-function wgMsg(s){$('wOut').textContent=s}
-function wgPick(k){if(WG.done||T.wire[k]!=null)return;WG.held=k;sfx.lift();wgMsg('You lift the '+CAB[k][0]+' cable. Find the socket it belongs in.')}
-function wgDrop(){
-  const k=WG.held;if(k===null)return;
-  let j=-1;for(let i=0;i<4;i++)if(Math.hypot(WG.px-WGR,WG.py-wgY(i))<34)j=i;
-  if(j<0){WG.held=null;wgMsg('You let the '+CAB[k][0]+' cable fall back against the wall.');return}
-  wgPlugInto(k,j);
-}
-function wgPlugInto(k,j){
-  WG.held=null;
-  if(T.wire.includes(j)){sfx.bad();wgMsg('Something is already plugged in there.');return}
-  if(T.wireOrd[j]!==k){
-    sfx.bad();sfx.light();WG.shk=1;
-    for(let i=0;i<22;i++){const a=Math.random()*6.3,v=120+Math.random()*260;WG.sparks.push({x:WGR,y:wgY(j),vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,l:.35+Math.random()*.4})}
-    wgMsg('Wrong socket. It spits sparks and the '+CAB[k][0]+' cable jumps out of your hand.');return}
-  T.wire[k]=j;sfx.pick();sfx.light();
-  const n=T.wire.filter(v=>v!=null).length;
-  if(n<4){wgMsg('Click. The '+CAB[k][0]+' lamp holds steady. '+n+' of 4.');return}
-  WG.done=true;wgMsg('All four lamps burn steady. The switchboard groans awake.');
-  setTimeout(()=>{const f=WG.ok;closeModal();if(f)setTimeout(f,200)},1300);
-}
-function openWires(ok){
-  let el=$('wires');
-  if(!el){
-    el=document.createElement('div');el.className='screen';el.id='wires';
-    el.innerHTML='<div class="card" style="max-width:900px"><h2>The switchboard</h2><canvas id="wCv" class="bench" style="aspect-ratio:600/340;--ar:1.765"></canvas><div id="wOut" class="out" role="status" aria-live="polite"></div><p class="small">Drag each cable to the socket with the same colour and symbol, or tap a cable and then a socket. Keys: 1\u20134 picks a cable, then 1\u20134 picks a socket.</p><div class="row"><button class="btn" id="wX" type="button">Step back</button></div></div>';
-    $('view').appendChild(el);
-    const cv=WG.cv=el.querySelector('#wCv'),dpr=Math.min(2,window.devicePixelRatio||1);
-    cv.width=WGW*dpr;cv.height=WGH*dpr;WG.cx=cv.getContext('2d');WG.cx.setTransform(dpr,0,0,dpr,0,0);
-    el.querySelector('#wX').onclick=closeModal;
-    cv.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;wgPos(e);
-      if(WG.held!==null){wgDrop();return}
-      for(let k=0;k<4;k++)if(T.wire[k]==null&&Math.hypot(WG.px-(WGL-8),WG.py-wgY(k))<30){
-        wgPick(k);WG.drag=true;WG.moved=false;WG.sx=WG.px;WG.sy=WG.py;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';return}
-    });
-    cv.addEventListener('pointermove',e=>{wgPos(e);if(WG.drag&&Math.hypot(WG.px-WG.sx,WG.py-WG.sy)>10)WG.moved=true});
-    const up=e=>{if(!WG.drag)return;WG.drag=false;cv.style.cursor='grab';wgPos(e);if(WG.moved)wgDrop()};
-    cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{WG.drag=false;WG.held=null});
-  }
-  if(!T.wire)T.wire=[null,null,null,null];
-  if(!T.wireOrd){const o=[0,1,2,3];do{for(let i=3;i>0;i--){const r=Math.random()*(i+1)|0;[o[i],o[r]]=[o[r],o[i]]}}while(o.some((v,i)=>v===i));T.wireOrd=o}
-  WG.ok=ok;WG.held=null;WG.done=false;WG.sparks=[];WG.drag=false;
-  const n=T.wire.filter(v=>v!=null).length;
-  wgMsg(n?n+' of 4 cables are already in.':'Four dead sockets. Four loose cables. The lamps flicker, waiting.');
-  openModal('wires',code=>{
-    if(code==='Escape'){closeModal();return}
-    const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m)return;const i=+m[1]-1;
-    if(WG.held===null){wgPick(i);WG.px=WGL+70;WG.py=wgY(i)-18}else wgPlugInto(WG.held,i);
-  });
-  if(!WG.raf)WG.raf=requestAnimationFrame(wgLoop);
-}
 /* ---- the ten rooms ---- */
 mz('m0','The Maze Entrance',['#26282c','#212327','#1a1c20','#141619','#0d0f12'],[
   {x:270,y:8,w:100,h:50,label:'Read the notice',
     act:()=>showNote('A notice, pinned to the wall','TEN ROOMS. TEN PARTS.\n\nEach room holds a mechanism that guards one part of the Unwinder. Complete the task, take the part.\n\nWhite chalk will mark the doors you have used. When all ten parts are yours, the way down will open.')}]);
-const CAB=[['red',90,86,'#c0392b'],['blue',520,86,'#4a7ad0'],['green',90,306,'#2f8a4a'],['yellow',520,306,'#d8b83a']];
 mz('m1','The Dead Switchboard',['#2a2c30','#25272b','#1c1f24','#15181c','#0e1013'],[
-  ...CAB.map(([n,x,y,col],k)=>gl(x,y,'Take the '+n+' cable',()=>!(T.cab||[])[k],()=>{(T.cab=T.cab||[])[k]=1;sfx.pick();say('You take the '+n+' cable. '+T.cab.filter(Boolean).length+' of 4.',3)},col)),
-  {x:270,y:8,w:100,h:50,label:'Fix the panel',
-    act:()=>{const n=(T.cab||[]).filter(Boolean).length;
-      if(T.p1){say('The panel hums, whole again.',3);return}
-      if(n<4){say('The panel is missing '+(4-n)+' cable'+(4-n>1?'s':'')+'. Loose ends hang from the sockets.',4);return}
-      openWires(()=>{if(T.p1)return;T.p1=1;sfx.light();say('The last plug seats with a click. The lights shudder, then hold.',4);setTimeout(()=>givePart(0),700)})}}
+  {x:270,y:8,w:100,h:50,label:'Fix the panel',act:()=>{}} /* the substations and the master circuit: src/maze/08-substations.js */
 ],{haz:()=>[{x:34,y:128,w:572,h:30,a:pulse(2.6,1.0,0)},{x:34,y:228,w:572,h:30,a:pulse(2.6,1.0,1.3)}]});
 mz('m2','The Boiler Room',['#3a2a24','#33251f','#2a1d19','#201512','#150d0b'],[
   {x:60,y:280,w:70,h:40,solid:true,label:'Shovel coal',act:()=>{if(T.coal){say('Your shovel is already full.',2);return}T.coal=1;say('You shovel a load of coal. Keep it clear of the steam.',3)}},
@@ -2908,6 +2766,7 @@ function startMaze(keep){
 function hint8(){
   const p=T.parts||[],n=p.filter(Boolean).length;let t;
   if(roomId==='m4'&&!T.p4){T.h4=(T.h4||0)+1;const g=(T.cw4||[]).filter(Boolean).length;t=T.bal?'The altar has opened. Take what lies beneath the stone woman.':g<4?'Four stone weights stand on pedestals around the chapel. You have '+g+' of them.':['Read the altar, then study the drawing on the slate beside the scales.','The farther a weight hangs from the fulcrum, the more it pulls.','The outer hooks pull twice as hard as the inner ones. Hang all four stones, find an order where both sides pull the same, then pull the lever.'][Math.min(2,T.h4-1)]}
+  else if(roomId==='m1'&&!T.p1){T.h1=(T.h1||0)+1;const v=swS(),n=v.ss.filter(Boolean).length,c=swCarry().length;t=T.mopen?'The compartment under the master cabinet is open. Take the casing.':n===4?'All four substations live. Open the master cabinet and set each heavy cable on the terminal marked with its numeral, then throw the breaker.':['Each exchange board on the north wall is a substation. Open one and read its plaque: it names the four wires it needs. '+n+' of 4 repaired.',c?'You carry '+c+' wires. If they are not all for one substation, the cable drum by the west wall lays them back where they lay.':'Wires on a live plate can only be taken standing on the plate while it is dead. Watch for the warning glow before it wakes.','With the right four in hand, Begin repair, then join each wire between the two terminals tagged with its code, and Energize.'][Math.min(2,T.h1-1)]}
   else if(roomId==='m8'&&!T.p8){T.h8=(T.h8||0)+1;const v=vState(),open=v.vb.map((b,k)=>b?-1:k).filter(k=>k>=0),lie=v.vb.findIndex(b=>b===1);t=T.vopen?'The vault is open. Take the steel axle from the cloth inside.':lie>=0?'The '+VBOX[lie]+' lockbox is open. Take its seal.':open.length?['Three lockboxes stand along the north wall. Each one hides a seal for the vault door.',{0:'The brass dial: match the rings to the small engraving on its lid, and to the notch at the top.',1:'The iron box: watch each lamp and listen. Press only when the pointer sits between the brass jaws.',2:'The banded box: follow the schematic. The groove narrows as it goes, so a wide end must meet a wide end.'}[open[0]]][Math.min(1,T.h8-1)]:'Set each seal in the hollow of its own shape, then turn the wheel all the way round.'}
   else if(roomId==='m6'&&!T.p6){T.h6=(T.h6||0)+1;t=T.gdone?'The roots have let go of the stone chest by the north wall. Take what lies inside.':['Read the gardener’s notes on the north wall. Begin with the flower the notes are surest about.','White needs one. Red is twice white. All five are different and add up to fifteen, so the other three share what is left.','Purple, yellow and blue use the three amounts that remain. Blue is the largest of them: two more than purple, and yellow sits one below blue.'][Math.min(2,T.h6-1)]}
   else if(roomId==='m7'&&!T.cranked){T.h7=(T.h7||0)+1;t=T.stbox?'The iron box by the far wall is open. Walk to it and take the crank.':['They were never meant to leave their niches. Four along the north wall stand empty.','Stand in the mouth of an empty niche and let a statue come at you. When it stops creeping and lunges, it cannot stop.','Wait in front of an empty niche with your back turned. The moment a statue lunges, step sideways out of the way: it slides past you into the niche. Do it once for each of the four.'][Math.min(2,T.h7-1)]}
@@ -4148,7 +4007,7 @@ const FINDS={cable:(d,k)=>{d.lineCap='round';for(const[w,q]of[[4,shade(k,-.4)],[
   fuse:(d)=>{rr(d,5,6,18,8,3,'#ddd5c2');rect(d,2,7,5,6,'#b98f42');rect(d,21,7,5,6,'#b98f42');rect(d,9,9.4,10,1,'#7a6a4a')},
   music:(d)=>{sheet(d,3,0,21,17,{rot:-.15});for(let i=0;i<3;i++)for(let j=0;j<3;j++)line(d,[[6,4+i*4.4+j*1.1],[21,2.6+i*4.4+j*1.1]],'rgba(50,34,20,.6)',.4);for(const[x,y]of[[9,5],[14,8],[18,11],[11,12]]){circ(d,x,y,1.1,'#1c120a');line(d,[[x+1,y],[x+1,y-3.4]],'#1c120a',.6)}}};
 const find=(room,label,kind,k,n)=>dress(room,label,(c,o,i)=>{const m=Array.isArray(n)?n[i]:n;stamp(c,'mf'+kind+(k||'')+(m||''),o.x,o.y,28,18,d=>{oval(d,14,16,13,3,'rgba(0,0,0,.45)');FINDS[kind](d,k,m)},{pad:6});gleam(c,o.x+24,o.y+4,o.x*.01)});
-CAB.forEach(([n,x,y,col])=>find('m1','Take the '+n+' cable','cable',col));find('m4','Take the stone weight','weight','',WT);find('m7','Take the crank','crank');find('m9','Take the counterweight','iron');find('m9','Take the fuse','fuse');find('m10','Take the lullaby sheet','music');
+find('m4','Take the stone weight','weight','',WT);find('m7','Take the crank','crank');find('m9','Take the counterweight','iron');find('m9','Take the fuse','fuse');find('m10','Take the lullaby sheet','music');
 dress('m0','Read the notice',(c,o)=>pinned(c,'tenrooms',o,(d,w)=>{txt(d,'TEN ROOMS',w/2,23,13,'#2c1a0c');txt(d,'TEN PARTS',w/2,39,11,'#7a231c')},-.02));
 dress('m1','Fix the panel',(c,o)=>{stamp(c,'switchb',o.x,o.y,100,50,(d,w,h)=>{block(d,0,0,w,h,'#5d6667','metal',1);panel(d,3,3,w-6,h-6);for(let i=0;i<4;i++){rr(d,10+i*22,20,14,20,2,'#121416');brass(d,17+i*22,30,4);circ(d,17+i*22,30,2,'#050505')}plate(d,30,42,40,6,'EXCHANGE',4.4)},{pad:5,tex:'metal'});for(let i=0;i<4;i++)lampDot(c,o.x+17+i*22,o.y+12,!!(T.p1||(T.wire&&T.wire.includes(i))),2.6)});
 dress('m2','Shovel coal',(c,o)=>stamp(c,'coal',o.x,o.y,70,40,(d,w,h)=>{oval(d,w/2,h,w*.56,6,'rgba(0,0,0,.6)');const r=rng(9);for(let i=0;i<90;i++){const k=r(),y=h-k*k*38-2,s=(1-(h-y)/42)*34,x=w/2+(r()-.5)*2*s,q=3+r()*4;d.save();d.translate(x,y);d.rotate(r()*6);poly(d,[[-q,-q*.3],[0,-q],[q,-q*.2],[q*.5,q*.8],[-q*.7,q*.6]],['#141416','#1f2023','#0c0c0e'][r()*3|0]);poly(d,[[-q,-q*.3],[0,-q],[q*.2,0]],'rgba(170,180,195,.25)');d.restore()}line(d,[[52,20],[64,-18]],'#7d5a38',3);poly(d,[[46,16],[58,20],[54,33],[42,29]],'#5d6466')},{pad:24}));
@@ -4314,7 +4173,7 @@ lab:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["k0",232,18,28,36,
 library:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["b0",66,16,34,40,0,0,0],["b1",108,16,34,40,0,68,0],["b2",150,16,34,40,0,136,0],["b3",192,16,34,40,0,204,0],["out",492,16,28,40,0,272,0],["gap",492,16,28,36,0,328,0]],"m":[[224,94,168,124,58,136,0],[252,434,174,68,76,0,0]],"l":[[198.0,176.4]]},
 library2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["hand",184,288,28,20,0,76,0],["card",402,310,38,32,0,0,0]],"m":[[224,94,168,124,58,212,0],[252,434,174,68,76,0,0],[306,44,234,38,74,136,0],[142,500,106,36,38,460,0],[252,228,220,44,34,532,0]],"l":[]},
 m0:{"f":["night","lit"],"s":[],"m":[],"l":[]},
-m1:{"f":["night","lit","bits-night","bits-lit"],"s":[["lit0",280,20,14,16,0,384,0],["lit1",302,20,14,16,0,412,0],["lit2",324,20,14,16,0,440,0],["lit3",346,20,14,16,0,468,0],["cab0",86,80,48,30,0,0,0],["cab1",516,80,48,30,0,96,0],["cab2",86,300,48,30,0,192,0],["cab3",516,300,48,30,0,288,0]],"m":[],"l":[]},
+m1:{"f":["night","lit","bits-night","bits-lit"],"s":[["lit0",280,20,14,16,0,200,0],["lit1",302,20,14,16,0,228,0],["lit2",324,20,14,16,0,256,0],["lit3",346,20,14,16,0,284,0],["mopen",300,40,50,46,0,0,0],["mempty",300,40,50,46,0,100,0]],"m":[],"l":[]},
 m10:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["music",556,296,36,26,0,0,0]],"m":[[306,44,234,38,74,0,0],[166,558,94,38,74,76,0],[132,184,102,28,30,152,0]],"l":[]},
 m2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["fire0",230,6,180,150,1,0,0],["fire1",230,6,180,150,1,360,0],["fire2",230,6,180,150,1,720,0],["fire3",230,6,180,150,1,0,300]],"m":[[320,56,266,82,60,0,0]],"l":[]},
 m3:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["lamp",308,0,24,24,2,0,0]],"m":[[166,546,94,38,74,0,0]],"l":[]},
@@ -5580,6 +5439,300 @@ PSTATE.m8={open:()=>!!(T.vopen||T.p8),axle:()=>!!T.vopen&&!T.p8,down:()=>(T.part
 [0,1,2].forEach(k=>{PSTATE.m8['c'+k]=()=>!(T.vb&&T.vb[k]);PSTATE.m8['o'+k]=()=>!!T.vb&&T.vb[k]===1;PSTATE.m8['e'+k]=()=>!!T.vb&&T.vb[k]===2});
 PMORE.m8={over(c){if(VDUST.length)for(const d of VDUST){c.fillStyle='rgba(150,110,80,'+Math.min(.6,d.l*.7).toFixed(2)+')';c.fillRect(d.x,d.y,1.5,1.5)}}};
 MZP[7][2]='A vault with three locked boxes along the wall: a brass dial, three iron tumblers, eight sliding plates. Each gives one seal; the three seals open the vault door.';
+/* ===== Make It Harder: the Dead Switchboard (m1). Four substations, sixteen wires, one master circuit =====
+   Each exchange board on the north wall is a substation that needs its own four conductors. You can carry
+   four ordinary wires at a time. A repair is all or nothing: a wrong batch, a wrong terminal or walking away
+   sends every wire of the attempt back to where it lay. Each repaired substation gives one heavy master
+   cable; the four master cables, set on the right bus terminals, wake the master cabinet. */
+const SWW=[
+  ['B2','blue','#41679c'],['N5','navy','#1e2a4c'],['Y8','pale yellow','#cfc48c'],['V3','violet','#61427c'],
+  ['W7','white','#d9d3c4'],['R1','rust red','#91442b'],['U4','burgundy','#5a1d2a'],['G6','dark green','#24442e'],
+  ['S9','sage','#7e9170'],['T3','teal','#2c6b68'],['O2','ochre','#a77c2d'],['C8','charcoal','#353537'],
+  ['L5','lavender','#9585aa'],['K7','copper brown','#7b4b2c'],['A4','amber','#b5781e'],['E1','slate grey','#57616b']];
+const SWSPOT=[[196,100],[456,108],[126,200],[316,196],[516,206],[226,306],[446,316],[90,143],[560,143],[250,243],[390,243],[70,100],[570,104],[210,200],[90,300],[560,300]];
+const SWAT=[0,10,14,6,12,2,9,15,1,11,5,13,7,4,8,3];        /* where each wire lies */
+const SWPATCH=[[176,84,4.2,1.4,0],[436,92,3.6,1.2,1.1],[106,184,4.8,1.6,2.3],[296,180,3.9,1.3,.6],[496,190,4.4,1.5,1.9],[206,290,3.4,1.1,2.8],[426,300,5,1.7,.3]];
+const SBX=[44,140,388,486],SBN=['I','II','III','IV'];
+/* the eight terminals of each substation, and which two terminals each of its four wires must join */
+const SBPAIR=[[[0,5],[1,3],[2,6],[4,7]],[[0,3],[1,6],[2,5],[4,7]],[[0,6],[1,4],[2,7],[3,5]],[[0,2],[1,5],[3,7],[4,6]]];
+const MBUS=[2,0,3,1];                                       /* the master bus terminals, left to right: III, I, IV, II */
+const swHaz=()=>[{x:34,y:128,w:572,h:30,a:pulse(2.6,1.0,0)},{x:34,y:228,w:572,h:30,a:pulse(2.6,1.0,1.3)},...SWPATCH.map(([x,y,p,o,f])=>({x,y,w:40,h:32,a:pulse(p,o,f),patch:1}))];
+const swS=()=>{if(!Array.isArray(T.wf)||T.wf.length!==16)T.wf=Array(16).fill(0);if(!Array.isArray(T.ss)||T.ss.length!==4)T.ss=[0,0,0,0];
+  if(!Array.isArray(T.mc)||T.mc.length!==4)T.mc=[0,0,0,0];if(!Array.isArray(T.mb)||T.mb.length!==4)T.mb=[-1,-1,-1,-1];return T};
+const swCarry=()=>swS().wf.map((v,i)=>v===1?i:-1).filter(i=>i>=0);
+const swHazAt=i=>{const[x,y]=SWSPOT[SWAT[i]];return swHaz().find(h=>x>h.x&&x<h.x+h.w&&y>h.y&&y<h.y+h.h)};
+const swOnHaz=h=>player.x+9>h.x&&player.x-9<h.x+h.w&&player.y>h.y&&player.y-12<h.y+h.h;
+const swNeed=k=>[0,1,2,3].map(j=>k*4+j);
+let SWMOPEN=0,SWHUD='';const SWSPK=[];
+
+/* ---------- drawing helpers shared by the room and the close-ups ---------- */
+function swCoil(c,i,x,y,s){
+  const col=SWW[i][2];c.save();c.translate(x,y);c.scale(s,s);
+  oval(c,1,3,11,6,'rgba(0,0,0,.45)');
+  for(let r=0;r<3;r++){c.strokeStyle=wgShade(col,-.45);c.lineWidth=3.6;c.beginPath();c.ellipse(0,-r*.8,9-r*1.6,5-r*.9,0,0,TAU);c.stroke();
+    c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();c.ellipse(0,-r*.8-.3,9-r*1.6,5-r*.9,0,0,TAU);c.stroke()}
+  c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();c.moveTo(8,0);c.quadraticCurveTo(13,2,15,-2);c.stroke();rect(c,14,-4,4,4,'#b48a3e');
+  /* the paper tag with its code */
+  rect(c,-16,-10,13,8,'#d8ccaa');txt(c,SWW[i][0],-9.5,-3.6,6.2,'#2a1c10',F_TYPE);
+  c.restore();
+}
+function wgShade(hex,f){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
+function swCable(c,col,x0,y0,x1,y1,w,sag){
+  const p=()=>{c.beginPath();c.moveTo(x0,y0);c.bezierCurveTo(x0,y0+sag,x1,y1+sag,x1,y1)};c.lineCap='round';
+  p();c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=w+4;c.stroke();p();c.strokeStyle=wgShade(col,-.45);c.lineWidth=w+1.5;c.stroke();
+  p();c.strokeStyle=col;c.lineWidth=w;c.stroke();c.save();c.setLineDash([2,3]);p();c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=w*.6;c.stroke();c.restore();
+}
+
+/* ---------- the substation close-up ---------- */
+const SB={k:0,mode:'look',held:-1,end:-1,conn:{},anim:null,px:0,py:0,raf:0,spk:[],batch:[]},SBW=600,SBH=400,SBJ=[290,182];
+const sbT=t=>{const a=t*TAU/8+Math.PI/8;return[SBJ[0]+Math.cos(a)*196,SBJ[1]+Math.sin(a)*84]};
+const sbCode=(k,t)=>SBPAIR[k].findIndex(p=>p.includes(t));
+const SBTRAY=[150,250,350,450],SBTY=350;
+let SBART=[];
+function sbArt(k){
+  if(SBART[k])return SBART[k];const v=mkCv(SBW*2,SBH*2),c=v.getContext('2d');c.scale(2,2);
+  vxBack(c,SBW,SBH,['#22201c','#090807'],1600+k);
+  /* walnut door frame, Bakelite face */
+  rr(c,16,12,SBW-32,300,10,'#2d1c12');vxGrain(c,SBW,SBH,500,.06);rr(c,28,22,SBW-56,280,6,'#151212');vxGrain(c,SBW,SBH,700,.05);
+  for(const[x,y]of[[40,34],[SBW-40,34],[40,290],[SBW-40,290]]){circ(c,x,y,4,'#0b0a09');circ(c,x-1,y-1,1.8,'#8a7a5a')}
+  /* the enamel plaque: which conductors this substation wants */
+  rr(c,110,28,360,34,3,'#cfc6ae');c.strokeStyle='#6a5a3a';c.lineWidth=1;rr(c,113,31,354,28,2);c.stroke();
+  txt(c,'SUBSTATION '+SBN[k],290,44,12,'#2a1c10',F_OLD);txt(c,swNeed(k).map(i=>SWW[i][0]+' '+SWW[i][1]).join(',  '),290,56,8.5,'#3a2a18',F_OLD);
+  /* the engraved circuit: every terminal to the porcelain junction */
+  for(let t=0;t<8;t++){const[x,y]=sbT(t);c.strokeStyle='rgba(200,170,110,.22)';c.lineWidth=1.4;c.setLineDash([5,4]);c.beginPath();c.moveTo(x,y);c.lineTo(...SBJ);c.stroke();c.setLineDash([])}
+  let g=c.createRadialGradient(SBJ[0]-8,SBJ[1]-8,2,...SBJ,30);g.addColorStop(0,'#efe8d8');g.addColorStop(1,'#8f8676');circ(c,...SBJ,28,g);ring(c,...SBJ,28,28,'rgba(0,0,0,.4)',1.5);ring(c,...SBJ,18,18,'rgba(0,0,0,.25)',1);
+  for(let t=0;t<8;t++){const[x,y]=sbT(t),j=sbCode(k,t),w=swNeed(k)[j];
+    circ(c,x,y,15,'#0b0a09');g=c.createRadialGradient(x-4,y-4,1,x,y,13);g.addColorStop(0,'#f0d08a');g.addColorStop(1,'#5a4016');circ(c,x,y,12,g);circ(c,x,y,4.5,'#1a1208');
+    /* the tag: a band of the conductor's colour and its code, readable without the colour */
+    const ty=y<SBJ[1]?y-30:y+20;rr(c,x-20,ty,40,14,2,'#cfc6ae');rect(c,x-20,ty,7,14,SWW[w][2]);txt(c,SWW[w][0],x+4,ty+10.5,9,'#2a1c10',F_TYPE);
+    txt(c,String(t+1),x+(x<SBJ[0]?-24:24),y+4,9,'rgba(200,170,110,.5)',F_OLD)}
+  /* the pilot lamp and the master-cable compartment */
+  circ(c,534,58,10,'#0b0a09');ring(c,534,58,10,10,'#6a5a3a',2);txt(c,'PILOT',534,78,7,'rgba(200,170,110,.5)',F_OLD);
+  rr(c,502,120,60,140,4,'#0d0c0b');c.strokeStyle='#4a4640';c.lineWidth=2;rr(c,502,120,60,140,4);c.stroke();
+  /* the tray beneath */
+  g=c.createLinearGradient(0,316,0,392);g.addColorStop(0,'#2a1d14');g.addColorStop(1,'#110b07');c.fillStyle=g;rr(c,90,318,420,72,6);c.fill();
+  SBTRAY.forEach((x,i)=>{oval(c,x,SBTY+10,32,8,'rgba(0,0,0,.4)');txt(c,String(i+1),x-40,SBTY+14,9,'rgba(201,162,74,.5)',F_OLD)});
+  return SBART[k]=v;
+}
+function sbDraw(el,now){
+  const c=el.cx,k=SB.k,done=swS().ss[k];c.drawImage(sbArt(k),0,0,SBW,SBH);
+  const fix=SB.mode==='fix',tray=fix?SB.batch.filter(i=>!SB.conn[i]&&i!==SB.held):swCarry();
+  /* cables already connected (or the finished repair) */
+  const conn=done?Object.fromEntries(swNeed(k).map((w,j)=>[w,SBPAIR[k][j]])):SB.conn;
+  for(const w in conn){const[a,b]=conn[w],A=sbT(a),B=sbT(b);swCable(c,SWW[w][2],A[0],A[1],B[0],B[1],4,40+Math.abs(A[0]-B[0])*.1);for(const P of[A,B]){circ(c,P[0],P[1],6,'#8a6a35');circ(c,P[0]-1,P[1]-1,2.5,'#e8cf86')}}
+  /* the wire in hand: from its first lug to the pointer, or a coil */
+  if(SB.held>=0){const col=SWW[SB.held][2];if(SB.end>=0){const A=sbT(SB.end);swCable(c,col,A[0],A[1],SB.px,SB.py,4,30);circ(c,A[0],A[1],6,'#8a6a35');circ(c,SB.px,SB.py,6,'#8a6a35')}else swCoil(c,SB.held,SB.px,SB.py,2.2);
+    for(let t=0;t<8;t++){const[x,y]=sbT(t);if(Math.hypot(SB.px-x,SB.py-y)<26)ring(c,x,y,18,18,'rgba(232,207,134,.8)',2)}}
+  tray.forEach(i=>{const s=fix?SB.batch.indexOf(i):swCarry().indexOf(i);swCoil(c,i,SBTRAY[s],SBTY,2.2)});
+  if(!tray.length&&!fix&&!done)txt(c,'You carry no wires.',300,SBTY+6,11,'rgba(200,180,150,.5)',F_OLD);
+  /* pilot: dim green when the substation lives */
+  const lit=done||(SB.anim&&now-SB.anim.t0>.9);if(lit){circ(c,534,58,7,'#5f8f5a');rglow(c,534,58,30,'120,200,120',.22);circ(c,532,56,2,'rgba(220,255,220,.6)')}else circ(c,534,58,7,'#1c241b');
+  /* the compartment: clicks open on success and shows the heavy cable */
+  const op=done&&!SB.anim?1:SB.anim?clamp((now-SB.anim.t0-1.1)/.5,0,1):0;
+  if(op>0){rr(c,506,124,52,132,3,'#050505');if(!(done&&swS().mc[k]&&!SB.anim)||SB.anim){for(let r=0;r<3;r++)ring(c,532,200,20-r*5,11-r*3,'#4a3a2a',5);rect(c,525,160,16,11,'#b48a3e');txt(c,SBN[k],533,168.5,7.5,'#2a1c10',F_OLD)}
+    c.save();c.translate(502,120);c.scale(1-op*.85,1);rr(c,0,0,60,140,4,'#3a3630');c.restore()}
+  else{rr(c,506,124,52,132,3,'#3a3630');circ(c,548,190,4,'#1a1814')}
+  for(const s of SB.spk){c.strokeStyle='rgba(255,'+(170+Math.random()*80|0)+',90,'+Math.min(1,s.l*2).toFixed(2)+')';c.lineWidth=1.4;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-s.vx*.03,s.y-s.vy*.03);c.stroke()}
+  if(SB.anim){const p=now-SB.anim.t0;if(p<.4){c.fillStyle='rgba(255,240,200,'+((.4-p)*.3).toFixed(2)+')';c.fillRect(0,0,SBW,SBH)}}
+}
+function sbMsg(t){el$('sbBox').out.textContent=t}
+function sbSparks(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=100+Math.random()*240;SB.spk.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-100,l:.3+Math.random()*.4})}}
+function sbReturn(msg){ /* the whole batch goes back where it lay, and the panel forgets the attempt */
+  const ws=SB.mode==='fix'?SB.batch:swCarry();ws.forEach(i=>T.wf[i]=0);SB.mode='look';SB.batch=[];SB.conn={};SB.held=-1;SB.end=-1;if(msg)sbMsg(msg);sbButtons()}
+function sbBegin(){
+  if(SB.anim)return;const k=SB.k,s=swS();if(s.ss[k]){sbMsg('Substation '+SBN[k]+' already lives.');return}if(SB.mode==='fix')return;
+  const c=swCarry();if(c.length!==4){sbMsg('A repair needs four conductors in hand. You carry '+c.length+'.');sfx.bad();return}
+  const need=swNeed(k);if(!need.every(i=>c.includes(i))){sbSparks(...SBJ,26);noise(.25,.22,2600);tone(90,.25,'sawtooth',.06,-30);sbReturn('The circuit rejects the mismatched conductors. They spring away, back to where they lay.');return}
+  SB.mode='fix';SB.batch=c.slice();SB.batch.forEach(i=>T.wf[i]=3);SB.conn={};noise(.1,.08,1200);
+  sbMsg('The four conductors are right. Now join each one between its two terminals, then energize.');sbButtons();
+}
+function sbTerm(t){
+  if(SB.mode!=='fix'||SB.anim)return;
+  const occ=Object.keys(SB.conn).find(w=>SB.conn[w].includes(t));
+  if(SB.held<0){if(occ!=null){delete SB.conn[occ];noise(.06,.08,2000);sbMsg('You pull the '+SWW[occ][1]+' wire free.')}return}
+  if(SB.end<0){if(occ!=null){delete SB.conn[occ];sbMsg('The '+SWW[occ][1]+' wire comes away to make room.')}SB.end=t;tone(900,.05,'triangle',.04,-200);noise(.06,.1,2400);return}
+  if(t===SB.end)return;if(occ!=null)delete SB.conn[occ];
+  SB.conn[SB.held]=[SB.end,t];noise(.08,.16,1800);tone(180,.1,'square',.05,-60);sbMsg('The '+SWW[SB.held][1]+' wire is fixed between terminals '+(SB.end+1)+' and '+(t+1)+'.');SB.held=-1;SB.end=-1;
+}
+function sbPick(i){if(SB.mode!=='fix'||SB.anim||SB.conn[i]||!SB.batch.includes(i))return;SB.held=i;SB.end=-1;noise(.08,.05,600)}
+function sbEnergize(){
+  if(SB.mode!=='fix'||SB.anim)return;const k=SB.k;SB.held=-1;SB.end=-1;
+  const ok=SBPAIR[k].every((p,j)=>{const c=SB.conn[k*4+j];return c&&c.includes(p[0])&&c.includes(p[1])});
+  tone(140,.12,'square',.05,-40);noise(.1,.1,900);
+  if(!ok){const n=Object.keys(SB.conn).length;sbSparks(...SBJ,34);setTimeout(()=>{noise(.3,.25,3000);tone(70,.3,'sawtooth',.07,-20)},120);
+    sbReturn((n<4?(n?['','Only one of the four is joined. ','Only two of the four are joined. ','Only three of the four are joined. '][n]:'Nothing is joined. '):'')+'Sparks leap the junction and every conductor springs loose, back to where it lay.');return}
+  SB.anim={t0:performance.now()/1000};swNeed(k).forEach(i=>T.wf[i]=2);T.ss[k]=1;SB.mode='look';
+  setTimeout(()=>{noise(.08,.3,2200);tone(260,.08,'square',.06,-90)},350);setTimeout(()=>{tone(60,1.2,'sine',.1,0);tone(120,1.2,'sine',.03,0)},900);
+  setTimeout(()=>{noise(.15,.22,1400);tone(330,.1,'square',.05,-60)},1200);
+  sbMsg('The relay snaps over. The pilot glows a dim green, and a small door in the cabinet clicks open.');
+  setTimeout(()=>{T.mc[k]=1;SB.anim=null;sbMsg('A heavy cloth-bound cable, tagged '+SBN[k]+', lies coiled in the compartment. You take it. '+T.mc.filter(Boolean).length+' of 4 master cables.');sfx.pick();sbButtons()},2300);
+  sbButtons();
+}
+function sbButtons(){const el=$('sbBox');if(!el)return;const fix=SB.mode==='fix',done=swS().ss[SB.k];
+  el.querySelector('[data-b]').hidden=fix||!!done;el.querySelector('[data-e]').hidden=!fix;}
+function openSubstation(k){
+  swS();
+  const el=vxPanel('sbBox','Substation','Look as long as you like: looking moves nothing. Begin the repair with exactly four wires in hand. Then pick a wire and touch its two terminals in turn, and energize. A wrong or unfinished repair, or stepping back, sends all four wires back where they lay. Keys: B begins; 1–4 picks a wire, then 1–8 two terminals; 0 lets go; Enter energizes.',SBW,SBH,
+    '<button class="btn" data-b type="button">Begin repair</button><button class="btn" data-e type="button">Energize</button>');
+  if(!el.wired){el.wired=1;
+    el.querySelector('[data-b]').onclick=sbBegin;el.querySelector('[data-e]').onclick=sbEnergize;
+    el.querySelector('[data-x]').onclick=()=>closeModal();
+    el.cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const[x,y]=el.pos(e);SB.px=x;SB.py=y;if(SB.mode!=='fix'||SB.anim)return;
+      for(let t=0;t<8;t++){const[a,b]=sbT(t);if(Math.hypot(x-a,y-b)<22){sbTerm(t);return}}
+      if(y>SBTY-30){const s=SBTRAY.findIndex(q=>Math.abs(x-q)<40),i=SB.batch[s];if(s>=0&&i!=null&&!SB.conn[i]){sbPick(i);return}}
+      if(SB.held>=0){SB.held=-1;SB.end=-1}});
+    el.cv.addEventListener('pointermove',e=>{const[x,y]=el.pos(e);SB.px=x;SB.py=y});
+  }
+  SB.k=k;SB.mode='look';SB.batch=[];SB.conn={};SB.held=-1;SB.end=-1;SB.anim=null;SB.spk=[];
+  el.querySelector('h2').textContent='Substation '+SBN[k];
+  const s=swS();sbMsg(s.ss[k]?'Substation '+SBN[k]+' hums. Its pilot glows a dim green.':'Dead. Eight brass terminals around a porcelain junction, every one tagged.');sbButtons();
+  el.cv.setAttribute('aria-label','Substation '+SBN[k]+'. Its plaque asks for '+swNeed(k).map(i=>SWW[i][1]+' '+SWW[i][0]).join(', ')+'. Terminals: '+[0,1,2,3,4,5,6,7].map(t=>(t+1)+' '+SWW[k*4+sbCode(k,t)][0]).join(', ')+'.');
+  openModal('sbBox',code=>{if(SB.anim)return;
+    if(code==='Escape'){closeModal();return}if(code==='KeyB'){sbBegin();return}if(code==='Enter'||code==='KeyL'){sbEnergize();return}
+    if(code==='Digit0'||code==='Numpad0'){SB.held=-1;SB.end=-1;return}
+    const m=/^(?:Digit|Numpad)([1-8])$/.exec(code);if(!m||SB.mode!=='fix')return;const n=+m[1]-1;
+    if(SB.held<0){if(n<4&&SB.batch[n]!=null){sbPick(SB.batch[n]);SB.px=SBTRAY[n];SB.py=SBTY-30}}else{sbTerm(n);const P=sbT(n);SB.px=P[0];SB.py=P[1]+26}});
+  vxLoop('sbBox',SB,(dt,now)=>{for(const s of SB.spk){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=500*dt;s.l-=dt}SB.spk=SB.spk.filter(s=>s.l>0);sbDraw(el,now)});
+  SB.stop=()=>{if(SB.mode==='fix'){sbReturn();say('Left unfinished, the circuit throws off its conductors. They lie back where you found them.',5);noise(.2,.1,2000)}};
+}
+
+/* ---------- the master cabinet ---------- */
+const MB={held:-1,px:0,py:0,anim:null,raf:0,lev:0},MBW=640,MBH=400,MBX=[150,260,380,490],MBY=170,MBTRAY=[170,270,370,470],MBTY=346;
+let MBART=null;
+function mbArt(){
+  if(MBART)return MBART;const v=mkCv(MBW*2,MBH*2),c=v.getContext('2d');c.scale(2,2);
+  vxBack(c,MBW,MBH,['#24211c','#080706'],1700);
+  rr(c,14,10,MBW-28,304,10,'#2a2724');vxGrain(c,MBW,MBH,600,.07);rr(c,26,20,MBW-52,284,6,'#141313');
+  for(let x=40;x<MBW-30;x+=40)for(const y of[30,294]){circ(c,x,y,3,'#0a0a09');circ(c,x-.8,y-.8,1.3,'#7a7468')}
+  rr(c,230,28,180,22,3,'#cfc6ae');txt(c,'MASTER CIRCUIT',320,43,12,'#2a1c10',F_OLD);
+  /* two gauges, and four bus bars running to the breaker */
+  for(const[x,lab]of[[110,'VOLTS'],[530,'LOAD']]){circ(c,x,84,34,'#0b0a09');circ(c,x,84,30,'#e6dcc6');for(let i=0;i<=10;i++){const a=Math.PI*.8+i/10*Math.PI*1.4;line(c,[[x+Math.cos(a)*24,84+Math.sin(a)*24],[x+Math.cos(a)*29,84+Math.sin(a)*29]],'#3a2a18',i%5?1:2)}
+    c.strokeStyle='#8a2a20';c.lineWidth=3;c.beginPath();c.arc(x,84,26,Math.PI*1.95,Math.PI*2.2);c.stroke();txt(c,lab,x,108,7,'#3a2a18',F_OLD)}
+  MBX.forEach((x,t)=>{rect(c,x-5,MBY+30,10,94,'#3a2a12');rect(c,x-3,MBY+30,3,94,'#8a6a35');
+    circ(c,x,MBY,30,'#0b0a09');ring(c,x,MBY,30,30,'#4a4640',2);
+    rr(c,x-18,MBY-58,36,20,3,'#cfc6ae');txt(c,SBN[MBUS[t]],x,MBY-43,14,'#2a1c10',F_OLD)});
+  rect(c,120,MBY+120,400,10,'#3a2a12');rect(c,120,MBY+121,400,3,'#8a6a35');
+  /* the breaker housing */
+  rr(c,556,150,52,150,4,'#0d0c0b');c.strokeStyle='#4a4640';c.lineWidth=2;rr(c,556,150,52,150,4);c.stroke();for(const y of[170,280])rect(c,566,y,32,6,'#5a4a30');
+  /* the tray */
+  const g=c.createLinearGradient(0,318,0,392);g.addColorStop(0,'#2a1d14');g.addColorStop(1,'#110b07');c.fillStyle=g;rr(c,110,318,420,72,6);c.fill();
+  return MBART=v;
+}
+function mbCable(c,i,x,y,coil){
+  if(coil){for(let r=0;r<4;r++){ring(c,x,y-r*1.6,26-r*4,10-r*1.4,'#2a2018',7);ring(c,x,y-r*1.6-.6,26-r*4,10-r*1.4,'#5a4a36',4.5)}}
+  rr(c,x+(coil?20:-12),y-(coil?20:0)-10,24,20,3,'#b48a3e');rr(c,x+(coil?22:-10),y-(coil?20:0)-8,20,16,2,'#6a4d1e');txt(c,SBN[i],x+(coil?32:0),y-(coil?20:0)+4,10,'#f0d79a',F_OLD);
+}
+function mbDraw(el,now){
+  const c=el.cx,ok=T.mb.every((v,t)=>v===MBUS[t]),a=MB.anim,p=a?clamp((now-a.t0)/2.4,0,1):T.mopen?1:0;c.drawImage(mbArt(),0,0,MBW,MBH);
+  /* gauge needles: asleep, then rising with the breaker */
+  for(const[x,f]of[[110,.62],[530,.48]]){const n=Math.PI*.8+(.03+p*f+(p>0?Math.sin(now*9)*.01:0))*Math.PI*1.4;line(c,[[x,84],[x+Math.cos(n)*25,84+Math.sin(n)*25]],'#111',1.6);circ(c,x,84,3,'#3a2a18')}
+  /* the four auxiliary lamps: one for each substation that lives */
+  for(let k=0;k<4;k++){const x=250+k*46;circ(c,x,70,7,'#0b0a09');if(T.ss[k]){circ(c,x,70,5,'#5f8f5a');rglow(c,x,70,16,'120,200,120',.18)}txt(c,SBN[k],x,90,8,'rgba(200,170,110,.6)',F_OLD)}
+  /* the bus terminals and whatever is seated on them */
+  MBX.forEach((x,t)=>{const g=c.createRadialGradient(x-6,MBY-6,2,x,MBY,26);g.addColorStop(0,'#f0d08a');g.addColorStop(1,'#5a4016');circ(c,x,MBY,24,g);circ(c,x,MBY,9,'#1a1208');
+    const i=T.mb[t];if(i>=0){swCable(c,'#4a3a2a',x,MBY+14,x+(i-1.5)*10,MBY+120,9,20);mbCable(c,i,x,MBY+6,0)}
+    if(MB.held>=0&&Math.hypot(MB.px-x,MB.py-MBY)<40)ring(c,x,MBY,32,32,'rgba(232,207,134,.8)',2);
+    if(p>0){const q=clamp(p*1.6-t*.15,0,1);c.fillStyle='rgba(255,220,150,'+(q*.35).toFixed(2)+')';c.fillRect(x-2,MBY+30,4,94*q)}});
+  if(p>.4){c.fillStyle='rgba(255,220,150,'+((p-.4)*.4).toFixed(2)+')';c.fillRect(120,MBY+121,400*(p-.4)/.6,3)}
+  for(let i=0;i<4;i++)if(T.mc[i]&&!T.mb.includes(i)&&MB.held!==i)mbCable(c,i,MBTRAY[i],MBTY,1);
+  if(MB.held>=0)mbCable(c,MB.held,MB.px,MB.py+10,1);
+  /* the breaker: a knife switch on a long handle */
+  const L=a?Math.min(1,(now-a.t0)/.5):T.mopen?1:MB.lev;c.save();c.translate(582,280);c.rotate(-.9+L*1.2);rect(c,-4,-110,8,110,'#3a2a12');rect(c,-2,-110,3,110,'#c9a24a');rr(c,-12,-130,24,24,4,'#2a1612');c.restore();
+  txt(c,'BREAKER',582,316,8,'rgba(201,162,74,.6)',F_OLD);
+  if(p>=1&&!a&&ok)rglow(c,320,180,240,'255,210,140',.05);
+}
+function mbPick(i){if(MB.anim||T.mopen)return;if(!T.mc[i])return;const t=T.mb.indexOf(i);if(t>=0){T.mb[t]=-1;noise(.1,.08,1400)}MB.held=i}
+function mbPlace(t){
+  if(MB.held<0)return;const i=MB.held,o=T.mb[t];T.mb[t]=i;MB.held=-1;noise(.15,.2,500);tone(90,.2,'sine',.16,-20);
+  el$('mbBox').out.textContent='Cable '+SBN[i]+' is bolted onto the '+['first','second','third','fourth'][t]+' bus terminal.'+(o>=0&&o!==i?' Cable '+SBN[o]+' comes off into the tray.':'');
+}
+function mbThrow(){
+  if(MB.anim||T.mopen)return;MB.held=-1;const ok=T.mb.every((v,t)=>v===MBUS[t]);
+  if(!ok){MB.lev=.35;setTimeout(()=>MB.lev=0,260);noise(.2,.25,800);tone(70,.25,'square',.06,-30);
+    el$('mbBox').out.textContent=T.mb.includes(-1)?'The breaker kicks back. A bus terminal stands empty.':'The breaker kicks back with a bang. A bus terminal is carrying the wrong circuit.';return}
+  MB.anim={t0:performance.now()/1000};noise(.2,.3,1200);tone(110,.3,'square',.08,-40);
+  setTimeout(()=>{tone(55,2.2,'sine',.16,0);tone(110,2.2,'sine',.05,0)},400);for(let r=0;r<4;r++)setTimeout(()=>{noise(.07,.22,2600);tone(300+r*40,.08,'square',.04,-80)},700+r*260);
+  el$('mbBox').out.textContent='The breaker drives home. Needles climb, relays lock one after another, and the old hum comes back into the walls.';
+  setTimeout(()=>{T.mopen=1;MB.anim=null;closeModal();masterOpened()},2700);
+}
+function masterOpened(){
+  SWMOPEN=time;sfx.light();noise(.3,.3,2400);setTimeout(()=>{noise(.2,.22,700);tone(150,.2,'square',.05,-50)},300);
+  if(!OPT.calm){shake=.15;for(let i=0;i<24;i++)SWSPK.push({x:320+(Math.random()-.5)*40,y:66,vx:(Math.random()-.5)*90,vy:-Math.random()*60,l:.4+Math.random()*.4})}
+  say('Below the master cabinet a steel compartment cracks open. Inside lies a brass casing.',5);
+}
+function openMaster(){
+  swS();
+  const el=vxPanel('mbBox','The master cabinet','Set each heavy cable on the bus terminal marked with its numeral: drag it, or tap the cable and then the terminal. Tap a seated cable to lift it off. Then throw the breaker. Keys: 1–4 picks cable I–IV, then 1–4 a terminal from left to right; 0 lets go; L or Enter throws the breaker.',MBW,MBH,'<button class="btn" data-k type="button">Throw the breaker</button>');
+  if(!el.wired){el.wired=1;el.querySelector('[data-k]').onclick=mbThrow;
+    const termAt=(x,y)=>MBX.findIndex(a=>Math.hypot(x-a,y-MBY)<40),trayAt=(x,y)=>MBTRAY.findIndex(a=>Math.abs(x-a)<44&&Math.abs(y-MBTY)<34);
+    el.cv.addEventListener('pointerdown',e=>{if(e.button!==0||MB.anim||T.mopen)return;const[x,y]=el.pos(e);MB.px=x;MB.py=y;
+      if(x>550&&y>140&&y<310){mbThrow();return}
+      if(MB.held>=0){const t=termAt(x,y);if(t>=0)mbPlace(t);else MB.held=-1;return}
+      const t=termAt(x,y);if(t>=0&&T.mb[t]>=0){mbPick(T.mb[t]);MB.drag=1;el.cv.setPointerCapture(e.pointerId);return}
+      const i=trayAt(x,y);if(i>=0&&T.mc[i]&&!T.mb.includes(i)){mbPick(i);MB.drag=1;MB.sx=x;MB.sy=y;el.cv.setPointerCapture(e.pointerId)}});
+    el.cv.addEventListener('pointermove',e=>{const[x,y]=el.pos(e);MB.px=x;MB.py=y});
+    el.cv.addEventListener('pointerup',e=>{if(!MB.drag)return;MB.drag=0;const[x,y]=el.pos(e);if(Math.hypot(x-(MB.sx||-99),y-(MB.sy||-99))<8)return;const t=termAt(x,y);if(t>=0)mbPlace(t)});
+  }
+  MB.held=-1;MB.anim=null;MB.lev=0;MB.drag=0;
+  el.out.textContent='Four bus terminals, each engraved with a numeral. Four heavy cables in the tray.';
+  el.cv.setAttribute('aria-label','The master cabinet. Bus terminals from left to right are marked '+MBUS.map(i=>SBN[i]).join(', ')+'. A breaker handle on the right.');
+  openModal('mbBox',code=>{if(MB.anim)return;if(code==='Escape'){closeModal();return}if(code==='KeyL'||code==='Enter'){mbThrow();return}
+    if(code==='Digit0'||code==='Numpad0'){MB.held=-1;return}
+    const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m)return;const n=+m[1]-1;
+    if(MB.held<0){mbPick(n);MB.px=MBTRAY[n];MB.py=MBTY-40}else mbPlace(n)});
+  vxLoop('mbBox',MB,(dt,now)=>mbDraw(el,now));
+}
+
+/* ---------- the room ---------- */
+{const R=ROOMS.m1;HAZ.m1=swHaz;
+ const m=R.objs.find(o=>o.label==='Fix the panel');
+ Object.assign(m,{y:8,h:60,
+   label:()=>{const s=swS();return T.p1?'The master cabinet hums':T.mopen?(time-SWMOPEN<1.2?'The compartment opens':'Take the brass casing'):s.ss.every(Boolean)?'Open the master cabinet':'Study the master cabinet'},
+   act:()=>{const s=swS();
+     if(T.p1){say('The master cabinet hums, whole again.',3);return}
+     if(T.mopen){if(time-SWMOPEN<1.2)return;T.p1=1;sfx.pick();givePart(0);return}
+     const n=s.ss.filter(Boolean).length;
+     if(n<4){noise(.12,.1,500);say('The master cabinet is latched shut. Four lamps on its face, one for each auxiliary circuit: '+(n?n+' of them glow.':'all dark.'),5);return}
+     if(!T.mlatch){T.mlatch=1;noise(.2,.3,600);tone(80,.3,'square',.08,-20);say('With all four circuits alive, the cover’s latch lets go with a heavy relay click.',4);setTimeout(()=>{if(mode==='play'&&roomId==='m1')openMaster()},900);return}
+     openMaster()}});
+ SBX.forEach((x,k)=>R.objs.push({x,y:8,w:84,h:58,label:()=>'Open substation '+SBN[k],act:()=>openSubstation(k),
+   draw:(c,o)=>{const on=swS().ss[k];circ(c,o.x+42,o.y+50,3,on?'#5f8f5a':'#1c241b');if(on)rglow(c,o.x+42,o.y+50,12,'120,200,120',.25)}}));
+ SWW.forEach((w,i)=>{const[x,y]=SWSPOT[SWAT[i]];R.objs.push({x:x-13,y:y-9,w:26,h:18,when:()=>swS().wf[i]===0&&!T.mopen,
+   label:()=>'Take the '+w[1]+' wire, '+w[0],
+   act:()=>{const s=swS(),h=swHazAt(i);
+     if(swCarry().length>=4){sfx.bad();say('Your hands are full. Four wires is all you can carry.',3);return}
+     if(h){if(!swOnHaz(h)){say('The '+w[1]+' wire lies out on the live plate. You will have to step onto it while it is dead.',4);return}
+       if(h.a===2){sfx.bad();say('Sparks crawl over the wire. Not now.',2);return}}
+     s.wf[i]=1;sfx.pick();say('You take the '+w[1]+' wire, '+w[0]+'. '+swCarry().length+' of 4 in hand.',3)},
+   draw:(c,o)=>swCoil(c,i,o.x+13,o.y+10,1)})});
+ R.objs.push({x:40,y:178,w:34,h:30,solid:true,label:()=>swCarry().length?'Lay the wires back where they lay':'A cable drum',
+   act:()=>{const c=swCarry();if(!c.length){say('An empty cable drum, wound with nothing.',2);return}c.forEach(i=>T.wf[i]=0);noise(.2,.08,500);say('You lay '+(c.length===1?'the wire':'all '+c.length+' wires')+' back where you found '+(c.length===1?'it':'them')+'.',4)},
+   draw:(c,o)=>{oval(c,o.x+17,o.y+28,17,5,'rgba(0,0,0,.5)');circ(c,o.x+17,o.y+14,15,'#4a3422');circ(c,o.x+17,o.y+14,6,'#1a120c')}});
+ const L=R.lights;R.lights=()=>{const a=[...L()],s=swS();s.ss.forEach((v,k)=>{if(v)a.push({x:SBX[k]+42,y:56,r:30,a:.22,col:'140,210,140'})});
+   if(T.mopen&&!T.p1)a.push({x:320,y:70,r:44,a:.4,col:'255,210,140'});return a};
+}
+function swUpdate(dt){
+  const s=swS();
+  if(T.p1&&!T.mopen){T.mopen=1;T.mlatch=1;T.ss=[1,1,1,1];T.mc=[1,1,1,1];T.mb=MBUS.slice();T.wf=Array(16).fill(2)} /* finished before the substations */
+  if(T.cab||T.wire||T.wireOrd){delete T.cab;delete T.wire;delete T.wireOrd}
+  if(!(modal&&modal.id==='sbBox'))s.wf.forEach((v,i)=>{if(v===3)s.wf[i]=0}); /* an attempt cut short by a reload */
+  for(const p of SWSPK){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.l-=dt}for(let i=SWSPK.length-1;i>=0;i--)if(SWSPK[i].l<=0)SWSPK.splice(i,1);
+}
+PSTATE.m1={mopen:()=>!!T.mopen&&!T.p1,mempty:()=>!!T.p1};
+for(let i=0;i<4;i++){PSTATE.m1['cab'+i]=()=>false;PSTATE.m1['lit'+i]=()=>!!(T.ss&&T.ss[i])}
+PMORE.m1={
+  back(c,k){SBX.forEach((x,i)=>letters(c,k,SBN[i],x+42,62,7,'#c9a24a',F_OLD,.6));
+    for(const[x,y]of SWPATCH)for(const yy of[y+10,y+22])line(c,[[x+5,yy],[x+35,yy]],k?'rgba(214,150,80,.55)':'rgba(176,120,60,.35)',1.2)},
+  figs(){if(T.mopen)return[];const s=swS(),f=[];
+    SWW.forEach((w,i)=>{if(s.wf[i]!==0)return;const[x,y]=SWSPOT[SWAT[i]];f.push([y+9,x,c=>swCoil(c,i,x,y+1,1)])});
+    s.ss.forEach((v,k)=>{if(v)f.push([66,SBX[k]+42,c=>{circ(c,SBX[k]+42,58,2.6,'#6f9f68');rglow(c,SBX[k]+42,58,12,'120,200,120',.3)}])});return f},
+  over(c){
+    for(const p of SWSPK){c.fillStyle='rgba(255,'+(190+Math.random()*60|0)+',120,'+Math.min(1,p.l*2).toFixed(2)+')';c.fillRect(p.x,p.y,1.6,1.6)}}
+};
+MZP[0][2]='The switchboard: four dead substations on the wall, sixteen wires across a live floor. Read a substation, carry its four wires to it, wire it, then wake the master cabinet with the four heavy cables.';
+HUDX.push(()=>{if(!(chapter===8&&roomId==='m1'&&!T.p1&&Array.isArray(T.wf)))return '';const c=swCarry();
+  return '<span class="chip key" title="Ordinary wires in hand, and master cables found">Wires '+(c.length?c.map(i=>SWW[i][0]).join(' '):'none')+' ('+c.length+'/4) \u00b7 Master cables '+T.mc.filter(Boolean).length+'/4</span>'});
+function swHud(){const k=chapter===8&&roomId==='m1'&&!T.p1&&Array.isArray(T.wf)?T.wf.join()+T.mc.join():'';if(k!==SWHUD){SWHUD=k;updateHUD()}}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));

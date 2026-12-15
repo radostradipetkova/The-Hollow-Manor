@@ -165,18 +165,31 @@ def m1():
             box((p.x, p.y + .4, .22), (.3, .8, .44), M['teal'], .012)
             for j in range(3):
                 lathe((p.x, p.y - .012, .12 + j * .1), [(0, 0), (.03, 0), (.02, .02), (0, .026)], M['brass'], 10, UP)
-    for i, (x, y, c) in enumerate(((90, 86, '#8a2a20'), (520, 86, '#2b4c8a'), (90, 306, '#2b6238'), (520, 306, '#a08a2c'))):
-        def coil():
-            p, m = P(x + 13, y + 10), mat('cab%d' % i, c, .75, var=.15, scale=60, bump=.3, bscale=200)
-            pts = []
-            for k in range(70):
-                t = k * .28
-                r = .2 + .02 * math.sin(t * .7)
-                pts.append((p.x + r * math.cos(t) * 1.15, p.y + r * math.sin(t), .03 + .011 * (t / 6.28)))
-            pts += [(p.x + .34, p.y + .05, .05), (p.x + .44, p.y - .04, .03)]
-            tube(pts, .026, m, res=6)
-            turned((p.x + .42, p.y - .02, .035), (p.x + .58, p.y - .1, .035), [(0, .035), (.6, .035), (.62, .018), (1, .014)], M['brass'], 12)
-        state('cab%d' % i, coil)
+    # small live plates let into the floor: an iron frame, a black pit, two copper strips on porcelain
+    for x, y in ((176, 84), (436, 92), (106, 184), (296, 180), (496, 190), (206, 290), (426, 300)):
+        slab(x, x + 40, y, y + 32, -.02, .004, M['dark'], 0)
+        for a, b, c, d in ((x, x + 40, y - 1.5, y + 1), (x, x + 40, y + 31, y + 33.5), (x - 1.5, x + 1, y, y + 32), (x + 39, x + 41.5, y, y + 32)):
+            slab(a, b, c, d, 0, .03, M['iron'], .004)
+        for yy in (y + 10, y + 22):
+            slab(x + 5, x + 35, yy - 1.2, yy + 1.2, .0, .035, M['brass'], .004)
+            for xx in (x + 8, x + 32):
+                lathe(P(xx, yy), [(.035, 0), (.04, .012), (.03, .022), (.035, .03), (0, .03)], M['ceramic'], 12)
+
+    def compartment(open_, full):  # a steel locker let into the wall under the master panel
+        box((X, -.13, .3), (.66, .26, .54), M['steel'], .015)
+        box((X, -.2, .3), (.54, .14, .42), M['dark'], .006)
+        if not open_:
+            box((X, -.265, .3), (.58, .03, .46), M['steel'], .01)
+            for sx in (-1, 1):
+                box((X + sx * .2, -.285, .3), (.05, .012, .12), M['brass'], .004)
+            lathe((X, -.28, .3), [(0, 0), (.04, 0), (.035, .02), (0, .024)], M['iron'], 12, (0, -1, 0))
+            return
+        box((X + .58, -.42, .3), (.03, .3, .46), M['steel'], .01)  # the door swung wide
+        if full:
+            turned((X - .18, -.2, .2), (X + .18, -.2, .2), [(0, .05), (.08, .07), (.15, .06), (.85, .06), (.92, .07), (1, .05)], M['brass'], 24)
+    shut = group(lambda: compartment(False, False))
+    state('mopen', lambda: compartment(True, True), hide=shut)
+    state('mempty', lambda: compartment(True, False), hide=shut)
     night('#384246', 1.7)
     light(lambda: area(P(320, 318, 2.9), 1.6, '#8fa9ac', 46, P(320, 160)))
 

@@ -49,10 +49,12 @@ function mazeUpdate(dt){
   const hz=HAZ[roomId];
   if(hz&&invuln<=0){const L=player.x-9,R=player.x+9,Tp=player.y-12,B=player.y;for(const h of hz()){if(h.a===2&&L<h.x+h.w&&R>h.x&&Tp<h.y+h.h&&B>h.y){hurt();return}}}
   if(roomId==='m7')statueUpdate(dt);
-  if(roomId==='m10')g5Update(dt);
+  if(roomId==='m10')g5Update(dt);else G5at='';
   if(roomId==='m6')gardenUpdate();
   if(roomId==='m4')chapelUpdate(dt);
-  if(roomId==='m8')vaultUpdate(dt);else G5at='';
+  if(roomId==='m8')vaultUpdate(dt);
+  if(roomId==='m1')swUpdate(dt);
+  swHud();
 }
 /* timing mini-game for the vault lock */
 const TM={i:null,hits:0,need:3,ok:null,z:40,p:0};
