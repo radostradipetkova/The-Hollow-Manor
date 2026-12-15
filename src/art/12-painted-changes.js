@@ -197,6 +197,18 @@ function beam(c,x,w){
   const g=b.createLinearGradient(0,0,W2,0);for(const[p,a]of[[0,0],[.12,.12],[.3,.7],[.5,1],[.7,.7],[.88,.12],[1,0]])g.addColorStop(p,'rgba(0,0,0,'+a+')');b.fillStyle=g;b.fillRect(0,0,W2,576);
   c.drawImage(BEAM,x,64,w,288)
 }
+function hzSteam(c,h,st,vert){
+  if(!st)return;const L=vert?h.h:h.w,calm=OPT.calm,at=(u,v)=>vert?[h.x+v,h.y+u]:[h.x+u,h.y+v],mid=(vert?h.w:h.h)/2;
+  c.save();
+  if(st===1){const b=calm?.8:.65+.35*Math.sin(time*TAU*2.2);
+    c.strokeStyle='rgba(222,230,226,'+(.34*b).toFixed(2)+')';c.lineWidth=1.3;c.strokeRect(h.x+1.5,h.y+1.5,h.w-3,h.h-3);
+    rect(c,h.x,h.y,h.w,h.h,'rgba(214,222,220,'+(.07*b).toFixed(3)+')');
+    const n=Math.round(L/14);for(let i=0;i<n;i++){const p=calm?(i*.37)%1:(time*1.5+i*.37)%1,u=(i+.5)*L/n,[x,y]=at(u,mid+Math.sin(i*5.1)*mid*.5);
+      steam(c,x,y-p*9,6+p*7,(.25+.3*Math.sin(p*Math.PI))*b*clamp((y-60)/20,0,1))}}
+  else{rect(c,h.x,h.y,h.w,h.h,'rgba(226,232,230,.13)');
+    const n=Math.round(L/8);for(let i=0;i<n;i++){const p=calm?(i*.618)%1:(time*1.1+i*.382)%1,u=(i*.618%1)*L,[x,y0]=at(u,vert?mid+Math.sin(i*7.3+time*2)*mid*.7:mid+Math.sin(i*5)*mid*.5),y=y0-p*26,r=14+p*20;
+      steam(c,x,y,r,Math.sin(p*Math.PI)*.42*clamp((y-r*.5-60)/26,0,1))}}
+  c.restore()}
 function hazards(c){
   const id=roomId,hz=HAZ[id];if(!hz)return;
   for(const h of hz()){
@@ -206,19 +218,22 @@ function hazards(c){
       else{vgrad(c,h.x,h.y-16,h.w,h.h+32,[[0,'rgba(110,150,210,0)'],[.5,'rgba(130,166,220,.26)'],[1,'rgba(110,150,210,0)']]);
         for(let q=0;q<3;q++){const p=[],y0=h.y+(q===2?15:8+q*14);for(let x=h.x+10;x<=h.x+h.w-10;x+=9)p.push([x,y0+(Math.random()-.5)*(q===2?20:7)]);line(c,p,'rgba(120,160,230,.28)',3.4);line(c,p,'rgba(226,236,255,.8)',.8)}}
       c.restore()}
-    else if(id==='m2'||id==='m6'){const v=id==='m2',L=v?h.h:h.w,n=Math.round(L/(on?9:34));if(!on&&!warn)continue;c.save();
-      for(let i=0;i<n;i++){const p=(time*(on?1.1:.8)+i*.382)%1,u=(i*.618%1)*L,x=v?h.x+h.w/2+Math.sin(i*7.3+time*2)*(on?11:7):h.x+u,y=(v?h.y+u:h.y+h.h/2+Math.sin(i*5)*7)-p*(on?26:16),r=(on?15:6)+p*(on?20:9);
-        steam(c,x,y,r,Math.sin(p*Math.PI)*(on?.34:.22)*clamp((y-r*.5-60)/26,0,1))}c.restore()}
+    else if(id==='m2'||id==='m6')hzSteam(c,h,h.a,id==='m2');
     else if(id==='m3'){const cx=h.x+h.w/2; /* a real beam: it shows you the room */
       c.save();c.globalCompositeOperation='lighter';if(PIMG.m3&&PIMG.m3.lit)beam(c,h.x-9,h.w+18);
       const g=c.createLinearGradient(h.x-9,0,h.x+h.w+9,0);for(const[q,a]of[[0,0],[.2,.06],[.5,.22],[.8,.06],[1,0]])g.addColorStop(q,'rgba(206,212,198,'+a+')');c.fillStyle=g;c.fillRect(h.x-9,64,h.w+18,288);
       const b=c.createLinearGradient(0,10,0,64);b.addColorStop(0,'rgba(230,232,212,.3)');b.addColorStop(1,'rgba(206,212,198,.07)');poly(c,[[cx-5,12],[cx+5,12],[h.x+h.w-4,64],[h.x+4,64]],b);rglow(c,cx,11,15,'250,246,220',.5);c.restore();piece(c,1,'lamp',cx-320)}
     else if(id==='m9'){const cx=h.x+h.w/2;
-      if(warn)for(let i=0;i<22;i++){const p=(time*1.3+i*.137)%1;circ(c,h.x+4+(i*17%(h.w-8)),h.y+p*h.h,.6+(i%3)*.3,'rgba(150,142,126,'+(1-p)*.7+')')}
+      if(warn||on){const b=OPT.calm?.8:.7+.3*Math.sin(time*TAU*2);c.save();
+        vgrad(c,h.x,h.y,h.w,h.h,[[0,'rgba(196,186,164,'+(on?.24:.1*b).toFixed(3)+')'],[1,'rgba(196,186,164,'+(on?.1:.03).toFixed(3)+')']]);
+        c.strokeStyle='rgba(206,196,172,'+(on?.32:.22*b).toFixed(2)+')';c.lineWidth=1;for(const x of[h.x+1,h.x+h.w-1])line(c,[[x,h.y],[x,h.y+h.h]],c.strokeStyle,1);
+        for(let i=0;i<(on?26:18);i++){const p=OPT.calm?(i*.137)%1:(time*(on?1.9:1.2)+i*.137)%1,x=h.x+4+(i*17%(h.w-8));line(c,[[x,h.y+p*h.h-6],[x,h.y+p*h.h]],'rgba(214,204,182,'+((1-p*.6)*(on?.7:.55)).toFixed(2)+')',on?1.4:1)}
+        rglow(c,cx,h.y+6,h.w*.7,'210,200,176',on?.3:.18*b);c.restore()}
       if(on){for(let i=0;i<10;i++){const p=(time*1.9+i*.19)%1,x=h.x+6+(i*23%(h.w-12)),y=h.y-8+p*(h.h-6);c.save();const q=c.createLinearGradient(0,y-30,0,y);q.addColorStop(0,'rgba(150,144,128,0)');q.addColorStop(1,'rgba(150,144,128,.14)');poly(c,[[x-.4,y-30],[x+.4,y-30],[x+3,y],[x-3,y]],q);c.translate(x,y);c.rotate(p*7+i);piece(c,0,'rub'+i%3,-143,-194);c.globalAlpha=.4;piece(c,1,'rub'+i%3,-143,-194);c.restore()}steam(c,cx,h.y+h.h-12,34,.16)}}
   }
 }
-for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}
+function hzWrap(id){const m=PMORE[id]=PMORE[id]||{};if(m.over&&m.over.hz)return;const f=m.over,g=c=>{if(f)f(c);hazards(c)};g.hz=1;m.over=g}
+for(const id in HAZ)hzWrap(id);
 /* ----- the reveal: the same glass, seen closer (art-source/reveal.py) ----- */
 let RVP=null;
 /* true once its pictures are here; until then, or if one is missing, the drawn version plays */

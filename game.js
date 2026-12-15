@@ -2650,6 +2650,7 @@ function mazeUpdate(dt){
   if(roomId==='m4')chapelUpdate(dt);
   if(roomId==='m8')vaultUpdate(dt);
   if(roomId==='m1')swUpdate(dt);
+  hzSound(dt);
   if(/^e[1-4]$/.test(roomId))eUpdate(dt);
   swHud();
   if(roomId==='base'&&T.dsc!==2)T.dsc=2;  /* older saves that reached the basement never walk the descent */
@@ -2769,7 +2770,7 @@ function hint8(){
   const p=T.parts||[],n=p.filter(Boolean).length;let t;
   if(roomId==='m4'&&!T.p4){T.h4=(T.h4||0)+1;const g=(T.cw4||[]).filter(Boolean).length;t=T.bal?'The altar has opened. Take what lies beneath the stone woman.':g<4?'Four stone weights stand on pedestals around the chapel. You have '+g+' of them.':['Read the altar, then study the drawing on the slate beside the scales.','The farther a weight hangs from the fulcrum, the more it pulls.','The outer hooks pull twice as hard as the inner ones. Hang all four stones, find an order where both sides pull the same, then pull the lever.'][Math.min(2,T.h4-1)]}
   else if(roomId==='m1'&&!T.p1){T.h1=(T.h1||0)+1;const v=swS(),n=v.ss.filter(Boolean).length,c=swCarry().length;t=T.mopen?'The compartment under the master cabinet is open. Take the casing.':n===4?'All four substations live. Open the master cabinet and set each heavy cable on the terminal marked with its numeral, then throw the breaker.':['Each exchange board on the north wall is a substation. Open one and read its plaque: it names the four wires it needs. '+n+' of 4 repaired.',c?'You carry '+c+' wires. If they are not all for one substation, the cable drum by the west wall lays them back where they lay.':'Wires on a live plate can only be taken standing on the plate while it is dead. A dead plate has dark corner lamps; amber pulses and sparks mean it wakes in a moment.','With the right four in hand, Begin repair, then plug each wire into the socket tagged with its code, and Energize.'][Math.min(2,T.h1-1)]}
-  else if(roomId==='m8'&&!T.p8){T.h8=(T.h8||0)+1;const v=vState(),open=v.vb.map((b,k)=>b?-1:k).filter(k=>k>=0),lie=v.vb.findIndex(b=>b===1);t=T.vopen?'The vault is open. Take the steel axle from the cloth inside.':lie>=0?'The '+VBOX[lie]+' lockbox is open. Take its seal.':open.length?['Three lockboxes stand along the north wall. Each one hides a seal for the vault door.',{0:'The brass dial: match the rings to the small engraving on its lid, and to the notch at the top.',1:'The iron box: watch each lamp and listen. Press only when the pointer sits between the brass jaws.',2:'The banded box: follow the schematic. The groove narrows as it goes, so a wide end must meet a wide end.'}[open[0]]][Math.min(1,T.h8-1)]:'Set each seal in the hollow of its own shape, then turn the wheel all the way round.'}
+  else if(roomId==='m8'&&!T.p8){T.h8=(T.h8||0)+1;const v=vState(),open=v.vb.map((b,k)=>b?-1:k).filter(k=>k>=0),lie=v.vb.findIndex(b=>b===1);t=T.vopen?'The vault is open. Take the steel axle from the cloth inside.':lie>=0?'The '+VBOX[lie]+' lockbox is open. Take its seal.':open.length?['Three lockboxes stand along the north wall. Each one hides a seal for the vault door.',{0:'The brass dial: match the rings to the small engraving on its lid, and to the notch at the top.',1:'The iron box: watch each lamp and listen. Press only when the pointer sits between the brass jaws.',2:'The banded box: follow the schematic. Slide the plates until one unbroken groove runs from the bolt housing to the catch, and leave the catch\u2019s square empty.'}[open[0]]][Math.min(1,T.h8-1)]:'Set each seal in the hollow of its own shape, then turn the wheel all the way round.'}
   else if((roomId==='m9'||/^e[1-4]$/.test(roomId))&&!T.p9)t=hint9();
   else if(roomId==='mstairs'&&T.dsc!==2&&(T.parts||[]).filter(Boolean).length>=10)t='Go down the staircase. She walks on her own: steer her around the gaps, and watch for cracks and falling stone ahead. Each landing is a fresh start.';
   else if(roomId==='m6'&&!T.p6){T.h6=(T.h6||0)+1;t=T.gdone?'The roots have let go of the stone chest by the north wall. Take what lies inside.':['Read the gardener’s notes on the north wall. Begin with the flower the notes are surest about.','White needs one. Red is twice white. All five are different and add up to fifteen, so the other three share what is left.','Purple, yellow and blue use the three amounts that remain. Blue is the largest of them: two more than purple, and yellow sits one below blue.'][Math.min(2,T.h6-1)]}
@@ -4523,6 +4524,18 @@ function beam(c,x,w){
   const g=b.createLinearGradient(0,0,W2,0);for(const[p,a]of[[0,0],[.12,.12],[.3,.7],[.5,1],[.7,.7],[.88,.12],[1,0]])g.addColorStop(p,'rgba(0,0,0,'+a+')');b.fillStyle=g;b.fillRect(0,0,W2,576);
   c.drawImage(BEAM,x,64,w,288)
 }
+function hzSteam(c,h,st,vert){
+  if(!st)return;const L=vert?h.h:h.w,calm=OPT.calm,at=(u,v)=>vert?[h.x+v,h.y+u]:[h.x+u,h.y+v],mid=(vert?h.w:h.h)/2;
+  c.save();
+  if(st===1){const b=calm?.8:.65+.35*Math.sin(time*TAU*2.2);
+    c.strokeStyle='rgba(222,230,226,'+(.34*b).toFixed(2)+')';c.lineWidth=1.3;c.strokeRect(h.x+1.5,h.y+1.5,h.w-3,h.h-3);
+    rect(c,h.x,h.y,h.w,h.h,'rgba(214,222,220,'+(.07*b).toFixed(3)+')');
+    const n=Math.round(L/14);for(let i=0;i<n;i++){const p=calm?(i*.37)%1:(time*1.5+i*.37)%1,u=(i+.5)*L/n,[x,y]=at(u,mid+Math.sin(i*5.1)*mid*.5);
+      steam(c,x,y-p*9,6+p*7,(.25+.3*Math.sin(p*Math.PI))*b*clamp((y-60)/20,0,1))}}
+  else{rect(c,h.x,h.y,h.w,h.h,'rgba(226,232,230,.13)');
+    const n=Math.round(L/8);for(let i=0;i<n;i++){const p=calm?(i*.618)%1:(time*1.1+i*.382)%1,u=(i*.618%1)*L,[x,y0]=at(u,vert?mid+Math.sin(i*7.3+time*2)*mid*.7:mid+Math.sin(i*5)*mid*.5),y=y0-p*26,r=14+p*20;
+      steam(c,x,y,r,Math.sin(p*Math.PI)*.42*clamp((y-r*.5-60)/26,0,1))}}
+  c.restore()}
 function hazards(c){
   const id=roomId,hz=HAZ[id];if(!hz)return;
   for(const h of hz()){
@@ -4532,19 +4545,22 @@ function hazards(c){
       else{vgrad(c,h.x,h.y-16,h.w,h.h+32,[[0,'rgba(110,150,210,0)'],[.5,'rgba(130,166,220,.26)'],[1,'rgba(110,150,210,0)']]);
         for(let q=0;q<3;q++){const p=[],y0=h.y+(q===2?15:8+q*14);for(let x=h.x+10;x<=h.x+h.w-10;x+=9)p.push([x,y0+(Math.random()-.5)*(q===2?20:7)]);line(c,p,'rgba(120,160,230,.28)',3.4);line(c,p,'rgba(226,236,255,.8)',.8)}}
       c.restore()}
-    else if(id==='m2'||id==='m6'){const v=id==='m2',L=v?h.h:h.w,n=Math.round(L/(on?9:34));if(!on&&!warn)continue;c.save();
-      for(let i=0;i<n;i++){const p=(time*(on?1.1:.8)+i*.382)%1,u=(i*.618%1)*L,x=v?h.x+h.w/2+Math.sin(i*7.3+time*2)*(on?11:7):h.x+u,y=(v?h.y+u:h.y+h.h/2+Math.sin(i*5)*7)-p*(on?26:16),r=(on?15:6)+p*(on?20:9);
-        steam(c,x,y,r,Math.sin(p*Math.PI)*(on?.34:.22)*clamp((y-r*.5-60)/26,0,1))}c.restore()}
+    else if(id==='m2'||id==='m6')hzSteam(c,h,h.a,id==='m2');
     else if(id==='m3'){const cx=h.x+h.w/2; /* a real beam: it shows you the room */
       c.save();c.globalCompositeOperation='lighter';if(PIMG.m3&&PIMG.m3.lit)beam(c,h.x-9,h.w+18);
       const g=c.createLinearGradient(h.x-9,0,h.x+h.w+9,0);for(const[q,a]of[[0,0],[.2,.06],[.5,.22],[.8,.06],[1,0]])g.addColorStop(q,'rgba(206,212,198,'+a+')');c.fillStyle=g;c.fillRect(h.x-9,64,h.w+18,288);
       const b=c.createLinearGradient(0,10,0,64);b.addColorStop(0,'rgba(230,232,212,.3)');b.addColorStop(1,'rgba(206,212,198,.07)');poly(c,[[cx-5,12],[cx+5,12],[h.x+h.w-4,64],[h.x+4,64]],b);rglow(c,cx,11,15,'250,246,220',.5);c.restore();piece(c,1,'lamp',cx-320)}
     else if(id==='m9'){const cx=h.x+h.w/2;
-      if(warn)for(let i=0;i<22;i++){const p=(time*1.3+i*.137)%1;circ(c,h.x+4+(i*17%(h.w-8)),h.y+p*h.h,.6+(i%3)*.3,'rgba(150,142,126,'+(1-p)*.7+')')}
+      if(warn||on){const b=OPT.calm?.8:.7+.3*Math.sin(time*TAU*2);c.save();
+        vgrad(c,h.x,h.y,h.w,h.h,[[0,'rgba(196,186,164,'+(on?.24:.1*b).toFixed(3)+')'],[1,'rgba(196,186,164,'+(on?.1:.03).toFixed(3)+')']]);
+        c.strokeStyle='rgba(206,196,172,'+(on?.32:.22*b).toFixed(2)+')';c.lineWidth=1;for(const x of[h.x+1,h.x+h.w-1])line(c,[[x,h.y],[x,h.y+h.h]],c.strokeStyle,1);
+        for(let i=0;i<(on?26:18);i++){const p=OPT.calm?(i*.137)%1:(time*(on?1.9:1.2)+i*.137)%1,x=h.x+4+(i*17%(h.w-8));line(c,[[x,h.y+p*h.h-6],[x,h.y+p*h.h]],'rgba(214,204,182,'+((1-p*.6)*(on?.7:.55)).toFixed(2)+')',on?1.4:1)}
+        rglow(c,cx,h.y+6,h.w*.7,'210,200,176',on?.3:.18*b);c.restore()}
       if(on){for(let i=0;i<10;i++){const p=(time*1.9+i*.19)%1,x=h.x+6+(i*23%(h.w-12)),y=h.y-8+p*(h.h-6);c.save();const q=c.createLinearGradient(0,y-30,0,y);q.addColorStop(0,'rgba(150,144,128,0)');q.addColorStop(1,'rgba(150,144,128,.14)');poly(c,[[x-.4,y-30],[x+.4,y-30],[x+3,y],[x-3,y]],q);c.translate(x,y);c.rotate(p*7+i);piece(c,0,'rub'+i%3,-143,-194);c.globalAlpha=.4;piece(c,1,'rub'+i%3,-143,-194);c.restore()}steam(c,cx,h.y+h.h-12,34,.16)}}
   }
 }
-for(const id in HAZ){const m=PMORE[id]=PMORE[id]||{},f=m.over;m.over=c=>{if(f)f(c);hazards(c)}}
+function hzWrap(id){const m=PMORE[id]=PMORE[id]||{};if(m.over&&m.over.hz)return;const f=m.over,g=c=>{if(f)f(c);hazards(c)};g.hz=1;m.over=g}
+for(const id in HAZ)hzWrap(id);
 /* ----- the reveal: the same glass, seen closer (art-source/reveal.py) ----- */
 let RVP=null;
 /* true once its pictures are here; until then, or if one is missing, the drawn version plays */
@@ -5050,7 +5066,14 @@ const VR0=[5,2,7];                      /* the brass dial's scrambled rings, inn
 const VPS=[0,1,2,5,4,3,6,7];            /* the cell each sliding plate belongs in, along the groove */
 const VPMOV='ULULDRDLUR';               /* the moves of the gap that scramble the plates */
 function vpScramble(){const d={U:-3,D:3,L:-1,R:1},c=Array(9).fill(-1);let e=8;VPS.forEach((cell,p)=>c[cell]=p);VPMOV.split('').forEach(m=>{const n=e+d[m];c[e]=c[n];c[n]=-1;e=n});return c}
-const vpSolved=c=>VPS.every((cell,p)=>c[cell]===p)&&c[8]===-1;
+/* the bolt follows whatever groove the plates make: in from the housing on the left of the first cell, out into the
+   catch in the last cell, which must stand empty. Plates that look alike are alike; only the groove is checked. */
+function vpTrace(c){
+  if(c[8]!==-1)return null;const step={L:-1,R:1,T:-3,B:3},opp={L:'R',R:'L',T:'B',B:'T'},out=[];let cell=0,inn='L';
+  for(let n=0;n<8;n++){const p=c[cell];if(p==null||p<0)return null;const sd=vpPath(p);if(!sd.includes(inn))return null;const ex=sd[0]===inn?sd[1]:sd[0];out.push(cell);
+    const q=cell%3,nx=cell+step[ex];if((ex==='L'&&q===0)||(ex==='R'&&q===2)||nx<0||nx>8)return null;if(nx===8)return out;if(out.includes(nx))return null;cell=nx;inn=opp[ex]}
+  return null}
+const vpSolved=c=>!!vpTrace(c);
 const vState=()=>{if(!Array.isArray(T.vb)||T.vb.length!==3)T.vb=[0,0,0];if(!Array.isArray(T.vr)||T.vr.length!==3)T.vr=VR0.slice();
   if(!Array.isArray(T.vp)||T.vp.length!==9)T.vp=vpScramble();if(!Array.isArray(T.vs)||T.vs.length!==3)T.vs=[-1,-1,-1];return T};
 const vHave=k=>vState().vb[k]===2&&!T.vs.includes(k);
@@ -5245,7 +5268,7 @@ function openTumblers(){
 const VPX=200,VPY=56,VPC=88,VP={anim:null,slide:null,raf:0};
 const vpSide=(a,b)=>b===a-3?'T':b===a+3?'B':b===a-1?'L':'R';
 function vpPath(p){const cell=VPS[p],from=p?VPS[p-1]:-1,to=p<7?VPS[p+1]:8;return[from<0?'L':vpSide(cell,from),vpSide(cell,to)]}
-const VPPT={L:[0,44],R:[88,44],T:[44,0],B:[44,88]},vpW=p=>15-p*1.3;
+const VPPT={L:[0,44],R:[88,44],T:[44,0],B:[44,88]},vpW=p=>10;
 function vpPlate(c,p,x,y,small){
   const s=small?small/VPC:1;c.save();c.translate(x,y);c.scale(s,s);
   const g=c.createLinearGradient(0,0,VPC,VPC);g.addColorStop(0,'#a97a45');g.addColorStop(1,'#5a3a1c');rr(c,2,2,VPC-4,VPC-4,6,g);
@@ -5257,7 +5280,6 @@ function vpPlate(c,p,x,y,small){
   c.strokeStyle='#1c0f05';c.lineWidth=w0;c.beginPath();c.moveTo(...A);c.lineTo(...M);c.stroke();c.lineWidth=w1;c.beginPath();c.moveTo(...N);c.lineTo(...B);c.stroke();
   c.lineWidth=(w0+w1)/2;c.beginPath();c.moveTo(...M);c.quadraticCurveTo(44,44,...N);c.stroke();
   c.lineCap='round';c.lineWidth=(w0+w1)/2;c.beginPath();c.moveTo(...M);c.quadraticCurveTo(44,44,...N);c.stroke();
-  txt(c,['I','II','III','IV','V','VI','VII','VIII'][p],a==='L'||b==='L'?72:16,a==='T'||b==='T'?80:18,small?16:12,'rgba(255,225,180,.7)',F_OLD,'center');
   for(const[q,r]of[[10,10],[78,10],[10,78],[78,78]])circ(c,q,r,2.4,'rgba(30,16,6,.7)');
   c.restore();
 }
@@ -5291,7 +5313,7 @@ function vpDraw(el,now){
     c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x+5,y+7,VPC-6,VPC-6);vpPlate(c,p,x,y)});
   if(sl&&ps>=1)VP.slide=null;
   const a=VP.anim;
-  if(a){const p=clamp((now-a)/2.2,0,1),pts=[[VPX-26,VPY+44],...VPS.map(cell=>[cx(cell)+44,cy(cell)+44]),[cx(8)+44,cy(8)+44]],L=pts.length-1,f=Math.min(1,p/.8)*L,k=Math.min(L-1,Math.floor(f)),t=f-k;
+  if(a){const p=clamp((now-a)/2.2,0,1),pts=[[VPX-26,VPY+44],...(vpTrace(T.vp)||VPS).map(cell=>[cx(cell)+44,cy(cell)+44]),[cx(8)+44,cy(8)+44]],L=pts.length-1,f=Math.min(1,p/.8)*L,k=Math.min(L-1,Math.floor(f)),t=f-k;
     const bx=pts[k][0]+(pts[k+1][0]-pts[k][0])*t,by=pts[k][1]+(pts[k+1][1]-pts[k][1])*t;
     c.strokeStyle='rgba(232,207,134,.35)';c.lineWidth=4;c.lineCap='round';c.beginPath();pts.slice(0,k+1).forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.lineTo(bx,by);c.stroke();
     circ(c,bx,by,8,'#8a6a35');circ(c,bx-2,by-2,4,'#e8cf86');
@@ -5314,7 +5336,7 @@ function openPlates(){
     el.cv.addEventListener('pointerdown',e=>{const[x,y]=el.pos(e),q=Math.floor((x-VPX)/VPC),r=Math.floor((y-VPY)/VPC);if(q<0||q>2||r<0||r>2)return;vpMove(r*3+q)});}
   VP.anim=null;VP.slide=null;
   el.out.textContent='Eight bronze plates in an iron frame, each etched with a piece of a groove. One square is empty.';
-  el.cv.setAttribute('aria-label','A three by three frame holding eight etched plates numbered one to eight in Roman numerals, with one gap. The schematic shows the groove running along the top row left to right, back along the middle row, then along the bottom row to the bottom right corner.');
+  el.cv.setAttribute('aria-label','A three by three frame holding eight bronze plates, each etched with a straight or a bent piece of groove, with one gap. The schematic shows the groove running in from the bolt housing on the left, along the top row left to right, back along the middle row, then along the bottom row to the catch in the bottom right corner, which must stand empty.');
   openModal('vpBox',code=>{if(code==='Escape'){closeModal();return}const e=T.vp.indexOf(-1),r=e/3|0,q=e%3;
     if(code==='ArrowUp'&&r<2)vpMove(e+3);else if(code==='ArrowDown'&&r>0)vpMove(e-3);else if(code==='ArrowLeft'&&q<2)vpMove(e+1);else if(code==='ArrowRight'&&q>0)vpMove(e-1)});
   vxLoop('vpBox',VP,(dt,now)=>vpDraw(el,now));
@@ -5464,7 +5486,8 @@ const SBX=[44,140,388,486],SBN=['I','II','III','IV'];
 /* the four sockets of each substation, left to right and top to bottom: which of its four wires each one is tagged for */
 const SBSOCK=[[2,0,3,1],[1,3,0,2],[3,1,2,0],[0,2,1,3]];
 const MBUS=[2,0,3,1];                                       /* the master bus terminals, left to right: III, I, IV, II */
-const swHaz=()=>[{x:34,y:128,w:572,h:30,a:pulse(2.6,1.0,0)},{x:34,y:228,w:572,h:30,a:pulse(2.6,1.0,1.3)},...SWPATCH.map(([x,y,p,o,f])=>({x,y,w:40,h:32,a:pulse(p,o,f),patch:1}))];
+/* the plates are fed by the dead circuits: once the master breaker is home they are dead for good, drawn or not */
+const swHaz=()=>T.mopen||T.p1?[]:[{x:34,y:128,w:572,h:30,a:pulse(2.6,1.0,0)},{x:34,y:228,w:572,h:30,a:pulse(2.6,1.0,1.3)},...SWPATCH.map(([x,y,p,o,f])=>({x,y,w:40,h:32,a:pulse(p,o,f),patch:1}))];
 const swS=()=>{if(!Array.isArray(T.wf)||T.wf.length!==16)T.wf=Array(16).fill(0);if(!Array.isArray(T.ss)||T.ss.length!==4)T.ss=[0,0,0,0];
   if(!Array.isArray(T.mc)||T.mc.length!==4)T.mc=[0,0,0,0];if(!Array.isArray(T.mb)||T.mb.length!==4)T.mb=[-1,-1,-1,-1];return T};
 const swCarry=()=>swS().wf.map((v,i)=>v===1?i:-1).filter(i=>i>=0);
@@ -5548,7 +5571,7 @@ function sbArt(k){
 }
 function sbDraw(el,now){
   const c=el.cx,k=SB.k,done=swS().ss[k];c.drawImage(sbArt(k),0,0,SBW,SBH);
-  const fix=SB.mode==='fix',tray=fix?SB.batch.filter(i=>!SB.conn[i]&&i!==SB.held):swCarry();
+  const fix=SB.mode==='fix',tray=fix?SB.batch.filter(i=>SB.conn[i]==null&&i!==SB.held):swCarry();
   /* wires already plugged in (or the finished repair): each runs from its socket into the junction */
   const conn=done?Object.fromEntries(swNeed(k).map((w,j)=>[w,sbSock(k,j)])):SB.conn;
   for(const w in conn){const A=sbT(conn[w]);swCable(c,SWW[w][2],A[0],A[1],SBJ[0]+(A[0]<SBJ[0]?-20:20),SBJ[1]+(A[1]<SBJ[1]?-10:10),4,26);circ(c,A[0],A[1],7,'#8a6a35');circ(c,A[0]-1,A[1]-1,3,'#e8cf86')}
@@ -5623,7 +5646,10 @@ function openSubstation(k){
     if(code==='Digit0'||code==='Numpad0'){SB.held=-1;return}
     const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m||SB.mode!=='fix')return;const n=+m[1]-1;
     if(SB.held<0){if(SB.batch[n]!=null){sbPick(SB.batch[n]);SB.px=SBTRAY[n];SB.py=SBTY-30}}else{sbTerm(n);const P=sbT(n);SB.px=P[0];SB.py=P[1]+30}});
-  vxLoop('sbBox',SB,(dt,now)=>{for(const s of SB.spk){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=500*dt;s.l-=dt}SB.spk=SB.spk.filter(s=>s.l>0);sbDraw(el,now)});
+  SB.sig='';vxLoop('sbBox',SB,(dt,now)=>{for(const s of SB.spk){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=500*dt;s.l-=dt}SB.spk=SB.spk.filter(s=>s.l>0);
+    /* draw only when something on the panel has changed */
+    const g=SB.anim||SB.spk.length?'':[SB.k,SB.mode,SB.held,JSON.stringify(SB.conn),SB.batch.join(),T.wf.join(),T.ss.join(),T.mc.join(),SB.held>=0?Math.round(SB.px)+','+Math.round(SB.py):''].join('|');
+    if(g&&g===SB.sig)return;SB.sig=g;sbDraw(el,now)});
   SB.stop=()=>{if(SB.mode==='fix'){sbReturn();say('Left unfinished, the circuit throws off its conductors. They lie back where you found them.',5);noise(.2,.1,2000)}};
 }
 
@@ -5711,7 +5737,7 @@ function openMaster(){
     if(code==='Digit0'||code==='Numpad0'){MB.held=-1;return}
     const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m)return;const n=+m[1]-1;
     if(MB.held<0){mbPick(n);MB.px=MBTRAY[n];MB.py=MBTY-40}else mbPlace(n)});
-  vxLoop('mbBox',MB,(dt,now)=>mbDraw(el,now));
+  MB.sig='';vxLoop('mbBox',MB,(dt,now)=>{const g=MB.anim||T.mopen?'':[MB.held,MB.lev,T.mb.join(),T.mc.join(),T.ss.join(),MB.held>=0?Math.round(MB.px)+','+Math.round(MB.py):''].join('|');if(g&&g===MB.sig)return;MB.sig=g;mbDraw(el,now)});
 }
 
 /* ---------- the room ---------- */
@@ -6264,8 +6290,7 @@ function eFx(c,fb){
   if(roomId==='e2'){E2ROW.forEach((y,r)=>{const a=e2Live(r);if(a===2&&EFX.s2[r]!==2)noise(1.6,.08,2600);EFX.s2[r]=a;
     E2X.forEach((x,ci)=>{if(ci===E2STONE[r]){if(!fb)return;rr(c,x+6,y+5,48,34,6,'rgba(120,116,104,.55)');line(c,[[x+10,y+9],[x+50,y+9]],'rgba(200,190,170,.25)',1);return}
       if(fb)for(let k=0;k<4;k++)rect(c,x+10,y+9+k*8,40,3,'rgba(8,10,10,.8)');
-      if(a===1)for(let k=0;k<5;k++){const p=(time*.9+k*.21+ci*.3)%1;steam(c,x+12+k*9,y+30-p*16,4+p*5,Math.sin(p*Math.PI)*.25)}
-      if(a===2)for(let k=0;k<7;k++){const p=(time*1.2+k*.17+ci*.23)%1;steam(c,x+8+(k*7%44),y+36-p*30,10+p*14,Math.sin(p*Math.PI)*.3)}})})}
+      hzSteam(c,{x:x+4,y:y+4,w:52,h:36},a,false);})})}
   if(roomId==='e3'&&E3.a>0){c.save();c.globalAlpha=E3.a*.9;const x=E3.x,y=E3.y;
     const g=c.createRadialGradient(x,y,2,x,y,24);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(.6,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x-26,y-40,52,60);
     poly(c,[[x-7,y+12],[x-9,y-14],[x-4,y-26],[x+4,y-26],[x+9,y-14],[x+7,y+12]],'rgba(2,2,3,.92)');circ(c,x,y-30,6,'rgba(2,2,3,.92)');
@@ -6294,6 +6319,18 @@ PSTATE.e4={hopen:()=>!!e9S().e4&&!e9S().tok[3],hempty:()=>!!e9S().tok[3]};
 {const m=PMORE.e3,o=m.over;m.over=c=>{o(c);const n=e9S().e3|0;if(n<4)[[81,327],[119,327],[81,341],[119,341]].slice(n).forEach(([x,y])=>{circ(c,x,y,2.2,'#8a8478');circ(c,x-.5,y-.5,.9,'#d8d0c0')})}}
 /* without the paintings, the bulkheads and crates still need to be seen */
 for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{rect(c,q.x,q.y,q.w,q.h,id==='e2'?'#0a1212':'#2a2926');rect(c,q.x,q.y,q.w,3,'#3e3c38')};
+/* a room's overlay may be replaced by a later puzzle; its floor hazards must still be drawn, every frame they can hurt */
+for(const id in HAZ)if(id!=='m1'&&!/^e[1-4]$/.test(id))hzWrap(id);
+/* the sound of a timed hazard, so it can be heard as well as seen (never instead of seen): steam hisses in the
+   boiler room and the greenhouse, stone rumbles in the shaft. Louder the nearer you stand; a burst as each one wakes. */
+const HZS={t:0,last:{}};
+function hzSound(dt){
+  const kind={m2:'steam',m6:'steam',m9:'stone'}[roomId],hz=HAZ[roomId];if(!kind||!hz||mode!=='play')return;
+  HZS.t-=dt;let d=1e9,wake=0;const last=HZS.last[roomId]||(HZS.last[roomId]=[]);
+  hz().forEach((h,n)=>{if(h.a===2){const dx=Math.max(h.x-player.x,0,player.x-h.x-h.w),dy=Math.max(h.y-player.y,0,player.y-h.y-h.h);d=Math.min(d,Math.hypot(dx,dy));if(last[n]!=null&&last[n]!==2)wake=Math.max(wake,1-Math.min(1,Math.hypot(dx,dy)/260))}last[n]=h.a});
+  if(wake>0)kind==='steam'?noise(.35,.16*wake+.02,2400):noise(.5,.14*wake+.02,420);
+  if(d<200&&HZS.t<=0){const v=1-d/200;HZS.t=.16;kind==='steam'?noise(.2,.05*v,1500):noise(.18,.03*v,300)}
+}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
@@ -6613,8 +6650,8 @@ function draw(){
   if(flash>0)rect(ctx,0,0,W,H,'rgba(110,8,10,'+flash*(OPT.calm?.3:.62)+')');
   finish();
   if(roomT>0&&mode==='play'){
-    ctx.save();ctx.globalAlpha=clamp(roomT,0,1)*clamp((3-roomT)*2.4,0,1);ctx.font='23px '+F_OLD;ctx.textAlign='center';ctx.fillStyle='#efe4cc';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=12;ctx.fillText(room().name,W/2,H-88);ctx.shadowBlur=0;
-    const w=ctx.measureText(room().name).width/2+10,g=ctx.createLinearGradient(W/2-w,0,W/2+w,0);g.addColorStop(0,'rgba(201,162,74,0)');g.addColorStop(.5,'rgba(201,162,74,.8)');g.addColorStop(1,'rgba(201,162,74,0)');ctx.fillStyle=g;ctx.fillRect(W/2-w,H-78,w*2,1);ctx.restore();
+    ctx.save();ctx.globalAlpha=clamp(roomT,0,1)*clamp((3-roomT)*2.4,0,1);ctx.font='23px '+F_OLD;ctx.textAlign='center';ctx.fillStyle='#efe4cc';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=12;const ty=HAZ[roomId]?40:H-88;ctx.fillText(room().name,W/2,ty);ctx.shadowBlur=0;
+    const w=ctx.measureText(room().name).width/2+10,g=ctx.createLinearGradient(W/2-w,0,W/2+w,0);g.addColorStop(0,'rgba(201,162,74,0)');g.addColorStop(.5,'rgba(201,162,74,.8)');g.addColorStop(1,'rgba(201,162,74,0)');ctx.fillStyle=g;ctx.fillRect(W/2-w,ty+10,w*2,1);ctx.restore();
   }
   if(fade>0)rect(ctx,0,0,W,H,'rgba(2,1,3,'+Math.min(1,fade)+')');
 }
@@ -6943,11 +6980,14 @@ $('vol').oninput=e=>{vol=OPT.vol=e.target.value/100;saveOpts();if(master&&!muted
 
 /* ================= LOOP ================= */
 reset();
-let last=performance.now();
+let last=performance.now(),STILL='';
 function frame(t){
   const dt=Math.min(.05,(t-last)/1000);last=t;
   const view=modal&&modal.id==='hand'?'reveal':mode;if(document.body.dataset.mode!==view)document.body.dataset.mode=view;
-  update(dt);stepFx(dt);soundscape(dt);draw();
+  update(dt);stepFx(dt);soundscape(dt);
+  /* a close-up that fills the screen is drawn by its own loop: the room behind it is drawn once, then left still */
+  const cover=mode==='modal'&&modal&&modal.id&&(()=>{const e=document.getElementById(modal.id);return e&&e.querySelector('canvas.bench')?modal.id:''})();
+  if(!cover||cover!==STILL)draw();STILL=cover||'';
   if(mode==='play'||mode==='modal'){
     autosaveClock+=dt;
     if(autosaveClock>=4){autosaveClock=0;saveGame()}

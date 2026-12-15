@@ -7,7 +7,14 @@ const VR0=[5,2,7];                      /* the brass dial's scrambled rings, inn
 const VPS=[0,1,2,5,4,3,6,7];            /* the cell each sliding plate belongs in, along the groove */
 const VPMOV='ULULDRDLUR';               /* the moves of the gap that scramble the plates */
 function vpScramble(){const d={U:-3,D:3,L:-1,R:1},c=Array(9).fill(-1);let e=8;VPS.forEach((cell,p)=>c[cell]=p);VPMOV.split('').forEach(m=>{const n=e+d[m];c[e]=c[n];c[n]=-1;e=n});return c}
-const vpSolved=c=>VPS.every((cell,p)=>c[cell]===p)&&c[8]===-1;
+/* the bolt follows whatever groove the plates make: in from the housing on the left of the first cell, out into the
+   catch in the last cell, which must stand empty. Plates that look alike are alike; only the groove is checked. */
+function vpTrace(c){
+  if(c[8]!==-1)return null;const step={L:-1,R:1,T:-3,B:3},opp={L:'R',R:'L',T:'B',B:'T'},out=[];let cell=0,inn='L';
+  for(let n=0;n<8;n++){const p=c[cell];if(p==null||p<0)return null;const sd=vpPath(p);if(!sd.includes(inn))return null;const ex=sd[0]===inn?sd[1]:sd[0];out.push(cell);
+    const q=cell%3,nx=cell+step[ex];if((ex==='L'&&q===0)||(ex==='R'&&q===2)||nx<0||nx>8)return null;if(nx===8)return out;if(out.includes(nx))return null;cell=nx;inn=opp[ex]}
+  return null}
+const vpSolved=c=>!!vpTrace(c);
 const vState=()=>{if(!Array.isArray(T.vb)||T.vb.length!==3)T.vb=[0,0,0];if(!Array.isArray(T.vr)||T.vr.length!==3)T.vr=VR0.slice();
   if(!Array.isArray(T.vp)||T.vp.length!==9)T.vp=vpScramble();if(!Array.isArray(T.vs)||T.vs.length!==3)T.vs=[-1,-1,-1];return T};
 const vHave=k=>vState().vb[k]===2&&!T.vs.includes(k);
@@ -202,7 +209,7 @@ function openTumblers(){
 const VPX=200,VPY=56,VPC=88,VP={anim:null,slide:null,raf:0};
 const vpSide=(a,b)=>b===a-3?'T':b===a+3?'B':b===a-1?'L':'R';
 function vpPath(p){const cell=VPS[p],from=p?VPS[p-1]:-1,to=p<7?VPS[p+1]:8;return[from<0?'L':vpSide(cell,from),vpSide(cell,to)]}
-const VPPT={L:[0,44],R:[88,44],T:[44,0],B:[44,88]},vpW=p=>15-p*1.3;
+const VPPT={L:[0,44],R:[88,44],T:[44,0],B:[44,88]},vpW=p=>10;
 function vpPlate(c,p,x,y,small){
   const s=small?small/VPC:1;c.save();c.translate(x,y);c.scale(s,s);
   const g=c.createLinearGradient(0,0,VPC,VPC);g.addColorStop(0,'#a97a45');g.addColorStop(1,'#5a3a1c');rr(c,2,2,VPC-4,VPC-4,6,g);
@@ -214,7 +221,6 @@ function vpPlate(c,p,x,y,small){
   c.strokeStyle='#1c0f05';c.lineWidth=w0;c.beginPath();c.moveTo(...A);c.lineTo(...M);c.stroke();c.lineWidth=w1;c.beginPath();c.moveTo(...N);c.lineTo(...B);c.stroke();
   c.lineWidth=(w0+w1)/2;c.beginPath();c.moveTo(...M);c.quadraticCurveTo(44,44,...N);c.stroke();
   c.lineCap='round';c.lineWidth=(w0+w1)/2;c.beginPath();c.moveTo(...M);c.quadraticCurveTo(44,44,...N);c.stroke();
-  txt(c,['I','II','III','IV','V','VI','VII','VIII'][p],a==='L'||b==='L'?72:16,a==='T'||b==='T'?80:18,small?16:12,'rgba(255,225,180,.7)',F_OLD,'center');
   for(const[q,r]of[[10,10],[78,10],[10,78],[78,78]])circ(c,q,r,2.4,'rgba(30,16,6,.7)');
   c.restore();
 }
@@ -248,7 +254,7 @@ function vpDraw(el,now){
     c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x+5,y+7,VPC-6,VPC-6);vpPlate(c,p,x,y)});
   if(sl&&ps>=1)VP.slide=null;
   const a=VP.anim;
-  if(a){const p=clamp((now-a)/2.2,0,1),pts=[[VPX-26,VPY+44],...VPS.map(cell=>[cx(cell)+44,cy(cell)+44]),[cx(8)+44,cy(8)+44]],L=pts.length-1,f=Math.min(1,p/.8)*L,k=Math.min(L-1,Math.floor(f)),t=f-k;
+  if(a){const p=clamp((now-a)/2.2,0,1),pts=[[VPX-26,VPY+44],...(vpTrace(T.vp)||VPS).map(cell=>[cx(cell)+44,cy(cell)+44]),[cx(8)+44,cy(8)+44]],L=pts.length-1,f=Math.min(1,p/.8)*L,k=Math.min(L-1,Math.floor(f)),t=f-k;
     const bx=pts[k][0]+(pts[k+1][0]-pts[k][0])*t,by=pts[k][1]+(pts[k+1][1]-pts[k][1])*t;
     c.strokeStyle='rgba(232,207,134,.35)';c.lineWidth=4;c.lineCap='round';c.beginPath();pts.slice(0,k+1).forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.lineTo(bx,by);c.stroke();
     circ(c,bx,by,8,'#8a6a35');circ(c,bx-2,by-2,4,'#e8cf86');
@@ -271,7 +277,7 @@ function openPlates(){
     el.cv.addEventListener('pointerdown',e=>{const[x,y]=el.pos(e),q=Math.floor((x-VPX)/VPC),r=Math.floor((y-VPY)/VPC);if(q<0||q>2||r<0||r>2)return;vpMove(r*3+q)});}
   VP.anim=null;VP.slide=null;
   el.out.textContent='Eight bronze plates in an iron frame, each etched with a piece of a groove. One square is empty.';
-  el.cv.setAttribute('aria-label','A three by three frame holding eight etched plates numbered one to eight in Roman numerals, with one gap. The schematic shows the groove running along the top row left to right, back along the middle row, then along the bottom row to the bottom right corner.');
+  el.cv.setAttribute('aria-label','A three by three frame holding eight bronze plates, each etched with a straight or a bent piece of groove, with one gap. The schematic shows the groove running in from the bolt housing on the left, along the top row left to right, back along the middle row, then along the bottom row to the catch in the bottom right corner, which must stand empty.');
   openModal('vpBox',code=>{if(code==='Escape'){closeModal();return}const e=T.vp.indexOf(-1),r=e/3|0,q=e%3;
     if(code==='ArrowUp'&&r<2)vpMove(e+3);else if(code==='ArrowDown'&&r>0)vpMove(e-3);else if(code==='ArrowLeft'&&q<2)vpMove(e+1);else if(code==='ArrowRight'&&q>0)vpMove(e-1)});
   vxLoop('vpBox',VP,(dt,now)=>vpDraw(el,now));

@@ -343,8 +343,7 @@ function eFx(c,fb){
   if(roomId==='e2'){E2ROW.forEach((y,r)=>{const a=e2Live(r);if(a===2&&EFX.s2[r]!==2)noise(1.6,.08,2600);EFX.s2[r]=a;
     E2X.forEach((x,ci)=>{if(ci===E2STONE[r]){if(!fb)return;rr(c,x+6,y+5,48,34,6,'rgba(120,116,104,.55)');line(c,[[x+10,y+9],[x+50,y+9]],'rgba(200,190,170,.25)',1);return}
       if(fb)for(let k=0;k<4;k++)rect(c,x+10,y+9+k*8,40,3,'rgba(8,10,10,.8)');
-      if(a===1)for(let k=0;k<5;k++){const p=(time*.9+k*.21+ci*.3)%1;steam(c,x+12+k*9,y+30-p*16,4+p*5,Math.sin(p*Math.PI)*.25)}
-      if(a===2)for(let k=0;k<7;k++){const p=(time*1.2+k*.17+ci*.23)%1;steam(c,x+8+(k*7%44),y+36-p*30,10+p*14,Math.sin(p*Math.PI)*.3)}})})}
+      hzSteam(c,{x:x+4,y:y+4,w:52,h:36},a,false);})})}
   if(roomId==='e3'&&E3.a>0){c.save();c.globalAlpha=E3.a*.9;const x=E3.x,y=E3.y;
     const g=c.createRadialGradient(x,y,2,x,y,24);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(.6,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x-26,y-40,52,60);
     poly(c,[[x-7,y+12],[x-9,y-14],[x-4,y-26],[x+4,y-26],[x+9,y-14],[x+7,y+12]],'rgba(2,2,3,.92)');circ(c,x,y-30,6,'rgba(2,2,3,.92)');
@@ -373,3 +372,15 @@ PSTATE.e4={hopen:()=>!!e9S().e4&&!e9S().tok[3],hempty:()=>!!e9S().tok[3]};
 {const m=PMORE.e3,o=m.over;m.over=c=>{o(c);const n=e9S().e3|0;if(n<4)[[81,327],[119,327],[81,341],[119,341]].slice(n).forEach(([x,y])=>{circ(c,x,y,2.2,'#8a8478');circ(c,x-.5,y-.5,.9,'#d8d0c0')})}}
 /* without the paintings, the bulkheads and crates still need to be seen */
 for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{rect(c,q.x,q.y,q.w,q.h,id==='e2'?'#0a1212':'#2a2926');rect(c,q.x,q.y,q.w,3,'#3e3c38')};
+/* a room's overlay may be replaced by a later puzzle; its floor hazards must still be drawn, every frame they can hurt */
+for(const id in HAZ)if(id!=='m1'&&!/^e[1-4]$/.test(id))hzWrap(id);
+/* the sound of a timed hazard, so it can be heard as well as seen (never instead of seen): steam hisses in the
+   boiler room and the greenhouse, stone rumbles in the shaft. Louder the nearer you stand; a burst as each one wakes. */
+const HZS={t:0,last:{}};
+function hzSound(dt){
+  const kind={m2:'steam',m6:'steam',m9:'stone'}[roomId],hz=HAZ[roomId];if(!kind||!hz||mode!=='play')return;
+  HZS.t-=dt;let d=1e9,wake=0;const last=HZS.last[roomId]||(HZS.last[roomId]=[]);
+  hz().forEach((h,n)=>{if(h.a===2){const dx=Math.max(h.x-player.x,0,player.x-h.x-h.w),dy=Math.max(h.y-player.y,0,player.y-h.y-h.h);d=Math.min(d,Math.hypot(dx,dy));if(last[n]!=null&&last[n]!==2)wake=Math.max(wake,1-Math.min(1,Math.hypot(dx,dy)/260))}last[n]=h.a});
+  if(wake>0)kind==='steam'?noise(.35,.16*wake+.02,2400):noise(.5,.14*wake+.02,420);
+  if(d<200&&HZS.t<=0){const v=1-d/200;HZS.t=.16;kind==='steam'?noise(.2,.05*v,1500):noise(.18,.03*v,300)}
+}

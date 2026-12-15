@@ -15,7 +15,8 @@ const SBX=[44,140,388,486],SBN=['I','II','III','IV'];
 /* the four sockets of each substation, left to right and top to bottom: which of its four wires each one is tagged for */
 const SBSOCK=[[2,0,3,1],[1,3,0,2],[3,1,2,0],[0,2,1,3]];
 const MBUS=[2,0,3,1];                                       /* the master bus terminals, left to right: III, I, IV, II */
-const swHaz=()=>[{x:34,y:128,w:572,h:30,a:pulse(2.6,1.0,0)},{x:34,y:228,w:572,h:30,a:pulse(2.6,1.0,1.3)},...SWPATCH.map(([x,y,p,o,f])=>({x,y,w:40,h:32,a:pulse(p,o,f),patch:1}))];
+/* the plates are fed by the dead circuits: once the master breaker is home they are dead for good, drawn or not */
+const swHaz=()=>T.mopen||T.p1?[]:[{x:34,y:128,w:572,h:30,a:pulse(2.6,1.0,0)},{x:34,y:228,w:572,h:30,a:pulse(2.6,1.0,1.3)},...SWPATCH.map(([x,y,p,o,f])=>({x,y,w:40,h:32,a:pulse(p,o,f),patch:1}))];
 const swS=()=>{if(!Array.isArray(T.wf)||T.wf.length!==16)T.wf=Array(16).fill(0);if(!Array.isArray(T.ss)||T.ss.length!==4)T.ss=[0,0,0,0];
   if(!Array.isArray(T.mc)||T.mc.length!==4)T.mc=[0,0,0,0];if(!Array.isArray(T.mb)||T.mb.length!==4)T.mb=[-1,-1,-1,-1];return T};
 const swCarry=()=>swS().wf.map((v,i)=>v===1?i:-1).filter(i=>i>=0);
@@ -99,7 +100,7 @@ function sbArt(k){
 }
 function sbDraw(el,now){
   const c=el.cx,k=SB.k,done=swS().ss[k];c.drawImage(sbArt(k),0,0,SBW,SBH);
-  const fix=SB.mode==='fix',tray=fix?SB.batch.filter(i=>!SB.conn[i]&&i!==SB.held):swCarry();
+  const fix=SB.mode==='fix',tray=fix?SB.batch.filter(i=>SB.conn[i]==null&&i!==SB.held):swCarry();
   /* wires already plugged in (or the finished repair): each runs from its socket into the junction */
   const conn=done?Object.fromEntries(swNeed(k).map((w,j)=>[w,sbSock(k,j)])):SB.conn;
   for(const w in conn){const A=sbT(conn[w]);swCable(c,SWW[w][2],A[0],A[1],SBJ[0]+(A[0]<SBJ[0]?-20:20),SBJ[1]+(A[1]<SBJ[1]?-10:10),4,26);circ(c,A[0],A[1],7,'#8a6a35');circ(c,A[0]-1,A[1]-1,3,'#e8cf86')}
@@ -174,7 +175,10 @@ function openSubstation(k){
     if(code==='Digit0'||code==='Numpad0'){SB.held=-1;return}
     const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m||SB.mode!=='fix')return;const n=+m[1]-1;
     if(SB.held<0){if(SB.batch[n]!=null){sbPick(SB.batch[n]);SB.px=SBTRAY[n];SB.py=SBTY-30}}else{sbTerm(n);const P=sbT(n);SB.px=P[0];SB.py=P[1]+30}});
-  vxLoop('sbBox',SB,(dt,now)=>{for(const s of SB.spk){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=500*dt;s.l-=dt}SB.spk=SB.spk.filter(s=>s.l>0);sbDraw(el,now)});
+  SB.sig='';vxLoop('sbBox',SB,(dt,now)=>{for(const s of SB.spk){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=500*dt;s.l-=dt}SB.spk=SB.spk.filter(s=>s.l>0);
+    /* draw only when something on the panel has changed */
+    const g=SB.anim||SB.spk.length?'':[SB.k,SB.mode,SB.held,JSON.stringify(SB.conn),SB.batch.join(),T.wf.join(),T.ss.join(),T.mc.join(),SB.held>=0?Math.round(SB.px)+','+Math.round(SB.py):''].join('|');
+    if(g&&g===SB.sig)return;SB.sig=g;sbDraw(el,now)});
   SB.stop=()=>{if(SB.mode==='fix'){sbReturn();say('Left unfinished, the circuit throws off its conductors. They lie back where you found them.',5);noise(.2,.1,2000)}};
 }
 
@@ -262,7 +266,7 @@ function openMaster(){
     if(code==='Digit0'||code==='Numpad0'){MB.held=-1;return}
     const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m)return;const n=+m[1]-1;
     if(MB.held<0){mbPick(n);MB.px=MBTRAY[n];MB.py=MBTY-40}else mbPlace(n)});
-  vxLoop('mbBox',MB,(dt,now)=>mbDraw(el,now));
+  MB.sig='';vxLoop('mbBox',MB,(dt,now)=>{const g=MB.anim||T.mopen?'':[MB.held,MB.lev,T.mb.join(),T.mc.join(),T.ss.join(),MB.held>=0?Math.round(MB.px)+','+Math.round(MB.py):''].join('|');if(g&&g===MB.sig)return;MB.sig=g;mbDraw(el,now)});
 }
 
 /* ---------- the room ---------- */
