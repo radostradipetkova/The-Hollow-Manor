@@ -51,7 +51,8 @@ function mazeUpdate(dt){
   if(roomId==='m7')statueUpdate(dt);
   if(roomId==='m10')g5Update(dt);
   if(roomId==='m6')gardenUpdate();
-  if(roomId==='m4')chapelUpdate(dt);else G5at='';
+  if(roomId==='m4')chapelUpdate(dt);
+  if(roomId==='m8')vaultUpdate(dt);else G5at='';
 }
 /* timing mini-game for the vault lock */
 const TM={i:null,hits:0,need:3,ok:null,z:40,p:0};

@@ -799,6 +799,11 @@ def m8():
             lathe((X, -.26, z), [(0, 0), (.1, 0), (.08, .12), (0, .14)], B, 22, UP)
     shut = group(lambda: round_door(False))
     state('open', lambda: round_door(True), hide=shut)
+
+    def axle():  # the steel axle on a worn cloth, inside the open vault
+        box((X, -.2, z - .02), (.62, .14, .012), M['linen'], .004)
+        turned((X - .27, -.2, z + .02), (X + .27, -.2, z + .02), [(0, .02), (.06, .03), (.1, .022), (.9, .022), (.94, .03), (1, .02)], M['steel'], 20)
+    state('axle', lambda: (round_door(True), axle()), hide=shut)
     for x0, x1 in ((40, 88), (262, 280), (440, 604)):  # walls of deposit boxes
         a, b = P(x0, 64).x, P(x1, 64).x
         nx, nz = max(1, round((b - a) / .34)), 8
@@ -810,16 +815,66 @@ def m8():
                 y = -.065 - (.31 if out else 0)
                 lathe((cx - w * .2, y, cz), [(0, 0), (.018, 0), (.014, .006), (0, .008)], B, 8, UP)
                 box((cx + w * .18, y, cz + .03), (w * .34, .006, .05), B, .002)
+    # three lockboxes, each a different lock: a brass dial, three iron tumblers, eight sliding plates
+    LB = (('gilt', 'brass'), ('iron', 'steel'), ('walnut', 'iron'))
+
+    def lgeo(k):
+        x0, x1, y0, y1 = fit(90 + k * 60, 70, 44, 30, .52)
+        return (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, .36
+
+    def lbody(k):
+        cx, cy, w, d, H = lgeo(k)
+        bm, tm = M[LB[k][0]], M[LB[k][1]]
+        box((cx, cy, .02), (w, d, .04), bm, .01)
+        for sx in (-1, 1):
+            box((cx + sx * (w / 2 - .03), cy, H / 2), (.06, d, H), bm, .012)
+        for sy in (-1, 1):
+            box((cx, cy + sy * (d / 2 - .03), H / 2), (w, .06, H), bm, .012)
+        box((cx, cy, .2), (w - .1, d - .1, .04), M['velvet'], .02)
+        if k == 0:  # a hammered brass rim and a keyhole plate
+            box((cx, cy, H - .02), (w + .02, d + .02, .04), tm, .01)
+            box((cx, cy - d / 2 - .005, H * .6), (.14, .012, .16), tm, .004)
+        elif k == 1:  # rivets down the front corners
+            for sx in (-1, 1):
+                for z in (.08, .18, .28):
+                    box((cx + sx * (w / 2 - .04), cy - d / 2 - .006, z), (.03, .012, .03), tm, .006)
+        else:  # iron bands round the oak
+            for u in (-.3, .3):
+                box((cx + u * w, cy, H / 2), (.05, d + .02, H + .01), tm, .005)
+            box((cx, cy - d / 2 - .01, H * .55), (.1, .02, .12), M['brass'], .004)
+
+    def lid(k, open_):
+        cx, cy, w, d, H = lgeo(k)
+        bm, tm = M[LB[k][0]], M[LB[k][1]]
+        if open_:  # the lid stands up against the wall, its lined inside towards us
+            box((cx, cy + d / 2 + .02, H + d / 2 - .04), (w + .02, .06, d), bm, .015)
+            box((cx, cy + d / 2 - .015, H + d / 2 - .04), (w - .08, .012, d - .08), M['velvet'] if k != 1 else tm, .004)
+            return
+        box((cx, cy, H + .03), (w + .03, d + .03, .06), bm, .015)
+        top = H + .06
+        if k == 0:  # three concentric brass rings
+            for r, zz in ((.15, .012), (.11, .02), (.07, .028), (.035, .036)):
+                lathe((cx, cy, top), [(0, 0), (r, 0), (r, zz), (r - .012, zz + .004), (0, zz + .004)], tm, 40, UP)
+        elif k == 1:  # three iron wheels behind little windows
+            for u in (-1, 0, 1):
+                box((cx + u * .17, cy, top + .004), (.13, .13, .008), M['dark'], .004)
+                lathe((cx + u * .17, cy, top), [(0, 0), (.05, 0), (.05, .018), (.04, .022), (0, .022)], tm, 18, UP)
+        else:  # a three by three frame of bronze plates, one missing
+            box((cx, cy, top + .004), (.33, .33, .008), M['dark'], .004)
+            for i in range(9):
+                if i == 4:
+                    continue
+                box((cx + (i % 3 - 1) * .105, cy + (1 - i // 3) * .105, top + .014), (.095, .095, .016), M['gilt'], .006)
+
+    def seal(k):
+        cx, cy, w, d, H = lgeo(k)
+        lathe((cx, cy, .22), [(0, 0), (.08, 0), (.08, .02), (.07, .026), (0, .026)], M[('gilt', 'steel', 'brass')[k]], 28, UP)
+
     for k in range(3):
-        def lb():
-            x0, x1, y0, y1 = fit(90 + k * 60, 70, 44, 30, .52)
-            cx, cy, m = (x0 + x1) / 2, y0 + .28, M[('green', 'steel', 'rust')[k]]
-            box((cx, cy, .2), (x1 - x0 - .04, .54, .4), m, .012)
-            box((cx, cy, .45), (x1 - x0, .58, .12), m, .02)
-            box((cx, y0 - .0, .34), (.2, .03, .2), B, .006)
-            box((cx, y0 - .018, .32), (.016, .004, .06), M['ink'], 0)
-            tube([(cx - .16, cy, .51), (cx - .14, cy, .58), (cx + .14, cy, .58), (cx + .16, cy, .51)], .014, B)
-        solid(100, lb)
+        solid(100, lambda k=k: lbody(k))
+        state('c%d' % k, lambda k=k: lid(k, False), y=100)
+        state('o%d' % k, lambda k=k: (lid(k, True), seal(k)), y=100)
+        state('e%d' % k, lambda k=k: lid(k, True), y=100)
 
     def down():  # the tenth part opens it
         slab(284, 356, 350, 404, .0, .056, M['dark'], 0)

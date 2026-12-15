@@ -64,3 +64,19 @@ test('garden: the gardener’s notes have exactly one answer, and the text never
   const GDN = new Function(slice(h, 'const GDN=', 'const GNOTE=') + 'return GDN')();
   assert.deepEqual(Object.fromEntries(GDN.map(g => [g[0], g[2]])), { purple: 3, white: 1, blue: 5, red: 2, yellow: 4 });
 });
+
+test('vault: the dial and the plates start scrambled, and the plates can still be solved',()=>{
+  const v = src('maze/07-vault.js');
+  const { VR0, VPS, vpScramble, vpSolved } = new Function(slice(v, 'const VSEAL=', 'const vState=') + 'return {VR0,VPS,vpScramble,vpSolved}')();
+  assert.ok(VR0.every(r => r > 0 && r < 8), 'every brass ring must be turned');
+  const start = vpScramble(), key = a => a.join(','), seen = new Map([[key(start), 0]]), q = [start];
+  assert.equal(start.filter(x => x === -1).length, 1);
+  assert.deepEqual([...start].sort(), [-1, 0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(vpSolved(start), false);
+  let dist = -1;
+  while (q.length) { const s = q.shift(), d = seen.get(key(s)); if (vpSolved(s)) { dist = d; break; }
+    const e = s.indexOf(-1);
+    for (const m of [-3, 3, -1, 1]) { const n = e + m; if (n < 0 || n > 8 || (m === -1 && e % 3 === 0) || (m === 1 && e % 3 === 2)) continue;
+      const t = s.slice(); t[e] = t[n]; t[n] = -1; if (!seen.has(key(t))) { seen.set(key(t), d + 1); q.push(t); } } }
+  assert.ok(dist >= 6 && dist <= 12, 'shortest solution is ' + dist + ' slides');
+});

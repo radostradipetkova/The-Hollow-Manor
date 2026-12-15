@@ -45,6 +45,7 @@
   "src/art/12-painted-changes.js",
   "src/maze/05-harder.js",
   "src/maze/06-chapel.js",
+  "src/maze/07-vault.js",
   "src/core/03-gameplay.js",
   "src/core/04-renderer.js",
   "src/core/08-soundscape.js",
