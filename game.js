@@ -6024,7 +6024,7 @@ function erDraw(el,now){
 
 /* ---------- boarding and the cage panel ---------- */
 function boardCage(){
-  const e=e9S(),sp=ESP[roomId];player.x=sp[0];player.y=sp[1]-26;player.dir='up';sfx.door();
+  const e=e9S(),sp=ESP[roomId];player.x=sp[0];player.y=Math.max(76,sp[1]-26);player.dir='up';sfx.door();  /* 76: the gate's sill, not inside the wall, or you could not walk out again */
   setTimeout(()=>{if(mode==='play')openPanel()},380);
 }
 const EP={raf:0,last:0};
@@ -6068,7 +6068,7 @@ function openTrip(from,to,asc){
   if(!el.wired){el.wired=1;
     const hold=(s,on)=>{const b=el.querySelector(s);b.addEventListener('pointerdown',e=>{e.preventDefault();on(1)});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>on(0)))};
     hold('[data-k]',v=>ET.brk=v);el.querySelector('[data-u]').onclick=()=>eLever(1);el.querySelector('[data-d]').onclick=()=>eLever(-1);
-    el.querySelector('[data-x]').textContent='Stop';
+    const xb=el.querySelector('[data-x]');xb.textContent='Stop';xb.onclick=()=>{if(!ET.dock)closeModal()};  /* once the bolts slide home, the trip is over */
     window.addEventListener('keydown',ev=>{if(!modal||modal.id!=='etBox')return;if(ev.code==='Space'||(!ET.asc&&(ev.code==='ArrowDown'||ev.code==='KeyS'))){ET.brk=1;ev.preventDefault()}});
     window.addEventListener('keyup',ev=>{if(ev.code==='Space'||ev.code==='ArrowDown'||ev.code==='KeyS')ET.brk=0});
     window.addEventListener('blur',()=>ET.brk=0)}
@@ -6081,7 +6081,8 @@ function openTrip(from,to,asc){
   ET.stop=()=>{if(!ET.done){if(ET.asc)say('You let the cage down to '+EFN[ET.from]+' again. The climb will start from the last stretch you made.',5);else say('The cage crawls back to '+EFN[ET.from]+'.',3)}};
   el.out.textContent=asc?'The doors slam and lock. The cage starts up.':'The gate rattles shut. The cage drops into the dark toward '+EFN[to]+'.';
   openModal('etBox',code=>{if(code==='Escape'&&!ET.dock)closeModal();else if(ET.asc&&(code==='ArrowUp'||code==='KeyW'))eLever(1);else if(ET.asc&&(code==='ArrowDown'||code==='KeyS'))eLever(-1)});
-  vxLoop('etBox',ET,(dt,now)=>{ET.asc?eAscStep(dt,now):eTripStep(dt,now);eTripDraw(el,now)});
+  const xb=el.querySelector('[data-x]');xb.disabled=false;
+  vxLoop('etBox',ET,(dt,now)=>{ET.asc?eAscStep(dt,now):eTripStep(dt,now);xb.disabled=!!ET.dock;eTripDraw(el,now)});
   noise(.6,.12,140);
 }
 function eHit(soft){
@@ -6106,9 +6107,9 @@ function eTripStep(dt,now){
     if(st===1&&near<420&&Math.random()<dt*6)noise(.08,.04,1600);
     if(st===2&&ET.hit<=0&&near<ECAGE+EBZ){eHit(false);if(ET.done)return}}
 }
-function eArrive(f){const e=e9S();e.at=f;e.seen[f]=1;closeModal();const sp=ESP[ERM[f]];changeRoom(ERM[f],sp[0],sp[1]);player.dir='down';T.sp=[sp[0],sp[1]];
+function eArrive(f){const e=e9S(),first=!e.seen[f];e.at=f;e.seen[f]=1;closeModal();const sp=ESP[ERM[f]];changeRoom(ERM[f],sp[0],sp[1]);player.dir='down';T.sp=[sp[0],sp[1]];
   if(f===4&&!e.tok[3])say('The doors open on the upper landing. Except that the cage went down.',6);
-  else if(!e.tok[f-1]&&f)say(['','A cramped service landing. Somewhere ahead, a shutter rattles.','Water, ankle deep. Pipes drip, and something hisses.','A dark landing. The air feels used, as if something has been breathing it.',''][f],5);
+  else if(!e.tok[f-1]&&f&&first)say(['','A cramped service landing. Somewhere ahead, a shutter rattles.','Water, ankle deep. Pipes drip, and something hisses.','A dark landing. The air feels used, as if something has been breathing it.',''][f],5);
   else say(EFN[f]+'. You have been here before.',3);
   saveGame()}
 
