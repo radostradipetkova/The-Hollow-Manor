@@ -907,7 +907,8 @@ def m8():
     light(lambda: area(P(320, 318, 2.9), 1.5, '#b3a888', 50, P(320, 160)))
 
 
-def m9():
+def m9(fake=False):
+    """the top landing; with fake, B4: the same landing, somewhere it cannot be"""
     floor('plates', '#414745')
     wall('brick', '#36332d')
     maze(True, False, True, False, 'steel', 'steel')
@@ -925,24 +926,73 @@ def m9():
         for i in range(4):
             fielded(cx + (i - 1.5) * (w - .3) / 4, -.052, .95, (w - .5) / 4, 1.5, M['walnut'], M['walnuth'])
         lathe((cx, -.1, 1.78), [(0, 0), (.1, 0), (.1, .03), (0, .05)], M['enamel'], 18)
-        n = 11  # the folding gate
+
+    def gate(open_):  # the folding gate: drawn shut, or concertinaed against the left post
+        n, span = 11, (w - .32) * (.16 if open_ else 1)
         for i in range(n):
-            x = cx - w / 2 + .16 + (w - .32) * i / (n - 1)
+            x = cx - w / 2 + .16 + span * i / (n - 1)
             box((x, -.14, .95), (.016, .016, 1.8), M['brass'], .002)
             if i < n - 1:
-                q = (w - .32) / (n - 1)
+                q = span / (n - 1)
                 for j in range(4):
                     for s in (-1, 1):
                         tube([(x, -.14, .32 + j * .42 - s * .12), (x + q, -.14, .32 + j * .42 + s * .12)], .008, M['dull'], res=1)
     here = group(car)
-    state('gone', hide=here)
+    if fake:
+        gate(True)
+    else:
+        shut_gate = group(lambda: gate(False))
+        state('gone', hide=here + shut_gate)
+        state('gate', lambda: gate(True), hide=shut_gate)
     X = b + .34
     box((X, -.08, 1.06), (.42, .16, .9), I, .012)
     for z in (1.28, .9):
         box((X, -.165, z), (.28, .02, .2), M['dark'], .004)
     tube([(X, -.1, 1.5), (X + .02, -.08, 2.2), (X - .2, -.06, 2.9)], .022, M['rubber'])
-    state('fuse1', lambda: turned((X - .12, -.19, 1.28), (X + .12, -.19, 1.28), [(0, .03), (.24, .03), (.25, .045), (.75, .045), (.76, .03), (1, .03)], M['ceramic'], 14), pad=2)
-    state('cw1', lambda: box((X, -.2, .9), (.22, .07, .16), M['steel'], .012), pad=2)
+    fuse1 = lambda: turned((X - .12, -.19, 1.28), (X + .12, -.19, 1.28), [(0, .03), (.24, .03), (.25, .045), (.75, .045), (.76, .03), (1, .03)], M['ceramic'], 14)
+    cw1 = lambda: box((X, -.2, .9), (.22, .07, .16), M['steel'], .012)
+    if fake:
+        fuse1(), cw1()
+    else:
+        state('fuse1', fuse1, pad=2)
+        state('cw1', cw1, pad=2)
+
+    def keybox(open_, full):  # the secured compartment under the cabinet: it answers only to the four seals
+        box((X, -.07, .3), (.5, .14, .46), I, .012)
+        box((X, -.12, .3), (.4, .08, .36), M['dark'], .004)
+        for i in range(4):
+            lathe((X - .15 + i * .1, -.15, .52), [(0, 0), (.028, 0), (.028, .01), (0, .012)], M['brass'] if open_ else M['dark'], 12, (0, -1, 0))
+        if not open_:
+            box((X, -.155, .3), (.42, .025, .38), I, .008)
+            lathe((X + .14, -.17, .3), [(0, 0), (.03, 0), (.025, .02), (0, .024)], M['brass'], 12, (0, -1, 0))
+            return
+        box((X - .2, -.33, .3), (.025, .38, .38), I, .008)  # the little door, swung out
+        if full:
+            box((X, -.12, .24), (.3, .04, .02), M['velvet'], .002)
+            turned((X - .1, -.13, .27), (X + .06, -.13, .27), [(0, .012), (.7, .012), (.72, .02), (1, .02)], M['brass'], 12)
+            lathe((X + .1, -.13, .27), [(0, 0), (.04, 0), (.04, .012), (0, .016)], M['brass'], 16, (0, -1, 0))
+    if fake:  # a hatch that was never there upstairs; its screws are new
+        hx, hz = P(180, 64).x, .78
+
+        def hatch(open_, full):
+            box((hx, -.04, hz), (.92, .08, 1.0), I, .01)
+            box((hx, -.07, hz), (.74, .04, .82), M['dark'], .004)
+            if not open_:
+                box((hx, -.1, hz), (.8, .03, .9), M['steel'], .01)
+                for sx in (-1, 1):
+                    for sz in (-1, 1):
+                        lathe((hx + sx * .34, -.12, hz + sz * .38), [(0, 0), (.025, 0), (.022, .01), (0, .012)], mat('newscrew', '#d8d4c8', .25, .9, spec=.8), 10, (0, -1, 0))
+                return
+            box((hx, -.3, hz - .52), (.8, .5, .03), M['steel'], .01)  # the panel, set down on the floor
+            if full:
+                lathe((hx, -.1, hz - .1), [(0, 0), (.13, 0), (.13, .02), (.1, .03), (0, .03)], M['brass'], 24, (0, -1, 0))
+        shut_h = group(lambda: hatch(False, False))
+        state('hopen', lambda: hatch(True, True), hide=shut_h)
+        state('hempty', lambda: hatch(True, False), hide=shut_h)
+    else:
+        shut_k = group(lambda: keybox(False, False))
+        state('kopen', lambda: keybox(True, True), hide=shut_k)
+        state('kempty', lambda: keybox(True, False), hide=shut_k)
     for x0 in (116, 290, 464):  # where the roof has been coming down
         p = P(x0 + 25, 208)
         for i in range(80):
@@ -958,17 +1008,22 @@ def m9():
         box((p.x, p.y, .13), (.42, .26, .26), I, .02)
         tube([(p.x - .1, p.y, .26), (p.x - .08, p.y, .36), (p.x + .08, p.y, .36), (p.x + .1, p.y, .26)], .022, I)
         box((p.x, p.y - .132, .13), (.2, .006, .08), M['brass'], .002)
-    state('cw', iron_weight)
+    if not fake:
+        state('cw', iron_weight)
 
     def fuse():
         p = P(534, 121)
         turned((p.x - .2, p.y, .06), (p.x + .2, p.y + .05, .06), [(0, .045), (.24, .045), (.25, .065), (.75, .065), (.76, .045), (1, .045)], M['ceramic'], 18)
         for s in (-1, 1):
             turned((p.x + s * .15, p.y + .025 + s * .019, .06), (p.x + s * .21, p.y + .025 + s * .027, .06), [(0, .049), (1, .049)], M['brass'], 18)
-    state('fuse', fuse)
+    if not fake:
+        state('fuse', fuse)
     skein([(500, 64), (506, 84), (540, 96), (560, 130), (604, 140)], .03)
     night('#3b403d', 1.6)
-    light(lambda: area(P(320, 190, 2.9), 1.5, '#9aa59f', 44, P(320, 200)))
+    if fake:  # the light comes from the wrong side: every shadow here leans the other way
+        light(lambda: area(P(120, 330, 2.6), 1.3, '#a4a89a', 44, P(420, 140)))
+    else:
+        light(lambda: area(P(320, 190, 2.9), 1.5, '#9aa59f', 44, P(320, 200)))
 
 
 def m10():

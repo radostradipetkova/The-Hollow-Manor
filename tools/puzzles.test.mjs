@@ -90,3 +90,17 @@ test('descent: from the top and from every landing, a player steering in time al
   assert.ok(!dsReach(DSROWS, DSLAT * .5, .3, 0));
   for (const cp of DSCP.slice(1)) assert.ok(DSROWS.every(r => r.y + 6 > cp + 12 + 90 || r.y + 34 < cp + 12), 'a hole sits too close below the landing at ' + cp);
 });
+
+test('elevator: every breach leaves time to cross from a standstill, at every stage of the hunt', () => {
+  const d = src('maze/10-elevator.js');
+  const m = new Function('T', slice(d, 'const EZ=', '/* ---------- the top landing') + 'return {eBreach,eCross,EBR,EZ,ECAGE,EBZ}')({});
+  const cross = m.eCross();
+  assert.ok(cross < 2.2, 'crossing takes ' + cross);
+  for (let n = 0; n <= 3; n++) for (let i = 0; i < m.EBR.length; i++) {
+    const b = m.eBreach(i, n, 5);
+    assert.ok(b.per - b.live >= cross + .3, 'breach ' + i + ' with ' + n + ' seals leaves ' + (b.per - b.live).toFixed(2) + 's');
+    assert.ok(b.warn < b.per - b.live, 'the warning fits inside the clear time');
+  }
+  /* no breach so close to a landing that the cage would stop inside it */
+  for (const z of m.EBR) for (const f of m.EZ) assert.ok(Math.abs(z - f) > m.ECAGE + m.EBZ + 40, 'breach at ' + z + ' crowds the landing at ' + f);
+});

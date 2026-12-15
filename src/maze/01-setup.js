@@ -54,6 +54,7 @@ function mazeUpdate(dt){
   if(roomId==='m4')chapelUpdate(dt);
   if(roomId==='m8')vaultUpdate(dt);
   if(roomId==='m1')swUpdate(dt);
+  if(/^e[1-4]$/.test(roomId))eUpdate(dt);
   swHud();
   if(roomId==='base'&&T.dsc!==2)T.dsc=2;  /* older saves that reached the basement never walk the descent */
 }
