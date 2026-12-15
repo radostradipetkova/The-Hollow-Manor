@@ -353,3 +353,11 @@ body.calm #plate.on{animation-duration:3.6s!important}
 .nt-list{display:none;margin:6px auto 0;padding:0;list-style:none;max-width:34em;font:italic 15px/1.4 var(--serif);color:var(--paper);text-align:left}
 .nt-list li{margin:3px 0}
 @media (max-width:700px){.nt-list{display:block}}
+
+/* the crumbling descent */
+.desc{width:min(100%,(100dvh - 160px)*5/3);margin:auto}
+.desc canvas{display:block;width:100%;aspect-ratio:5/3;border-radius:3px;box-shadow:var(--drop);touch-action:none}
+.desc .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.desc .row .small{flex:1;text-align:center;margin:0}
+.dsb{min-width:96px;min-height:56px;touch-action:none}
+@media (max-height:520px){.desc{width:min(100%,(100dvh - 64px)*5/3 + 236px);display:grid;grid-template-columns:96px minmax(0,1fr) 96px;column-gap:14px;align-items:center}.desc canvas{grid-column:2;grid-row:1}.desc .row{display:contents}.desc [data-l]{grid-column:1;grid-row:1;min-height:120px}.desc [data-r]{grid-column:3;grid-row:1;min-height:120px}.desc .row .small{display:none}.desc .out{grid-column:1/4;grid-row:2}}

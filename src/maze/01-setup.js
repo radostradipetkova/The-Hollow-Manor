@@ -55,6 +55,7 @@ function mazeUpdate(dt){
   if(roomId==='m8')vaultUpdate(dt);
   if(roomId==='m1')swUpdate(dt);
   swHud();
+  if(roomId==='base'&&T.dsc!==2)T.dsc=2;  /* older saves that reached the basement never walk the descent */
 }
 /* timing mini-game for the vault lock */
 const TM={i:null,hits:0,need:3,ok:null,z:40,p:0};

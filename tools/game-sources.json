@@ -46,6 +46,7 @@
   "src/maze/06-chapel.js",
   "src/maze/07-vault.js",
   "src/maze/08-substations.js",
+  "src/maze/09-descent.js",
   "src/core/03-gameplay.js",
   "src/core/04-renderer.js",
   "src/core/08-soundscape.js",

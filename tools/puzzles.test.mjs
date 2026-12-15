@@ -80,3 +80,13 @@ test('vault: the dial and the plates start scrambled, and the plates can still b
       const t = s.slice(); t[e] = t[n]; t[n] = -1; if (!seen.has(key(t))) { seen.set(key(t), d + 1); q.push(t); } } }
   assert.ok(dist >= 6 && dist <= 12, 'shortest solution is ' + dist + ' slides');
 });
+
+test('descent: from the top and from every landing, a player steering in time always has a way down',()=>{
+  const d = src('maze/09-descent.js');
+  const { dsReach, DSROWS, DSCP, DSLAT } = new Function(slice(d, 'const DSL=', 'const DS={') + 'return {dsReach,DSROWS,DSCP,DSLAT}')();
+  for (let cp = 0; cp < DSCP.length; cp++) assert.ok(dsReach(DSROWS, DSLAT * .8, .3, cp), 'no way down from landing ' + cp);
+  for (const r of DSROWS) assert.ok((r.h || '') + (r.c || '') + (r.s || '') !== '012', 'a row closes all three lanes at ' + r.y);
+  /* and the late rows really do ask for something: at half the steering speed some row cannot be made */
+  assert.ok(!dsReach(DSROWS, DSLAT * .5, .3, 0));
+  for (const cp of DSCP.slice(1)) assert.ok(DSROWS.every(r => r.y + 6 > cp + 12 + 90 || r.y + 34 < cp + 12), 'a hole sits too close below the landing at ' + cp);
+});
