@@ -24,6 +24,12 @@ Use these checks after any change to gameplay, rendering or the interface. Passi
 - [ ] Maze, elevator floors: B1 shutters, B2 steam rows (one dry plate per row), B3 shadow (alcove hides you, the pipe draws it off, four screws) and B4 hatch each give one seal by hand; seals and part-done floors survive a reload
 - [ ] Maze, failing ascent: the upper-landing button is locked until all four seals; a needle left in a hatched zone fails the stretch and restarts it; the last heart is never taken; the cabinet then opens and the winding key is taken by hand, once
 - [ ] Maze, the last staircase: needs all ten parts; a fall costs one heart and returns her to the last landing; Esc and reload resume at that landing; after the descent the stairs lead straight down
+- [ ] Doors, everywhere: walking against a doorway never changes the room; standing at it shows "E Enter <room>" or "Return to <room>"; E goes through; locked doors refuse with their message; holding E on arrival does nothing; touch E works
+- [ ] Maze, switchboard (m1): a wire plugged into socket 1 leaves the tray; after the master breaker no plate hurts, also after a reload and a revisit
+- [ ] Maze, vault (m8): the banded lockbox shows no numerals; any arrangement with one unbroken groove from bolt to catch opens it
+- [ ] Maze, timed hazards (m2, m6, m9, lift B1 and B2): each shows a clear warning and a clear live state in the dark and with Reduced effects; damage only while live
+- [ ] Maze, lift: after boarding at the upper landing or on B4 and stepping back, she can walk away; Stop is disabled while the cage docks; a revisited floor says you have been here before
+- [ ] Close-ups (lift machinery, cage, shaft, balance, substations, master cabinet, descent) fit a phone held sideways with 44 px buttons and no errors
 - [ ] Sound/music toggles, touch controls, keyboard input and pause/menu behavior work
 - [ ] No console errors; latest deployment serves the new `game.js` and audio assets
 
