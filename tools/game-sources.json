@@ -48,6 +48,7 @@
   "src/maze/08-substations.js",
   "src/maze/09-descent.js",
   "src/maze/10-elevator.js",
+  "src/maze/11-closeups.js",
   "src/core/03-gameplay.js",
   "src/core/04-renderer.js",
   "src/core/08-soundscape.js",

@@ -67,7 +67,7 @@ test('garden: the gardener’s notes have exactly one answer, and the text never
 
 test('vault: the dial and the plates start scrambled, and the plates can still be solved',()=>{
   const v = src('maze/07-vault.js');
-  const { VR0, VPS, vpScramble, vpSolved } = new Function(slice(v, 'const VSEAL=', 'const vState=') + 'return {VR0,VPS,vpScramble,vpSolved}')();
+  const { VR0, VPS, vpScramble, vpSolved } = new Function(slice(v, 'const VSEAL=', 'const vState=') + slice(v, 'const vpSide=', 'const VPPT=') + 'return {VR0,VPS,vpScramble,vpSolved}')();
   assert.ok(VR0.every(r => r > 0 && r < 8), 'every brass ring must be turned');
   const start = vpScramble(), key = a => a.join(','), seen = new Map([[key(start), 0]]), q = [start];
   assert.equal(start.filter(x => x === -1).length, 1);
@@ -79,6 +79,25 @@ test('vault: the dial and the plates start scrambled, and the plates can still b
     for (const m of [-3, 3, -1, 1]) { const n = e + m; if (n < 0 || n > 8 || (m === -1 && e % 3 === 0) || (m === 1 && e % 3 === 2)) continue;
       const t = s.slice(); t[e] = t[n]; t[n] = -1; if (!seen.has(key(t))) { seen.set(key(t), d + 1); q.push(t); } } }
   assert.ok(dist >= 6 && dist <= 12, 'shortest solution is ' + dist + ' slides');
+});
+
+test('vault plates: the groove is checked, not hidden numbers; alike plates are interchangeable',()=>{
+  const v = src('maze/07-vault.js');
+  const { VPS, vpSolved, vpPath, vpTrace } = new Function(slice(v, 'const VSEAL=', 'const vState=') + slice(v, 'const vpSide=', 'const VPPT=') + 'return {VPS,vpSolved,vpPath,vpTrace}')();
+  assert.doesNotMatch(slice(v, 'function vpPlate', 'let VPART'), /'I','II'|VIII/, 'no numerals on the plates');
+  const solved = Array(9).fill(-1); VPS.forEach((cell, p) => solved[cell] = p);
+  assert.ok(vpSolved(solved)); assert.deepEqual(vpTrace(solved), VPS);
+  const look = p => vpPath(p).slice().sort().join('');
+  const alike = [0, 1, 2, 3, 4, 5, 6, 7].filter(p => look(p) === 'LR');
+  assert.equal(alike.length, 4, 'four straight plates');
+  /* every ordering of the four straight plates in the straight cells is accepted */
+  const cells = alike.map(p => VPS[p]);
+  const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(t => [x, ...t]));
+  for (const o of perms(alike)) { const c = solved.slice(); cells.forEach((cell, i) => c[cell] = o[i]); assert.ok(vpSolved(c), 'straights ' + o); }
+  /* swapping two bent plates breaks the groove; so does a gap anywhere but the catch */
+  const bent = [0, 1, 2, 3, 4, 5, 6, 7].filter(p => look(p) !== 'LR');
+  for (let i = 0; i < bent.length; i++) for (let j = i + 1; j < bent.length; j++) { const c = solved.slice(), a = VPS[bent[i]], b = VPS[bent[j]]; [c[a], c[b]] = [c[b], c[a]]; assert.equal(vpSolved(c), false, 'bent ' + bent[i] + '/' + bent[j]); }
+  for (let e = 0; e < 8; e++) { const c = solved.slice(); c[8] = c[e]; c[e] = -1; assert.equal(vpSolved(c), false, 'gap at ' + e); }
 });
 
 test('descent: from the top and from every landing, a player steering in time always has a way down',()=>{

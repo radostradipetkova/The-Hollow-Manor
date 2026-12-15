@@ -41,7 +41,7 @@ function openRepair(){
   if(!el.wired){el.wired=1;el.querySelector('[data-n]').onclick=()=>erNext()}
   ER.step=0;ER.anim=0;el.out.textContent='The counterweight cradle is empty, the fuse holder bare, the relay open.';erBtn();
   openModal('erBox',code=>{if(code==='Escape')closeModal();else if(code==='Enter'||code==='Space')erNext()});
-  vxLoop('erBox',ER,(dt,now)=>{ER.anim=Math.min(1,ER.anim+dt*1.4);erDraw(el,now)});
+  vxLoop('erBox',ER,(dt,now)=>{ER.anim=Math.min(1,ER.anim+dt*[1.4,.9,.8,.42][ER.step]);erDraw(el,now)});  /* the relay and the gate take their time */
 }
 const ERB=['Seat the counterweight','Close the fuse cover','Throw the relay'];
 function erBtn(){const b=$('erBox').querySelector('[data-n]');b.textContent=ERB[ER.step]||'';b.style.display=ER.step<3?'':'none'}
@@ -50,34 +50,11 @@ function erNext(){if(ER.step>=3||ER.anim<1)return;const el=$('erBox');ER.step++;
   if(ER.step===2){tone(900,.05,'square',.06);noise(.1,.15,1200);el.out.textContent='The fuse seats. The cover swings shut and latches.'}
   if(ER.step===3){noise(.3,.3,2400);tone(120,.6,'sawtooth',.06,40);setTimeout(()=>{sfx.door();noise(1,.12,200)},500);
     const e=e9S();e.rep=1;e.at=0;saveGame();el.out.textContent='The relay snaps in. Somewhere above, a motor coughs and runs. The battered gate folds open.'}}
-function erDraw(el,now){
-  const c=el.cx,W=560,H=340,a=ER.anim,s=ER.step,ease=x=>1-(1-x)*(1-x);
-  vxBack(c,W,H,['#24221f','#0b0a09'],21);
-  /* the gate at the back: folding brass lattice */
-  const open=s>=3?ease(a):0;c.save();c.globalAlpha=.9;
-  for(let i=0;i<11;i++){const x=150+i*(26-open*20);line(c,[[x,40],[x,300]],'#8a6a3a',3);if(i<10)for(let j=0;j<5;j++){const y=60+j*48,q=26-open*20;line(c,[[x,y],[x+q,y+20]],'#5a4a2a',2);line(c,[[x,y+20],[x+q,y]],'#5a4a2a',2)}}
-  c.restore();if(open>0){c.fillStyle='rgba(0,0,0,'+(.6*open).toFixed(2)+')';c.fillRect(150+10*6.2,40,420-10*6.2,260)}
-  /* the counterweight cradle */
-  rr(c,30,180,110,130,4,'#2a2c2c');rect(c,40,280,90,22,'#121313');
-  const wy=s>=1?180+ease(s===1?a:1)*84:150;rr(c,48,wy,74,22,3,'#4a4c4e');rect(c,48,wy,74,4,'#6a6c6e');txt(c,'CW',85,wy+15,9,'#1a1a1a',F_TYPE);
-  txt(c,'COUNTERWEIGHT',85,326,8,'#a89a7a',F_TYPE);
-  /* the fuse box */
-  rr(c,220,180,120,130,4,'#2b2a28');rect(c,250,210,60,70,'#0c0c0b');
-  rect(c,262,228,36,30,'#d8d0c0');rect(c,262,226,36,4,'#b48a3e');rect(c,262,256,36,4,'#b48a3e');
-  const cov=s>=2?ease(s===2?a:1):0;c.save();c.translate(250,210);c.scale(Math.max(.05,cov),1);rr(c,0,0,60,70,3,'#3a3936');rect(c,6,30,48,4,'#565450');c.restore();
-  txt(c,'FUSE',280,326,8,'#a89a7a',F_TYPE);
-  /* the relay */
-  rr(c,410,180,120,130,4,'#2a2b2e');ring(c,470,240,26,26,'#6a5a3a',3);
-  const ang=s>=3?-1.1+ease(a)*1.1:-1.1;line(c,[[470,240],[470+Math.sin(ang)*34,240-Math.cos(ang)*34]],'#c9a24a',5);
-  if(s>=3&&a<.4&&!OPT.calm)rglow(c,470,206,30,'200,220,255',.6*(1-a/.4));
-  circ(c,470,240,6,'#8a7a5a');circ(c,500,290,6,s>=3?'#5f8f5a':'#1a1d1a');txt(c,'RELAY',470,326,8,'#a89a7a',F_TYPE);
-  /* which job is next */
-  const nx=[85,280,470][s];if(nx){c.strokeStyle='rgba(220,200,150,'+(.35+.25*Math.sin(now*4)).toFixed(2)+')';c.lineWidth=2;rr(c,nx-64,174,128,142,6);c.stroke()}
-}
+/* erDraw, the painted machine: src/maze/11-closeups.js */
 
 /* ---------- boarding and the cage panel ---------- */
 function boardCage(){
-  const e=e9S(),sp=ESP[roomId];player.x=sp[0];player.y=sp[1]-26;player.dir='up';sfx.door();
+  const e=e9S(),sp=ESP[roomId];player.x=sp[0];player.y=Math.max(76,sp[1]-26);player.dir='up';sfx.door();  /* 76: the gate's sill, not inside the wall, or you could not walk out again */
   setTimeout(()=>{if(mode==='play')openPanel()},380);
 }
 const EP={raf:0,last:0};
@@ -95,23 +72,7 @@ function ePick(f){const e=e9S(),el=$('esBox');
   if(f===e.at){el.out.textContent='You are already at '+EFN[f]+'.';return}
   if(f===0&&eTok()<4){el.out.textContent='The upper landing button is held down by a small iron plate with four empty recesses.';tone(150,.15,'square',.05);return}
   closeModal();sfx.door();setTimeout(()=>f===0?openTrip(e.at,0,true):openTrip(e.at,f,false),250)}
-function esDraw(el,now){
-  const c=el.cx,W=520,H=380,e=e9S();vxBack(c,W,H,['#2a2620','#0c0b0a'],33);
-  rr(c,70,14,380,352,8,'#5a4a30');rr(c,78,22,364,336,6,'#3a3022');for(const[x,y]of[[90,34],[430,34],[90,346],[430,346]])circ(c,x,y,4,'#8a7a5a');
-  /* the dial: where the cage is */
-  c.save();c.translate(260,118);c.beginPath();c.arc(0,0,78,Math.PI,0);c.lineTo(0,0);c.closePath();c.fillStyle='#d8ceb2';c.fill();c.strokeStyle='#2a2216';c.lineWidth=2;c.stroke();
-  for(let f=0;f<5;f++){const a=Math.PI+(f+.5)/5*Math.PI;txt(c,f?'B'+f:'L',Math.cos(a)*60,Math.sin(a)*60+4,10,'#2a1c10',F_OLD)}
-  const na=Math.PI+(e.at+.5)/5*Math.PI+(OPT.calm?0:Math.sin(now*9)*.01);line(c,[[0,0],[Math.cos(na)*70,Math.sin(na)*70]],'#3a1a10',2.5);circ(c,0,0,5,'#6a5a3a');c.restore();
-  /* the buttons */
-  const bx=[[160,190],[230,190],[290,190],[360,190]];
-  for(let f=1;f<=4;f++){const[x,y]=bx[f-1],here=f===e.at;circ(c,x,y,22,'#2a2218');circ(c,x,y,17,here?'#6a5a3a':'#b48a3e');ring(c,x,y,17,17,'#3a2a14',2);txt(c,'B'+f,x,y+4,11,'#2a1c10',F_OLD);
-    circ(c,x,y+34,4,e.tok[f-1]?'#c9a24a':'#1a1612');if(e.tok[f-1]&&!OPT.calm)rglow(c,x,y+34,12,'220,170,90',.3);if(here)txt(c,'HERE',x,y-28,7,'#d8c8a0',F_TYPE)}
-  /* the upper landing, held by a plate until four seals sit in it */
-  const lock=eTok()<4;circ(c,260,262,24,'#2a2218');circ(c,260,262,19,e.at===0?'#6a5a3a':'#b48a3e');txt(c,'L',260,267,13,'#2a1c10',F_OLD);
-  if(lock){rr(c,226,252,68,20,3,'#3a3836');line(c,[[226,262],[294,262]],'#1a1918',1)}
-  rr(c,150,296,220,46,5,'#2a2218');
-  for(let i=0;i<4;i++){const x=180+i*53;circ(c,x,319,15,'#120f0b');if(e.tok[i]){circ(c,x,319,13,'#a88a4a');ring(c,x,319,10,10,'#6a5a3a',1.5);txt(c,'B'+(i+1),x,322,8,'#2a1c10',F_OLD)}}
-}
+/* esDraw, the painted cage panel: src/maze/11-closeups.js */
 
 /* ---------- the shaft: every trip, and the climb home ---------- */
 const ET={};
@@ -121,7 +82,7 @@ function openTrip(from,to,asc){
   if(!el.wired){el.wired=1;
     const hold=(s,on)=>{const b=el.querySelector(s);b.addEventListener('pointerdown',e=>{e.preventDefault();on(1)});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>on(0)))};
     hold('[data-k]',v=>ET.brk=v);el.querySelector('[data-u]').onclick=()=>eLever(1);el.querySelector('[data-d]').onclick=()=>eLever(-1);
-    el.querySelector('[data-x]').textContent='Stop';
+    const xb=el.querySelector('[data-x]');xb.textContent='Stop';xb.onclick=()=>{if(!ET.dock)closeModal()};  /* once the bolts slide home, the trip is over */
     window.addEventListener('keydown',ev=>{if(!modal||modal.id!=='etBox')return;if(ev.code==='Space'||(!ET.asc&&(ev.code==='ArrowDown'||ev.code==='KeyS'))){ET.brk=1;ev.preventDefault()}});
     window.addEventListener('keyup',ev=>{if(ev.code==='Space'||ev.code==='ArrowDown'||ev.code==='KeyS')ET.brk=0});
     window.addEventListener('blur',()=>ET.brk=0)}
@@ -134,7 +95,8 @@ function openTrip(from,to,asc){
   ET.stop=()=>{if(!ET.done){if(ET.asc)say('You let the cage down to '+EFN[ET.from]+' again. The climb will start from the last stretch you made.',5);else say('The cage crawls back to '+EFN[ET.from]+'.',3)}};
   el.out.textContent=asc?'The doors slam and lock. The cage starts up.':'The gate rattles shut. The cage drops into the dark toward '+EFN[to]+'.';
   openModal('etBox',code=>{if(code==='Escape'&&!ET.dock)closeModal();else if(ET.asc&&(code==='ArrowUp'||code==='KeyW'))eLever(1);else if(ET.asc&&(code==='ArrowDown'||code==='KeyS'))eLever(-1)});
-  vxLoop('etBox',ET,(dt,now)=>{ET.asc?eAscStep(dt,now):eTripStep(dt,now);eTripDraw(el,now)});
+  const xb=el.querySelector('[data-x]');xb.disabled=false;
+  vxLoop('etBox',ET,(dt,now)=>{ET.asc?eAscStep(dt,now):eTripStep(dt,now);xb.disabled=!!ET.dock;eTripDraw(el,now)});
   noise(.6,.12,140);
 }
 function eHit(soft){
@@ -159,9 +121,9 @@ function eTripStep(dt,now){
     if(st===1&&near<420&&Math.random()<dt*6)noise(.08,.04,1600);
     if(st===2&&ET.hit<=0&&near<ECAGE+EBZ){eHit(false);if(ET.done)return}}
 }
-function eArrive(f){const e=e9S();e.at=f;e.seen[f]=1;closeModal();const sp=ESP[ERM[f]];changeRoom(ERM[f],sp[0],sp[1]);player.dir='down';T.sp=[sp[0],sp[1]];
+function eArrive(f){const e=e9S(),first=!e.seen[f];e.at=f;e.seen[f]=1;closeModal();const sp=ESP[ERM[f]];changeRoom(ERM[f],sp[0],sp[1]);player.dir='down';T.sp=[sp[0],sp[1]];
   if(f===4&&!e.tok[3])say('The doors open on the upper landing. Except that the cage went down.',6);
-  else if(!e.tok[f-1]&&f)say(['','A cramped service landing. Somewhere ahead, a shutter rattles.','Water, ankle deep. Pipes drip, and something hisses.','A dark landing. The air feels used, as if something has been breathing it.',''][f],5);
+  else if(!e.tok[f-1]&&f&&first)say(['','A cramped service landing. Somewhere ahead, a shutter rattles.','Water, ankle deep. Pipes drip, and something hisses.','A dark landing. The air feels used, as if something has been breathing it.',''][f],5);
   else say(EFN[f]+'. You have been here before.',3);
   saveGame()}
 
@@ -211,7 +173,10 @@ function eTripDraw(el,now){
   const k=asc?2400/EZ[ET.from]/3:1,top=z-cy/(S*k),bot=z+(H-cy)/(S*k);
   for(const sx of[0,1]){const x0=sx?330:20,w=50;c.fillStyle='#1c1a17';c.fillRect(x0,0,w,H);
     for(let i=Math.floor(top/30)-1;i<bot/30+1;i++){const y=Y(i*30),v=rng(i*17+sx*3)();c.fillStyle='rgb('+(30+v*18|0)+','+(28+v*16|0)+','+(25+v*13|0)+')';c.fillRect(x0+(i%2)*10,y+1,w-10,28*S*k-2)}}
+  for(const x0 of[20,330]){grain(c,'stone',x0,0,50,H,1,0,-top*S*k);kRust(c,x0,0,50,H,1801+x0,.35)}
   c.fillStyle='rgba(0,0,0,.55)';c.fillRect(70,0,260,H);
+  /* depth: the shaft falls away into haze above and below the lamp */
+  vgrad(c,0,0,400,H,[[0,'rgba(0,0,0,.7)'],[.3,'rgba(0,0,0,0)'],[.7,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.75)']]);
   for(const x of[96,304]){rect(c,x,0,6,H,'#2e2c28');rect(c,x+1,0,2,H,'#4a4640')}
   /* landings as they pass */
   for(let f=0;f<5;f++){const y=Y(EZ[f]);if(y<-60||y>H+60)continue;rect(c,20,y+52,360,10,'#2a2620');rect(c,330,y-40,50,92,'#0b0a09');rect(c,336,y-34,38,80,'#18140f');letters(c,1,f?'B'+f:'L',356,y-46,9,'#b8a070',F_OLD,1)}
@@ -238,7 +203,7 @@ function eTripDraw(el,now){
   if(asc&&ET.dark>0){c.fillStyle='rgba(0,0,0,'+(.45*ET.dark).toFixed(2)+')';c.fillRect(0,0,400,H)}
   c.restore();
   /* the console */
-  rect(c,400,0,240,H,'#141210');rr(c,410,10,220,380,6,'#2a2620');
+  c.drawImage(etConsole(),400,0,240,H);
   if(!asc){
     txt(c,'GOING TO',520,40,9,'#a89a7a',F_TYPE);txt(c,EFN[ET.to]==='the upper landing'?'L':EFN[ET.to],520,74,26,'#d8c8a0',F_OLD);
     eDial(c,520,170,58,clamp(ET.v/EVM,0,1),[[.8,1]],'SPEED',ET.hit>0);
@@ -257,15 +222,7 @@ function eTripDraw(el,now){
     if(ET.red>0){txt(c,'DANGER',520,372,11,'#e8c0a0',F_TYPE)}
   }
 }
-function eDial(c,x,y,r,v,red,lab,warn,green){
-  c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,Math.PI*.75,Math.PI*2.25);c.lineTo(0,0);c.closePath();c.fillStyle='#d8ceb2';c.fill();c.strokeStyle='#2a2216';c.lineWidth=2;c.stroke();
-  const A=t=>Math.PI*.75+t*Math.PI*1.5;
-  for(const[a,b]of red){c.save();c.beginPath();c.arc(0,0,r-2,A(a),A(b));c.arc(0,0,r-12,A(b),A(a),true);c.closePath();c.clip();c.fillStyle='rgba(150,40,30,.35)';c.fillRect(-r,-r,2*r,2*r);c.strokeStyle='#5a1a10';c.lineWidth=1.2;for(let i=-r;i<r;i+=5){c.beginPath();c.moveTo(i,-r);c.lineTo(i+r,r);c.stroke()}c.restore()}
-  if(green)for(const[a,b]of green){c.beginPath();c.arc(0,0,r-6,A(a),A(b));c.strokeStyle='rgba(40,70,40,.6)';c.lineWidth=4;c.stroke()}
-  for(let i=0;i<=10;i++){const a=A(i/10);line(c,[[Math.cos(a)*(r-2),Math.sin(a)*(r-2)],[Math.cos(a)*(r-(i%5?6:10)),Math.sin(a)*(r-(i%5?6:10))]],'#2a2216',1)}
-  const a=A(v);line(c,[[0,0],[Math.cos(a)*(r-8),Math.sin(a)*(r-8)]],'#3a1a10',2.5);circ(c,0,0,4,'#6a5a3a');c.restore();
-  txt(c,lab,x,y+r*.72+12,8,warn?'#f0c0a0':'#a89a7a',F_TYPE);
-}
+/* eDial, an enamel gauge: src/maze/11-closeups.js */
 
 /* ---------- the four floors ---------- */
 const EFW={wall:{k:'brick',col:'#46483f',seed:131},floor:{k:'plate',col:'#4a4f4a',seed:133}};
@@ -343,8 +300,7 @@ function eFx(c,fb){
   if(roomId==='e2'){E2ROW.forEach((y,r)=>{const a=e2Live(r);if(a===2&&EFX.s2[r]!==2)noise(1.6,.08,2600);EFX.s2[r]=a;
     E2X.forEach((x,ci)=>{if(ci===E2STONE[r]){if(!fb)return;rr(c,x+6,y+5,48,34,6,'rgba(120,116,104,.55)');line(c,[[x+10,y+9],[x+50,y+9]],'rgba(200,190,170,.25)',1);return}
       if(fb)for(let k=0;k<4;k++)rect(c,x+10,y+9+k*8,40,3,'rgba(8,10,10,.8)');
-      if(a===1)for(let k=0;k<5;k++){const p=(time*.9+k*.21+ci*.3)%1;steam(c,x+12+k*9,y+30-p*16,4+p*5,Math.sin(p*Math.PI)*.25)}
-      if(a===2)for(let k=0;k<7;k++){const p=(time*1.2+k*.17+ci*.23)%1;steam(c,x+8+(k*7%44),y+36-p*30,10+p*14,Math.sin(p*Math.PI)*.3)}})})}
+      hzSteam(c,{x:x+4,y:y+4,w:52,h:36},a,false);})})}
   if(roomId==='e3'&&E3.a>0){c.save();c.globalAlpha=E3.a*.9;const x=E3.x,y=E3.y;
     const g=c.createRadialGradient(x,y,2,x,y,24);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(.6,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x-26,y-40,52,60);
     poly(c,[[x-7,y+12],[x-9,y-14],[x-4,y-26],[x+4,y-26],[x+9,y-14],[x+7,y+12]],'rgba(2,2,3,.92)');circ(c,x,y-30,6,'rgba(2,2,3,.92)');
@@ -372,4 +328,16 @@ PSTATE.e4={hopen:()=>!!e9S().e4&&!e9S().tok[3],hempty:()=>!!e9S().tok[3]};
 ['e1','e2','e3'].forEach((id,i)=>{const m=PMORE[id]=PMORE[id]||{},b=m.back;m.back=(c,k)=>{if(b)b(c,k);letters(c,k,'B'+(i+1),320,10,7,'#2a1c10',F_OLD,.5)}});
 {const m=PMORE.e3,o=m.over;m.over=c=>{o(c);const n=e9S().e3|0;if(n<4)[[81,327],[119,327],[81,341],[119,341]].slice(n).forEach(([x,y])=>{circ(c,x,y,2.2,'#8a8478');circ(c,x-.5,y-.5,.9,'#d8d0c0')})}}
 /* without the paintings, the bulkheads and crates still need to be seen */
-for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{rect(c,q.x,q.y,q.w,q.h,id==='e2'?'#0a1212':'#2a2926');rect(c,q.x,q.y,q.w,3,'#3e3c38')};
+for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{if(id==='e2'){rect(c,q.x,q.y,q.w,q.h,'#0a1212');rect(c,q.x,q.y,q.w,3,'#1e2a2a');return}kShadow(c,q.x,q.y+2,q.w,q.h,6,.7);kSlab(c,q.x,q.y,q.w,q.h,2,'#2e2c28','metal',1);kRust(c,q.x,q.y,q.w,q.h,q.x+q.y,.5);for(let x=q.x+6;x<q.x+q.w-3;x+=16){kRivet(c,x,q.y+4,1.4);if(q.h>24)kRivet(c,x,q.y+q.h-4,1.4)}};
+/* a room's overlay may be replaced by a later puzzle; its floor hazards must still be drawn, every frame they can hurt */
+for(const id in HAZ)if(id!=='m1'&&!/^e[1-4]$/.test(id))hzWrap(id);
+/* the sound of a timed hazard, so it can be heard as well as seen (never instead of seen): steam hisses in the
+   boiler room and the greenhouse, stone rumbles in the shaft. Louder the nearer you stand; a burst as each one wakes. */
+const HZS={t:0,last:{}};
+function hzSound(dt){
+  const kind={m2:'steam',m6:'steam',m9:'stone'}[roomId],hz=HAZ[roomId];if(!kind||!hz||mode!=='play')return;
+  HZS.t-=dt;let d=1e9,wake=0;const last=HZS.last[roomId]||(HZS.last[roomId]=[]);
+  hz().forEach((h,n)=>{if(h.a===2){const dx=Math.max(h.x-player.x,0,player.x-h.x-h.w),dy=Math.max(h.y-player.y,0,player.y-h.y-h.h);d=Math.min(d,Math.hypot(dx,dy));if(last[n]!=null&&last[n]!==2)wake=Math.max(wake,1-Math.min(1,Math.hypot(dx,dy)/260))}last[n]=h.a});
+  if(wake>0)kind==='steam'?noise(.35,.16*wake+.02,2400):noise(.5,.14*wake+.02,420);
+  if(d<200&&HZS.t<=0){const v=1-d/200;HZS.t=.16;kind==='steam'?noise(.2,.05*v,1500):noise(.18,.03*v,300)}
+}
