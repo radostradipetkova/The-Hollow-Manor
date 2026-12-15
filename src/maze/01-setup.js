@@ -40,7 +40,7 @@ function givePart(i){
 }
 function hurt(){
   if(invuln>0)return;
-  hearts--;updateHUD();invuln=1.8;flash=.8;shake=.5;sfx.scare();T.coal=0;T.st=null;
+  hearts--;updateHUD();invuln=1.8;flash=.8;shake=.5;sfx.scare();T.coal=0;T.st=null;T.sc=null;
   if(hearts<=0){mode='over';$('over').classList.add('on');return}
   const sp=T.sp||[320,300];player.x=sp[0];player.y=sp[1];unstick();
 }
@@ -48,10 +48,8 @@ const STI=[[130,170],[260,270],[420,150],[520,240]];
 function mazeUpdate(dt){
   const hz=HAZ[roomId];
   if(hz&&invuln<=0){const L=player.x-9,R=player.x+9,Tp=player.y-12,B=player.y;for(const h of hz()){if(h.a===2&&L<h.x+h.w&&R>h.x&&Tp<h.y+h.h&&B>h.y){hurt();return}}}
-  if(roomId==='m7'&&!T.cranked){
-    const st=T.st=T.st||STI.map(a=>a.slice()),fv={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.dir]||[0,1];
-    for(const q of st){const dx=player.x-q[0],dy=player.y-14-q[1],d=Math.hypot(dx,dy)||1,looked=d<320&&(fv[0]*dx+fv[1]*dy)/d>.55;if(!looked){q[0]+=dx/d*42*dt;q[1]+=dy/d*42*dt}if(d<24&&invuln<=0){hurt();return}}
-  }
+  if(roomId==='m7')statueUpdate(dt);
+  if(roomId==='m10')g5Update(dt);else G5at='';
 }
 /* timing mini-game for the vault lock */
 const TM={i:null,hits:0,need:3,ok:null,z:40,p:0};

@@ -549,11 +549,40 @@ def m7():
     sprite('st0', lambda: mourner(P(144, 0).x, P(0, 190).y + .2, 0, .95))
     sprite('st1', lambda: mourner(P(144, 0).x, P(0, 190).y + .2, 0, .95, 0, 'pale', 1))
 
-    def crank():
-        p = P(574, 312)
-        tube([(p.x - .3, p.y - .02, .04), (p.x + .02, p.y, .04), (p.x + .04, p.y + .2, .04)], .028, M['steel'], res=2)
-        turned((p.x + .04, p.y + .2, .05), (p.x + .34, p.y + .24, .05), [(0, .03), (.2, .05), (.8, .045), (1, .03)], M['oak'], 14)
+    def crank(at=None, z=.04):
+        p = at or P(574, 312)
+        tube([(p.x - .3, p.y - .02, z), (p.x + .02, p.y, z), (p.x + .04, p.y + .2, z)], .028, M['steel'], res=2)
+        turned((p.x + .04, p.y + .2, z + .01), (p.x + .34, p.y + .24, z + .01), [(0, .03), (.2, .05), (.8, .045), (1, .03)], M['oak'], 14)
     state('crank', crank)
+
+    # the iron-bound box the crank is locked in, until four statues are back in their niches
+    def ironbox(open_, full):
+        c, w, d, h = P(570, 304), 1.0, .62, .42
+        box((c.x, c.y, h / 2), (w, d, h), M['oak'], .012)
+        box((c.x, c.y, h / 2 + .02), (w - .08, d - .08, h), M['soot'], 0)
+        for bx in (-.36, 0, .36):
+            box((c.x + bx, c.y, h / 2), (.06, d + .02, h + .02), M['iron'], .006)
+        box((c.x, c.y, .05), (w + .03, d + .03, .06), M['iron'], .006)
+        for sx in (-1, 1):
+            box((c.x + sx * (w / 2 + .01), c.y, h * .62), (.03, .1, .14), M['iron'], .004)
+        if open_:
+            # the lid thrown back against its hinges, the stone catch broken off
+            box((c.x, c.y + d / 2 + .03, h + d / 2 - .04), (w + .02, .07, d), M['oak'], .012)
+            for bx in (-.36, 0, .36):
+                box((c.x + bx, c.y + d / 2 + .07, h + d / 2 - .04), (.065, .02, d + .02), M['iron'], .004)
+            box((c.x + .28, c.y - d / 2 - .12, .05), (.16, .12, .1), M['pale'], .02, rot=(0, 0, .6))
+            if full:
+                crank(Vector((c.x - .12, c.y + .1, 0)), h * .55)
+        else:
+            box((c.x, c.y, h + .04), (w + .04, d + .04, .08), M['oak'], .012)
+            for bx in (-.36, 0, .36):
+                box((c.x + bx, c.y, h + .045), (.065, d + .06, .09), M['iron'], .004)
+            # a carved stone catch pinning the lid to the front
+            box((c.x, c.y - d / 2 - .05, h * .72), (.18, .1, .26), M['pale'], .02)
+            box((c.x, c.y - d / 2 - .11, h * .72), (.08, .02, .08), M['soot'], 0)
+    state('box0', lambda: ironbox(False, False), y=318)
+    state('box1', lambda: ironbox(True, True), y=318)
+    state('box2', lambda: ironbox(True, False), y=318)
     for x, y in ((150, 214), (272, 300), (430, 180), (508, 270), (320, 150)):
         stain_(P(x, y, .003), .6, .4, soft('#15181b', rough=.08, spec=.9))
     night('#40444c', 2.0)

@@ -97,7 +97,8 @@ function startMaze(keep){
 }
 function hint8(){
   const p=T.parts||[],n=p.filter(Boolean).length;let t;
-  if(roomId==='base'||roomId==='mstairs')t='Use the workbench. Fit the four mechanism parts, then play Wren\u2019s whole lullaby backwards on the eight keys: ten notes, the last one first. The first four notes are the scraps you found in the nursery; the other six you found in the maze. Check your journal (J).';
+  if(roomId==='m7'&&!T.cranked){T.h7=(T.h7||0)+1;t=T.stbox?'The iron box by the far wall is open. Walk to it and take the crank.':['They were never meant to leave their niches. Four along the north wall stand empty.','Stand in the mouth of an empty niche and let a statue come at you. When it stops creeping and lunges, it cannot stop.','Wait in front of an empty niche with your back turned. The moment a statue lunges, step sideways out of the way: it slides past you into the niche. Do it once for each of the four.'][Math.min(2,T.h7-1)]}
+  else if(roomId==='base'||roomId==='mstairs')t='Use the workbench. Fit the four mechanism parts, then play Wren\u2019s whole lullaby backwards on the eight keys: ten notes, the last one first. The first four notes are the scraps you found in the nursery; the other six you found in the maze. Check your journal (J).';
   else if(n<10){const k=[0,1,2,3,4,5,6,7,8,9].find(j=>!p[j]);t='A part is still missing: '+MZP[k][0]+'. '+MZP[k][2]+' Chalk marks show the doors you have already used.'}
   else t='All ten parts are yours. A staircase has opened in the south-east of the maze, in the vault.';
   say('Hint: '+t,9);

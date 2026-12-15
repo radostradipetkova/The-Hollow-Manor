@@ -43,6 +43,7 @@
   "src/art/10-painted-data.js",
   "src/art/11-painted-rooms.js",
   "src/art/12-painted-changes.js",
+  "src/maze/05-harder.js",
   "src/core/03-gameplay.js",
   "src/core/04-renderer.js",
   "src/core/08-soundscape.js",

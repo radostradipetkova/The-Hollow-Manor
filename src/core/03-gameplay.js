@@ -128,7 +128,7 @@ function update(dt){
     if(d<36&&d<bd){near=o;bd=d}
   }
 
-  if(ghostRoom()){
+  if(ghostRoom()&&roomId!=='m10'){ /* the Hall of Footsteps runs its own five: see src/maze/05-harder.js */
     if(!ghost.on){
       ghost.timer-=dt;
       if(ghost.timer<=0)spawnGhost(false);
