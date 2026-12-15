@@ -348,3 +348,8 @@ body:not([data-chapter="3"]) [data-tap=KeyR]{display:none}
 /* reduced effects: the player's switch, and the system setting by default */
 body.calm *,body.calm *::before{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
 body.calm #plate.on{animation-duration:3.6s!important}
+
+/* Reconstruct the experiments: the slot plates as text where the panel is too small to read */
+.nt-list{display:none;margin:6px auto 0;padding:0;list-style:none;max-width:34em;font:italic 15px/1.4 var(--serif);color:var(--paper);text-align:left}
+.nt-list li{margin:3px 0}
+@media (max-width:700px){.nt-list{display:block}}

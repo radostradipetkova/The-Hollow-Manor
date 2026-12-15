@@ -37,7 +37,7 @@ function harness() {
       if(!controls.has(id))controls.set(id,{hidden:false,textContent:'',classList:{remove(){}}});
       return controls.get(id);
     },
-    refreshTitleExtras(){},updateHUD(){},initAudio(){},unstick(){},say(){},
+    refreshTitleExtras(){},updateHUD(){},scrubC2Notes(){state.scrubs=(state.scrubs||0)+1},initAudio(){},unstick(){},say(){},
     calls:[],ROUND6:'six',setTimeout(f){state.timers.push(f)},timers:[],
     addNote(title,text){state.notes.push({title,text})},
     stageEnd(){state.calls.push('stageEnd')},afterFifth(){state.calls.push('afterFifth')},
@@ -154,4 +154,10 @@ test('autosave never overwrites the game from the title or ending',()=>{
   h.state.mode='title';h.state.T.ink=false;
   assert.equal(h.api.saveGame(),false);
   assert.equal(h.storage.get('hm'),first);
+});
+
+test('a Cycle 02 or maze reload cleans old answers out of the journal',()=>{
+  assert.equal(reloadWith(7,{}).scrubs,1);
+  assert.equal(reloadWith(8,{}).scrubs,1);
+  assert.equal(reloadWith(4,{}).scrubs,undefined);
 });

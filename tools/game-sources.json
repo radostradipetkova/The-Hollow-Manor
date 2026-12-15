@@ -31,6 +31,7 @@
   "src/maze/04-unwinder-and-assembly.js",
   "src/cycle-02/04-restructured-route.js",
   "src/cycle-02/05-reveal.js",
+  "src/cycle-02/06-tag-machine.js",
   "src/puzzles/03-safe-and-clocks.js",
   "src/stages/02-paranoia.js",
   "src/stages/03-experiment-04.js",

@@ -13,6 +13,9 @@ Use these checks after any change to gameplay, rendering or the interface. Passi
 - [ ] Stage 6: memory shards, final confrontation, choices and ending screens work
 - [ ] Cycle 02: Cell A accepts **105**; **104** gives ACCESS DENIED
 - [ ] Cycle 02: other cell codes, radio knobs, tape locker and recording order work
+- [ ] Cycle 02: no recording timestamp or radio frequency appears in the journal or hints; the control-room screens still show each letter and time after the puzzle
+- [ ] Cycle 02: Cells A to D give 80, +15, -4 and +0.7; the radio accepts 91.7
+- [ ] Cycle 02: the name-tag panel rejects a wrong order without losing tags, keeps placements after Step back and reload, and accepts only the right order before the lever
 - [ ] Maze route: switchboard, room traversal, Unwinder assembly and finale work
 - [ ] Sound/music toggles, touch controls, keyboard input and pause/menu behavior work
 - [ ] No console errors; latest deployment serves the new `game.js` and audio assets
