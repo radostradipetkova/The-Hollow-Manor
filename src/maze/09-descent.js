@@ -27,8 +27,11 @@ function dsHoleAt(r,l){return (r.h||'').includes(l)||r.cr>=1&&(r.c||'').includes
 let DSART=null;
 function dsTread(c,y0,y1,dy){ /* a run of worn stone treads, drawn between screen y0 and y1 */
   const t0=Math.floor((y0+DS.d-DSHY)/26)-1,t1=Math.ceil((y1+DS.d-DSHY)/26)+1;
-  for(let t=t0;t<=t1;t++){const y=t*26-DS.d+DSHY,r=rng(t*7919+13),sh=58+r()*14|0;
-    c.fillStyle='rgb('+sh+','+(sh-3)+','+(sh-9)+')';c.fillRect(200,y,240,26);
+  for(let t=t0;t<=t1;t++){const y=t*26-DS.d+DSHY,r=rng(t*7919+13),sh=44+r()*12|0;
+    c.fillStyle='rgb('+sh+','+(sh-3)+','+(sh-8)+')';c.fillRect(200,y,240,26);grain(c,'stone',200,y,240,26,1,t*53,y+t*37);
+    /* the nosing, rounded and polished by feet in the middle, chipped at the ends */
+    c.fillStyle='rgba(225,210,190,.09)';c.fillRect(230,y+22,180,3);c.fillStyle='rgba(225,210,190,.05)';c.fillRect(205,y+22,230,3);
+    if(r()<.5){c.fillStyle='rgba(0,0,0,.6)';const cx=r()<.5?200:428;c.beginPath();c.moveTo(cx,y+26);c.lineTo(cx+12,y+26);c.lineTo(cx+(cx<300?0:12),y+17);c.fill()}
     const g=c.createLinearGradient(0,y,0,y+26);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.18,'rgba(0,0,0,.12)');g.addColorStop(.9,'rgba(255,240,220,.04)');g.addColorStop(1,'rgba(255,240,220,.1)');c.fillStyle=g;c.fillRect(200,y,240,26);
     c.fillStyle='rgba(0,0,0,.55)';c.fillRect(200,y,240,2);
     for(let k=0;k<3;k++){const x=200+r()*240;c.strokeStyle='rgba(20,16,12,'+(.25+r()*.3).toFixed(2)+')';c.lineWidth=.8;c.beginPath();c.moveTo(x,y+4+r()*18);c.lineTo(x+(r()-.5)*30,y+4+r()*18);c.stroke()}
@@ -37,12 +40,15 @@ function dsTread(c,y0,y1,dy){ /* a run of worn stone treads, drawn between scree
 function dsWalls(c){
   const pinch=clamp((DS.d-1900)/700,0,1)*8;
   for(const s of[-1,1]){const x0=s<0?140:440+0,w=60;
-    c.fillStyle='#1a1816';c.fillRect(s<0?0:440-pinch*0,0,s<0?200:200,384);
+    c.fillStyle='#1a1816';c.fillRect(s<0?0:440-pinch*0,0,s<0?200:200,384);grain(c,'stone',s<0?140:440,0,60,384,1,s*90,-DS.d);
     const t0=Math.floor((DS.d-DSHY)/40)-1;for(let t=t0;t<t0+12;t++){const y=t*40-DS.d+DSHY,r=rng(t*31+(s<0?1:2));
       for(let k=0;k<2;k++){const bx=(s<0?200-w:440)+k*30+(t%2)*8-4;c.fillStyle='rgb('+(30+r()*14|0)+','+(28+r()*12|0)+','+(26+r()*10|0)+')';c.fillRect(bx,y+1,29,38)}}
     const g=c.createLinearGradient(s<0?140:500,0,s<0?200:440,0);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(1,'rgba(0,0,0,.15)');c.fillStyle=g;c.fillRect(s<0?140:440,0,60,384);
     if(pinch>0){c.fillStyle='rgba(10,9,8,.9)';c.fillRect(s<0?200:440-pinch,0,pinch,384)}
-    c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s<0?196:440,0,4,384)}
+    c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s<0?196:440,0,4,384);
+    /* an iron handrail on squat posts, rusted, running down beside the treads */
+    const hx=s<0?192:448,p0=Math.floor((DS.d-DSHY)/52)-1;for(let t=p0;t<p0+10;t++){const y=t*52-DS.d+DSHY;c.fillStyle='rgba(0,0,0,.5)';c.fillRect(hx-2,y+3,7,7);c.fillStyle='#2e2b27';c.fillRect(hx-3,y,6,6);c.fillStyle='rgba(200,185,160,.15)';c.fillRect(hx-3,y,6,1.4)}
+    c.fillStyle='#24211e';c.fillRect(hx-1.5,0,3,384);c.fillStyle='rgba(190,170,140,.12)';c.fillRect(hx-1.5,0,1,384);kRust(c,hx-3,0,6,384,2201+s,.6)}
   c.fillStyle='#000';c.fillRect(0,0,140,384);c.fillRect(500,0,140,384);
 }
 function dsHole(c,r,l,y,k){ /* a missing piece of tread: black depth, broken lip, a little light on the far edge */

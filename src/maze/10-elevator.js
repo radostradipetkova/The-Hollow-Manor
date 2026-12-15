@@ -328,7 +328,7 @@ PSTATE.e4={hopen:()=>!!e9S().e4&&!e9S().tok[3],hempty:()=>!!e9S().tok[3]};
 ['e1','e2','e3'].forEach((id,i)=>{const m=PMORE[id]=PMORE[id]||{},b=m.back;m.back=(c,k)=>{if(b)b(c,k);letters(c,k,'B'+(i+1),320,10,7,'#2a1c10',F_OLD,.5)}});
 {const m=PMORE.e3,o=m.over;m.over=c=>{o(c);const n=e9S().e3|0;if(n<4)[[81,327],[119,327],[81,341],[119,341]].slice(n).forEach(([x,y])=>{circ(c,x,y,2.2,'#8a8478');circ(c,x-.5,y-.5,.9,'#d8d0c0')})}}
 /* without the paintings, the bulkheads and crates still need to be seen */
-for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{rect(c,q.x,q.y,q.w,q.h,id==='e2'?'#0a1212':'#2a2926');rect(c,q.x,q.y,q.w,3,'#3e3c38')};
+for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{if(id==='e2'){rect(c,q.x,q.y,q.w,q.h,'#0a1212');rect(c,q.x,q.y,q.w,3,'#1e2a2a');return}kShadow(c,q.x,q.y+2,q.w,q.h,6,.7);kSlab(c,q.x,q.y,q.w,q.h,2,'#2e2c28','metal',1);kRust(c,q.x,q.y,q.w,q.h,q.x+q.y,.5);for(let x=q.x+6;x<q.x+q.w-3;x+=16){kRivet(c,x,q.y+4,1.4);if(q.h>24)kRivet(c,x,q.y+q.h-4,1.4)}};
 /* a room's overlay may be replaced by a later puzzle; its floor hazards must still be drawn, every frame they can hurt */
 for(const id in HAZ)if(id!=='m1'&&!/^e[1-4]$/.test(id))hzWrap(id);
 /* the sound of a timed hazard, so it can be heard as well as seen (never instead of seen): steam hisses in the

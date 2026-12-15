@@ -4533,7 +4533,7 @@ function hzSteam(c,h,st,vert){
     const n=Math.round(L/14);for(let i=0;i<n;i++){const p=calm?(i*.37)%1:(time*1.5+i*.37)%1,u=(i+.5)*L/n,[x,y]=at(u,mid+Math.sin(i*5.1)*mid*.5);
       steam(c,x,y-p*9,6+p*7,(.25+.3*Math.sin(p*Math.PI))*b*clamp((y-60)/20,0,1))}}
   else{rect(c,h.x,h.y,h.w,h.h,'rgba(226,232,230,.13)');
-    const n=Math.round(L/8);for(let i=0;i<n;i++){const p=calm?(i*.618)%1:(time*1.1+i*.382)%1,u=(i*.618%1)*L,[x,y0]=at(u,vert?mid+Math.sin(i*7.3+time*2)*mid*.7:mid+Math.sin(i*5)*mid*.5),y=y0-p*26,r=14+p*20;
+    const n=Math.round(L/8);for(let i=0;i<n;i++){const p=calm?(i*.618)%1:(time*1.1+i*.382)%1,u=(i*.618%1)*L,[x,y0]=at(u,vert?mid+Math.sin(i*7.3+time*2)*mid*.7:mid+Math.sin(i*5)*mid*.5),y=y0-p*26,r=(14+p*20)*(vert?1:.5+.5*Math.min(1,h.h/60));
       steam(c,x,y,r,Math.sin(p*Math.PI)*.42*clamp((y-r*.5-60)/26,0,1))}}
   c.restore()}
 function hazards(c){
@@ -5769,8 +5769,11 @@ function dsHoleAt(r,l){return (r.h||'').includes(l)||r.cr>=1&&(r.c||'').includes
 let DSART=null;
 function dsTread(c,y0,y1,dy){ /* a run of worn stone treads, drawn between screen y0 and y1 */
   const t0=Math.floor((y0+DS.d-DSHY)/26)-1,t1=Math.ceil((y1+DS.d-DSHY)/26)+1;
-  for(let t=t0;t<=t1;t++){const y=t*26-DS.d+DSHY,r=rng(t*7919+13),sh=58+r()*14|0;
-    c.fillStyle='rgb('+sh+','+(sh-3)+','+(sh-9)+')';c.fillRect(200,y,240,26);
+  for(let t=t0;t<=t1;t++){const y=t*26-DS.d+DSHY,r=rng(t*7919+13),sh=44+r()*12|0;
+    c.fillStyle='rgb('+sh+','+(sh-3)+','+(sh-8)+')';c.fillRect(200,y,240,26);grain(c,'stone',200,y,240,26,1,t*53,y+t*37);
+    /* the nosing, rounded and polished by feet in the middle, chipped at the ends */
+    c.fillStyle='rgba(225,210,190,.09)';c.fillRect(230,y+22,180,3);c.fillStyle='rgba(225,210,190,.05)';c.fillRect(205,y+22,230,3);
+    if(r()<.5){c.fillStyle='rgba(0,0,0,.6)';const cx=r()<.5?200:428;c.beginPath();c.moveTo(cx,y+26);c.lineTo(cx+12,y+26);c.lineTo(cx+(cx<300?0:12),y+17);c.fill()}
     const g=c.createLinearGradient(0,y,0,y+26);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.18,'rgba(0,0,0,.12)');g.addColorStop(.9,'rgba(255,240,220,.04)');g.addColorStop(1,'rgba(255,240,220,.1)');c.fillStyle=g;c.fillRect(200,y,240,26);
     c.fillStyle='rgba(0,0,0,.55)';c.fillRect(200,y,240,2);
     for(let k=0;k<3;k++){const x=200+r()*240;c.strokeStyle='rgba(20,16,12,'+(.25+r()*.3).toFixed(2)+')';c.lineWidth=.8;c.beginPath();c.moveTo(x,y+4+r()*18);c.lineTo(x+(r()-.5)*30,y+4+r()*18);c.stroke()}
@@ -5779,12 +5782,15 @@ function dsTread(c,y0,y1,dy){ /* a run of worn stone treads, drawn between scree
 function dsWalls(c){
   const pinch=clamp((DS.d-1900)/700,0,1)*8;
   for(const s of[-1,1]){const x0=s<0?140:440+0,w=60;
-    c.fillStyle='#1a1816';c.fillRect(s<0?0:440-pinch*0,0,s<0?200:200,384);
+    c.fillStyle='#1a1816';c.fillRect(s<0?0:440-pinch*0,0,s<0?200:200,384);grain(c,'stone',s<0?140:440,0,60,384,1,s*90,-DS.d);
     const t0=Math.floor((DS.d-DSHY)/40)-1;for(let t=t0;t<t0+12;t++){const y=t*40-DS.d+DSHY,r=rng(t*31+(s<0?1:2));
       for(let k=0;k<2;k++){const bx=(s<0?200-w:440)+k*30+(t%2)*8-4;c.fillStyle='rgb('+(30+r()*14|0)+','+(28+r()*12|0)+','+(26+r()*10|0)+')';c.fillRect(bx,y+1,29,38)}}
     const g=c.createLinearGradient(s<0?140:500,0,s<0?200:440,0);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(1,'rgba(0,0,0,.15)');c.fillStyle=g;c.fillRect(s<0?140:440,0,60,384);
     if(pinch>0){c.fillStyle='rgba(10,9,8,.9)';c.fillRect(s<0?200:440-pinch,0,pinch,384)}
-    c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s<0?196:440,0,4,384)}
+    c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s<0?196:440,0,4,384);
+    /* an iron handrail on squat posts, rusted, running down beside the treads */
+    const hx=s<0?192:448,p0=Math.floor((DS.d-DSHY)/52)-1;for(let t=p0;t<p0+10;t++){const y=t*52-DS.d+DSHY;c.fillStyle='rgba(0,0,0,.5)';c.fillRect(hx-2,y+3,7,7);c.fillStyle='#2e2b27';c.fillRect(hx-3,y,6,6);c.fillStyle='rgba(200,185,160,.15)';c.fillRect(hx-3,y,6,1.4)}
+    c.fillStyle='#24211e';c.fillRect(hx-1.5,0,3,384);c.fillStyle='rgba(190,170,140,.12)';c.fillRect(hx-1.5,0,1,384);kRust(c,hx-3,0,6,384,2201+s,.6)}
   c.fillStyle='#000';c.fillRect(0,0,140,384);c.fillRect(500,0,140,384);
 }
 function dsHole(c,r,l,y,k){ /* a missing piece of tread: black depth, broken lip, a little light on the far edge */
@@ -6217,7 +6223,7 @@ PSTATE.e4={hopen:()=>!!e9S().e4&&!e9S().tok[3],hempty:()=>!!e9S().tok[3]};
 ['e1','e2','e3'].forEach((id,i)=>{const m=PMORE[id]=PMORE[id]||{},b=m.back;m.back=(c,k)=>{if(b)b(c,k);letters(c,k,'B'+(i+1),320,10,7,'#2a1c10',F_OLD,.5)}});
 {const m=PMORE.e3,o=m.over;m.over=c=>{o(c);const n=e9S().e3|0;if(n<4)[[81,327],[119,327],[81,341],[119,341]].slice(n).forEach(([x,y])=>{circ(c,x,y,2.2,'#8a8478');circ(c,x-.5,y-.5,.9,'#d8d0c0')})}}
 /* without the paintings, the bulkheads and crates still need to be seen */
-for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{rect(c,q.x,q.y,q.w,q.h,id==='e2'?'#0a1212':'#2a2926');rect(c,q.x,q.y,q.w,3,'#3e3c38')};
+for(const id of['e1','e2','e3'])for(const o of ROOMS[id].objs)if(o.solid&&!o.draw)o.draw=(c,q)=>{if(id==='e2'){rect(c,q.x,q.y,q.w,q.h,'#0a1212');rect(c,q.x,q.y,q.w,3,'#1e2a2a');return}kShadow(c,q.x,q.y+2,q.w,q.h,6,.7);kSlab(c,q.x,q.y,q.w,q.h,2,'#2e2c28','metal',1);kRust(c,q.x,q.y,q.w,q.h,q.x+q.y,.5);for(let x=q.x+6;x<q.x+q.w-3;x+=16){kRivet(c,x,q.y+4,1.4);if(q.h>24)kRivet(c,x,q.y+q.h-4,1.4)}};
 /* a room's overlay may be replaced by a later puzzle; its floor hazards must still be drawn, every frame they can hurt */
 for(const id in HAZ)if(id!=='m1'&&!/^e[1-4]$/.test(id))hzWrap(id);
 /* the sound of a timed hazard, so it can be heard as well as seen (never instead of seen): steam hisses in the
