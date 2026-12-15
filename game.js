@@ -2643,7 +2643,9 @@ function mazeUpdate(dt){
   const hz=HAZ[roomId];
   if(hz&&invuln<=0){const L=player.x-9,R=player.x+9,Tp=player.y-12,B=player.y;for(const h of hz()){if(h.a===2&&L<h.x+h.w&&R>h.x&&Tp<h.y+h.h&&B>h.y){hurt();return}}}
   if(roomId==='m7')statueUpdate(dt);
-  if(roomId==='m10')g5Update(dt);else G5at='';
+  if(roomId==='m10')g5Update(dt);
+  if(roomId==='m6')gardenUpdate();
+  if(roomId==='m4')chapelUpdate(dt);else G5at='';
 }
 /* timing mini-game for the vault lock */
 const TM={i:null,hits:0,need:3,ok:null,z:40,p:0};
@@ -2904,7 +2906,9 @@ function startMaze(keep){
 }
 function hint8(){
   const p=T.parts||[],n=p.filter(Boolean).length;let t;
-  if(roomId==='m7'&&!T.cranked){T.h7=(T.h7||0)+1;t=T.stbox?'The iron box by the far wall is open. Walk to it and take the crank.':['They were never meant to leave their niches. Four along the north wall stand empty.','Stand in the mouth of an empty niche and let a statue come at you. When it stops creeping and lunges, it cannot stop.','Wait in front of an empty niche with your back turned. The moment a statue lunges, step sideways out of the way: it slides past you into the niche. Do it once for each of the four.'][Math.min(2,T.h7-1)]}
+  if(roomId==='m4'&&!T.p4){T.h4=(T.h4||0)+1;const g=(T.cw4||[]).filter(Boolean).length;t=T.bal?'The altar has opened. Take what lies beneath the stone woman.':g<4?'Four stone weights stand on pedestals around the chapel. You have '+g+' of them.':['Read the altar, then study the drawing on the slate beside the scales.','The farther a weight hangs from the fulcrum, the more it pulls.','The outer hooks pull twice as hard as the inner ones. Hang all four stones, find an order where both sides pull the same, then pull the lever.'][Math.min(2,T.h4-1)]}
+  else if(roomId==='m6'&&!T.p6){T.h6=(T.h6||0)+1;t=T.gdone?'The roots have let go of the stone chest by the north wall. Take what lies inside.':['Read the gardener’s notes on the north wall. Begin with the flower the notes are surest about.','White needs one. Red is twice white. All five are different and add up to fifteen, so the other three share what is left.','Purple, yellow and blue use the three amounts that remain. Blue is the largest of them: two more than purple, and yellow sits one below blue.'][Math.min(2,T.h6-1)]}
+  else if(roomId==='m7'&&!T.cranked){T.h7=(T.h7||0)+1;t=T.stbox?'The iron box by the far wall is open. Walk to it and take the crank.':['They were never meant to leave their niches. Four along the north wall stand empty.','Stand in the mouth of an empty niche and let a statue come at you. When it stops creeping and lunges, it cannot stop.','Wait in front of an empty niche with your back turned. The moment a statue lunges, step sideways out of the way: it slides past you into the niche. Do it once for each of the four.'][Math.min(2,T.h7-1)]}
   else if(roomId==='base'||roomId==='mstairs')t='Use the workbench. Fit the four mechanism parts, then play Wren\u2019s whole lullaby backwards on the eight keys: ten notes, the last one first. The first four notes are the scraps you found in the nursery; the other six you found in the maze. Check your journal (J).';
   else if(n<10){const k=[0,1,2,3,4,5,6,7,8,9].find(j=>!p[j]);t='A part is still missing: '+MZP[k][0]+'. '+MZP[k][2]+' Chalk marks show the doors you have already used.'}
   else t='All ten parts are yours. A staircase has opened in the south-east of the maze, in the vault.';
@@ -4312,9 +4316,9 @@ m1:{"f":["night","lit","bits-night","bits-lit"],"s":[["lit0",280,20,14,16,0,384,
 m10:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["music",556,296,36,26,0,0,0]],"m":[[306,44,234,38,74,0,0],[166,558,94,38,74,76,0],[132,184,102,28,30,152,0]],"l":[]},
 m2:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["fire0",230,6,180,150,1,0,0],["fire1",230,6,180,150,1,360,0],["fire2",230,6,180,150,1,720,0],["fire3",230,6,180,150,1,0,300]],"m":[[320,56,266,82,60,0,0]],"l":[]},
 m3:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["lamp",308,0,24,24,2,0,0]],"m":[[166,546,94,38,74,0,0]],"l":[]},
-m4:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["b1",352,0,196,184,0,0,0],["b2",352,0,196,184,0,392,0],["b3",352,0,196,184,0,784,0],["b4",352,0,196,184,0,0,368],["b5",352,0,196,184,0,392,368],["b6",352,0,196,184,0,784,368],["b7",352,0,196,184,0,0,736],["w0",234,192,28,28,0,688,736],["w1",304,188,28,32,0,520,736],["w2",372,184,32,38,0,392,736],["g0",80,296,28,30,0,632,736],["g1",540,294,28,32,0,576,736],["g2",538,100,32,38,0,456,736]],"m":[[160,78,66,64,96,0,0],[146,394,70,112,78,128,0],[146,394,70,112,78,352,0,"b1"],[146,394,70,112,78,576,0,"b2"],[146,394,70,112,78,800,0,"b3"],[146,394,72,112,76,1024,0,"b4"],[146,394,72,112,76,0,192,"b5"],[146,394,72,112,76,224,192,"b6"],[146,394,72,116,76,448,192,"b7"],[230,228,198,40,34,680,192],[230,240,196,16,18,1008,192,"w0"],[230,298,198,40,34,760,192],[230,308,192,20,24,968,192,"w1"],[230,368,198,40,34,840,192],[230,376,190,24,26,920,192,"w2"]],"l":[[178.0,49.6],[218.0,47.7],[258.0,46.1],[378.0,48.6]]},
+m4:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["aH",46,32,128,136,0,356,320],["a1",46,32,128,136,0,612,320],["a2",46,32,128,136,0,868,320],["tl",362,0,178,160,0,0,0],["tr",362,0,178,160,0,356,0],["dA",362,0,178,160,0,712,0],["dB",362,0,178,160,0,0,320],["w0",154,192,28,26,0,1180,320],["w1",236,194,24,24,0,48,640],["w2",414,190,28,30,0,1124,320],["w3",496,192,24,26,0,0,640]],"m":[[160,78,66,64,96,0,0],[160,78,66,64,96,128,0,"aH"],[160,78,66,64,96,256,0,"a1"],[160,78,66,64,96,384,0,"a2"],[146,406,76,88,72,856,0],[146,408,72,86,76,512,0,"tl"],[146,408,72,86,76,684,0,"tr"],[146,402,76,96,72,1032,0,"dA"],[146,402,76,96,72,0,192,"dB"],[230,148,198,40,34,192,192],[230,160,196,16,18,552,192,"w0"],[230,228,198,40,34,272,192],[230,242,198,12,14,616,192,"w1"],[230,408,198,40,34,352,192],[230,418,194,20,20,512,192,"w2"],[230,488,198,40,34,432,192],[230,500,198,16,16,584,192,"w3"]],"l":[[178.0,49.6],[218.0,47.7],[258.0,46.1],[378.0,48.6]]},
 m5:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["print",130,170,30,18,2,0,0],["blank",130,170,30,18,2,60,0]],"m":[[210,108,168,74,44,0,0],[210,298,168,74,44,148,0],[210,488,168,74,44,296,0]],"l":[]},
-m6:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["p01",196,44,110,150,0,0,0],["p11",326,44,110,150,0,220,0],["p12",326,44,110,150,0,440,0],["p13",326,44,110,150,0,660,0],["p21",458,44,108,150,0,880,0],["p22",458,44,108,150,0,0,300],["can",86,320,30,24,2,216,300]],"m":[[334,58,262,54,76,0,0],[140,234,102,36,44,108,0],[140,240,106,28,20,700,0],[140,238,96,28,28,548,0,"p01"],[140,364,102,36,44,180,0],[140,368,106,26,20,756,0],[140,370,96,24,28,604,0,"p11"],[140,366,90,36,36,408,0,"p12"],[140,360,84,42,44,252,0,"p13"],[140,494,102,36,44,336,0],[140,498,106,30,20,808,0],[140,500,100,24,24,652,0,"p21"],[140,494,90,34,36,480,0,"p22"]],"l":[]},
+m6:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["purple1",76,84,58,56,0,732,484],["purple2",76,64,58,76,0,944,324],["purple3",76,44,58,96,0,900,0],["purple4",56,98,88,80,0,0,324],["white1",136,90,70,50,0,848,484],["white2",136,72,70,68,0,180,484],["white3",136,62,70,78,0,664,324],["white4",126,98,90,80,0,176,324],["blue1",380,98,66,48,0,1128,484],["blue2",380,78,66,68,0,320,484],["blue3",380,66,66,80,0,356,324],["blue4",366,104,90,72,0,0,484],["red1",454,84,70,48,0,0,628],["red2",454,64,70,68,0,452,484],["red3",454,56,70,76,0,1060,324],["red4",440,92,92,88,0,1016,0],["yellow1",530,90,70,50,0,988,484],["yellow2",530,72,70,68,0,592,484],["yellow3",530,62,70,78,0,804,324],["yellow4",520,98,88,80,0,488,324],["cmp1",166,0,150,162,0,0,0],["cmp2",166,0,150,162,0,300,0],["cmp3",166,0,150,162,0,600,0],["can",86,320,30,24,2,140,628]],"m":[[334,58,262,54,76,244,0],[150,78,104,44,72,436,0],[150,82,102,48,32,552,288],[150,88,90,34,42,148,288,"purple1"],[150,88,68,32,62,176,156,"purple2"],[150,82,50,40,78,0,0,"purple3"],[150,60,102,80,72,524,0,"purple4"],[150,150,108,42,68,1004,0],[150,142,104,60,32,648,288],[150,150,96,44,38,216,288,"white1"],[150,152,78,40,54,804,156,"white2"],[150,154,66,44,66,1168,0,"white3"],[150,132,104,80,70,684,0,"white4"],[150,388,110,48,66,0,156],[150,384,110,58,32,768,288],[150,392,102,42,36,468,288,"blue1"],[150,394,84,38,54,884,156,"blue2"],[150,396,72,40,64,96,156,"blue3"],[150,372,110,80,62,240,156,"blue4"],[150,466,102,42,74,352,0],[150,460,96,58,32,884,288],[150,472,88,38,38,304,288,"red1"],[150,474,70,34,54,960,156,"red2"],[150,468,62,42,62,400,156,"red3"],[150,446,98,82,78,80,0,"red4"],[150,544,108,40,68,1088,0],[150,534,104,60,32,1000,288],[150,542,94,44,38,380,288,"yellow1"],[150,544,76,40,54,1028,156,"yellow2"],[150,546,68,44,62,484,156,"yellow3"],[150,524,104,80,70,844,0,"yellow4"],[100,204,64,74,52,1108,156],[100,204,64,74,50,0,288,"cmp1"],[100,212,46,58,62,572,156,"cmp2"],[100,212,46,58,62,688,156,"cmp3"]],"l":[]},
 m7:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["crank",554,294,40,26,0,456,0],["box0",542,272,56,48,0,344,0],["box1",542,258,56,68,0,64,0],["box2",542,258,56,68,0,176,0],["st0",130,128,28,68,2,288,0],["st1",128,128,32,78,2,0,0]],"m":[[318,546,278,48,38,192,0,"box0"],[318,546,262,48,58,0,0,"box1"],[318,546,262,48,58,96,0,"box2"]],"l":[]},
 m8:{"f":["night","lit","bits-night","bits-lit","mask"],"s":[["open",336,0,130,116,0,0,0],["down",274,340,92,44,0,260,0]],"m":[[100,88,68,48,34,0,0],[100,148,68,48,34,96,0],[100,208,68,48,34,192,0]],"l":[]},
 m9:{"f":["night","lit","bits-night","bits-lit"],"s":[["gone",318,0,162,126,0,0,0],["fuse1",446,28,16,10,0,628,0],["cw1",446,38,14,12,0,600,0],["cw",78,292,32,30,0,324,0],["fuse",518,108,32,22,0,444,0],["rub0",130,186,22,16,2,556,0],["rub1",128,184,24,20,2,508,0],["rub2",126,180,28,28,2,388,0]],"m":[],"l":[]},
@@ -4830,6 +4834,344 @@ PMORE.m10={figs:()=>G5.filter(g=>g.a>0).map(g=>[g.y+26,g.x,c=>g5As(g,()=>drawGho
 /* the old drawings, if the painting fails to load */
 ROOMS.m10.objs.unshift({x:0,y:0,w:0,h:0,draw:c=>{G5.forEach(g=>{if(g.a>0)g5As(g,()=>drawGhost(c))})}});
 MZP[9][2]='A hall where five of them walk. The sheet is at its far end. Hide in a locker and they lose you; the bucket draws some of them away.';
+
+/* ---------- The Wilted Garden (m6): five flowers, a gardener's riddle, a can that holds three ---------- */
+/* name, x, the measures it needs (never shown to the player), soil height in px, soil half-width */
+const GDN=[['purple',100,3,18],['white',172,1,17],['blue',412,5,12],['red',488,2,25],['yellow',564,4,18]];
+const GNOTE='Notes kept by the gardener, in a careful slanting hand.\n\n'+
+  'The white one is the easiest: exactly one measure of water, never more.\n\n'+
+  'The red one drinks twice what the white one does.\n\n'+
+  'Give the yellow one a measure less than the blue.\n\n'+
+  'The blue one takes two measures more than the purple.\n\n'+
+  'No two of them take the same, and all five together drink exactly fifteen measures. Whole measures only. Drown one and it must start again from dry soil.';
+const GDROWN=[0,0,0,0,0],GBLOOM=[0,0,0,0,0];let GPOUR=null,GPUMP=0,GOPEN=0,GCAN=0;
+const gw=()=>T.gw=Array.isArray(T.gw)&&T.gw.length===5?T.gw:[0,0,0,0,0];
+const gDone=()=>!!(T.gdone||T.p6);
+/* what each pot looks like: 0 wilted (the painting), 1 and 2 recovering, 3 in flower, 4 drowned */
+function gStage(k){
+  if(gDone())return 3;if(GDROWN[k]&&time-GDROWN[k]<1.6)return 4;
+  const w=gw()[k];return w===GDN[k][2]?3:w>=2?2:w;
+}
+function gPour(k){
+  const [name,,need]=GDN[k];
+  if(gDone()){say('The garden is in flower. Leave it be.',3);return}
+  if(GPOUR&&time-GPOUR.t<.6)return; /* one measure per pour, however fast the key repeats */
+  if(GDROWN[k]&&time-GDROWN[k]<1.6)return;
+  if(!(T.can>0)){say('The can is empty. Fill it at the pump.',3);return}
+  T.can--;GCAN=time;const w=gw();w[k]++;GPOUR={k,t:time,from:gStage(k)};
+  player.dir=player.y>160?'up':player.x<GDN[k][1]?'right':'left';
+  noise(.35,.06,1900);setTimeout(()=>noise(.14,.08,700),260);
+  if(w[k]>need){
+    w[k]=0;GDROWN[k]=time;setTimeout(()=>{noise(.5,.12,300);tone(90,.4,'sawtooth',.05,-30)},300);
+    say('Too much. Water stands at the rim, the soil goes black and the '+name+' flower drowns. It will have to start again from dry soil.',6);
+  }else if(w[k]===need){
+    GBLOOM[k]=time;setTimeout(()=>{noise(.3,.05,3200);tone(784,.9,'sine',.05);setTimeout(()=>tone(1175,.8,'sine',.035),180)},350);
+    if(w.every((v,i)=>v===GDN[i][2])){T.gdone=1;GOPEN=time;gReveal()}
+    else say('The '+name+' flower lifts its head and opens. '+w[k]+' measure'+(w[k]>1?'s':'')+' so far.',4);
+  }else say('You water the '+name+' flower. It stirs, a little. '+w[k]+' measure'+(w[k]>1?'s':'')+' so far. The can has '+T.can+' left.',4);
+}
+function gReveal(){
+  say('All five are in flower. Under your feet something shifts: the roots around the stone chest begin to draw back into the floor.',7);
+  setTimeout(()=>{noise(1.2,.18,120);if(!OPT.calm)shake=.35},700);
+  setTimeout(()=>{noise(.6,.12,500);tone(140,.6,'sawtooth',.04,-60)},1500);
+  setTimeout(()=>{noise(.3,.25,1500);sfx.door()},2300);
+}
+{const R=ROOMS.m6;
+ R.objs.find(o=>o.label==='Read the chart').act=()=>showNote('The gardener’s notes',GNOTE);
+ const pump=R.objs.find(o=>o.label==='Fill the watering can');
+ pump.act=()=>{if(T.can>=3){say('The can is already full. Three measures.',2);return}
+   T.can=3;GPUMP=time;GCAN=time;tone(1300,.12,'triangle',.035,400);setTimeout(()=>tone(1100,.1,'triangle',.03,-300),160);noise(.55,.07,2300);say('The handle squeals. Water drums into the can: three measures.',3)};
+ R.objs=R.objs.filter(o=>o.label!=='Water the plant');
+ GDN.forEach(([name,x],k)=>R.objs.push({x:x-22,y:122,w:44,h:30,solid:true,
+   label:()=>gDone()?'Look at the '+name+' flower':'Water the '+name+' flower'+(gw()[k]?' ('+gw()[k]+' poured)':''),
+   act:()=>gDone()?say('The '+name+' flower is in full bloom.',2):gPour(k),
+   draw:(c,o)=>{const s=gStage(k),cx=x,col={purple:'#5d4677',white:'#c9c4b4',blue:'#4b6488',red:'#7a2a2a',yellow:'#b89a3a'}[name];
+     rect(c,cx-12,128,24,20,'#5a3020');rect(c,cx-13,126,26,4,'#6b3d28');
+     for(let i=-2;i<=2;i++)line(c,[[cx+i*2,126],[cx+i*5,s>=2?104:s===1?112:120]],s>=1&&s<4?'#3d4a26':'#3b3020',1.2);
+     if(s===3)for(let i=-1;i<=1;i++)circ(c,cx+i*8,102,4,col)}}));
+ R.objs.push({x:214,y:70,w:54,h:36,solid:true,
+   label:()=>T.p6?'Look in the stone chest':gDone()?'Take what lies in the chest':'Examine the root-bound chest',
+   act:()=>{
+     if(T.p6){say('The chest is empty now.',2);return}
+     if(gDone()){if(GOPEN&&time-GOPEN<2.4)return;T.p6=1;sfx.pick();givePart(5);return}
+     say('An old stone potting chest. Its lid is held shut by roots as thick as wrists, and the roots run under the floor toward the five pots.',6)}});
+ /* old three-plant saves: drop the three counts; a finished garden stays finished */
+}
+function gardenUpdate(){
+  if(T.pw){delete T.pw}
+  if(T.can>3)T.can=3;
+}
+/* a soft light over each pot and the notes, so the flowers can be told apart in the dark */
+{const L=ROOMS.m6.lights;ROOMS.m6.lights=()=>[...L(),...GDN.map(([,x])=>({x,y:118,r:52,a:.32})),{x:240,y:40,r:46,a:.3}]}
+PSTATE.m6={cmp1:()=>!T.p6&&!!T.gdone&&GOPEN>0&&time-GOPEN>.8&&time-GOPEN<1.9,cmp2:()=>!T.p6&&!!T.gdone&&!(GOPEN>0&&time-GOPEN<1.9),cmp3:()=>!!T.p6};
+PMORE.m6={
+  back(c,k){ /* the engraved plaques, and the note's faded writing */
+    GDN.forEach(([name,x])=>letters(c,k,name.toUpperCase(),x,168.4,7,'#1c1206',F_OLD,.7));
+    c.save();c.globalAlpha=k?.55:.25;for(let i=0;i<7;i++){const y=17+i*5.5,w=i===0?40:56-(i*7)%17;line(c,[[214,y],[214+w,y+.4]],'#3a2a18',.6)}c.restore()},
+  figs:()=>{
+    const out=(T.can||0)>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[];
+    GDN.forEach(([name,x,need,sy,sw],k)=>{
+      const s=gStage(k),bl=GBLOOM[k]&&time-GBLOOM[k]<.9?(time-GBLOOM[k])/.9:1,dr=!GDROWN[k]||time-GDROWN[k]<1.6?1:Math.max(0,1-(time-GDROWN[k]-1.6)/.5);
+      let from=null;if(s===3&&bl<1)from=GPOUR&&GPOUR.k===k?GPOUR.from:2;
+      const lastDrown=s===0&&GDROWN[k]&&dr>0;
+      if(!s&&!lastDrown&&!gw()[k])return;
+      out.push([150,x,(c,K)=>{
+        if(lastDrown){c.globalAlpha=dr;piece(c,K,name+'4');c.globalAlpha=1;return}
+        if(from){if(from>0)piece(c,K,name+from);c.globalAlpha=bl;piece(c,K,name+'3');c.globalAlpha=1}
+        else if(s>0)piece(c,K,name+s);
+        if(gw()[k]>0&&s<3){c.save();c.globalAlpha=Math.min(.35,.12+gw()[k]*.06);oval(c,x,140-sy,sw,sw*.45,'#050302');c.restore()}
+      }]);
+    });
+    return out},
+  over(c){
+    /* water from the can into the pot */
+    if(GPOUR&&time-GPOUR.t<.6){const t=(time-GPOUR.t)/.6,[,x,,sy]=GDN[GPOUR.k],hx=player.x+(player.x<x?8:-8),hy=player.y-30,tx=x,ty=140-sy-4,a=Math.sin(Math.min(1,t*1.4)*Math.PI);
+      c.save();c.strokeStyle='rgba(170,190,200,'+(.55*a)+')';c.lineWidth=1.6;c.beginPath();c.moveTo(hx,hy);c.quadraticCurveTo((hx+tx)/2,Math.min(hy,ty)-14,tx,ty);c.stroke();
+      if(!OPT.calm)for(let i=0;i<6;i++){const q=(t*3+i/6)%1,px=hx+(tx-hx)*q,py=hy+(ty-hy)*q-Math.sin(q*Math.PI)*14;circ(c,px,py,.8,'rgba(200,215,225,'+(.7*a)+')')}
+      if(t>.35){const r=(t-.35)*20;c.strokeStyle='rgba(180,200,210,'+(.5*(1-t))+')';c.beginPath();c.ellipse(tx,ty+2,r,r*.4,0,0,TAU);c.stroke()}c.restore()}
+    /* the pump pouring into the can */
+    if(GPUMP&&time-GPUMP<.7){const t=(time-GPUMP)/.7;c.save();c.strokeStyle='rgba(170,190,200,'+(.6*(1-t))+')';c.lineWidth=2;c.beginPath();c.moveTo(105,296);c.lineTo(105,318);c.stroke();
+      if(!OPT.calm)for(let i=0;i<4;i++)circ(c,105+(Math.random()-.5)*8,318-Math.random()*4,.8,'rgba(200,215,225,.6)');c.restore()}
+    /* three etched marks on the can, near her while it matters */
+    const nearG=near&&(/flower|watering can/.test(typeof near.label==='function'?near.label():near.label||''));
+    if(!gDone()&&(nearG||time-GCAN<2.5)){const x0=player.x-9,y0=player.y+9;c.save();for(let i=0;i<3;i++){const x=x0+i*9,full=i<(T.can||0);
+      c.beginPath();c.moveTo(x,y0-4);c.bezierCurveTo(x+3,y0,x+2.5,y0+2.5,x,y0+2.5);c.bezierCurveTo(x-2.5,y0+2.5,x-3,y0,x,y0-4);
+      c.fillStyle=full?'rgba(150,180,200,.85)':'rgba(20,24,28,.5)';c.fill();c.strokeStyle='rgba(210,220,230,.6)';c.lineWidth=.6;c.stroke()}c.restore()}
+  }};
+MZP[5][2]='A greenhouse of five dying flowers. The gardener’s notes on the wall say how much each one drinks, if you can work it out. The can holds three measures.';
+/* ===== Make It Harder: The Weight of Sin (the chapel, m4). Four weights, four hooks, one level beam ===== */
+const BW=[2,3,5,7];                       /* the weights, by index */
+const BPED=[[150,2],[230,0],[410,3],[490,1]]; /* pedestal x and the weight it holds */
+const BHD=[-2,-1,1,2];                    /* hook distances: left outer, left inner, right inner, right outer */
+const bHooks=()=>T.hk=Array.isArray(T.hk)&&T.hk.length===4?T.hk:[-1,-1,-1,-1];
+const bGot=()=>T.cw4=Array.isArray(T.cw4)&&T.cw4.length===4?T.cw4:[0,0,0,0];
+/* left and right moments: what hangs times how far it hangs */
+function bMoments(h){h=h||bHooks();const v=i=>h[i]>=0?BW[h[i]]:0;return[v(0)*2+v(1),v(2)+v(3)*2]}
+function bSolved(h){h=h||bHooks();if(h.some(x=>x<0)||new Set(h).size!==4)return false;const[m,n]=bMoments(h);return m===n}
+const bLocked=()=>!!(T.bal||T.p4);
+let ALTT=0;const ADUST=[];
+
+/* ---------- the room ---------- */
+{const R=ROOMS.m4;
+ R.objs=R.objs.filter(o=>o.label!=='Take the stone weight'&&o.label!=='Place or remove a stone weight');
+ BPED.forEach(([x,w],k)=>R.objs.push({x,y:200,w:36,h:30,solid:true,
+   label:()=>bGot()[w]||T.p4?'An empty pedestal':'Take the stone weight',
+   act:()=>{if(bGot()[w]||T.p4){say('Only a ring of dust where the weight stood.',2);return}
+     bGot()[w]=1;sfx.pick();noise(.18,.12,400);tone(70,.25,'sine',.12,-10);
+     say('You lift the stone marked '+BW[w]+'. It drags at your arms. '+bGot().filter(Boolean).length+' of 4.',4)},
+   draw:(c,o)=>{rect(c,o.x,o.y+8,36,22,'#6d6a72');rect(c,o.x-1,o.y+5,38,5,'#85828a');if(!bGot()[w]&&!T.p4){rect(c,o.x+10,o.y-6,16,12,'#57534f');txt(c,String(BW[w]),o.x+18,o.y+2,8,'#d8d0c0',F_OLD)}}}));
+ const pl=R.objs.find(o=>o.label==='Read the plinth');
+ pl.label=()=>bLocked()&&!T.p4&&!(time-ALTT<1.7)?'Take the spring':'Read the altar';
+ pl.act=()=>{
+   if(bLocked()&&!T.p4){if(time-ALTT<1.7)return;T.p4=1;sfx.pick();givePart(3);return}
+   showNote('Engraved on the altar','IT IS NOT THE WEIGHT OF YOUR SINS, BUT HOW FAR YOU CARRY THEM.\n\nBeneath it, smaller: the four stones of the offering must all be hung, and the beam must rest.')};
+ const sc=R.objs.find(o=>o.label==='Study the scales');
+ sc.act=()=>{if(bLocked()){say('The beam is locked level, its four stones hanging still.',3);return}openBalance()};
+ sc.draw=(c,o)=>{const[m,n]=bMoments(),a=bLocked()?0:clamp((n-m)*.025,-.2,.2);c.save();c.translate(o.x+50,o.y-4);c.rotate(a);line(c,[[-44,0],[44,0]],'#cfa856',2.6);c.restore();rect(c,o.x+48,o.y-4,4,50,'#8a6a35')};
+ R.objs.push({x:482,y:8,w:36,h:52,label:'Study the engraving',act:openDiagram});
+ const L=R.lights;R.lights=()=>[...L(),{x:450,y:96,r:56,a:.28,col:'255,200,140'},{x:500,y:34,r:40,a:.3}];
+}
+function chapelUpdate(dt){
+  if(T.wt||T.pan){delete T.wt;delete T.pan} /* old three-weight saves: the new stones are all still on their pedestals */
+  for(const d of ADUST){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=30*dt;d.l-=dt}for(let i=ADUST.length-1;i>=0;i--)if(ADUST[i].l<=0)ADUST.splice(i,1);
+}
+function altarReveal(){
+  ALTT=time;say('Across the chapel the stone woman on the altar lowers her hands and looks at you.',5);
+  setTimeout(()=>{noise(1.1,.18,150);tone(48,1.2,'sine',.25,-8)},500);
+  setTimeout(()=>{noise(.5,.28,700);sfx.door();if(!OPT.calm){shake=.25;for(let i=0;i<26;i++)ADUST.push({x:110+(Math.random()-.5)*34,y:150+Math.random()*8,vx:(Math.random()-.5)*20,vy:-Math.random()*8,l:.7+Math.random()*.8})}
+    say('The panels of the altar grind apart. Something brass glints in the hollow beneath her.',5)},1700);
+}
+PSTATE.m4={};
+BPED.forEach(([,w],k)=>PSTATE.m4['w'+k]=()=>!bGot()[w]&&!T.p4);
+PSTATE.m4.tl=()=>{if(bLocked())return false;const[m,n]=bMoments();return n>m};
+PSTATE.m4.tr=()=>{if(bLocked())return false;const[m,n]=bMoments();return m>n};
+PSTATE.m4.dA=()=>bLocked()&&T.bal!=='B';
+PSTATE.m4.dB=()=>bLocked()&&T.bal==='B';
+PSTATE.m4.aH=()=>!!T.bal&&!T.p4&&time-ALTT<1.7&&ALTT>0;
+PSTATE.m4.a1=()=>bLocked()&&!T.p4&&!(ALTT>0&&time-ALTT<1.7);
+PSTATE.m4.a2=()=>!!T.p4;
+PMORE.m4={
+  back(c,k){
+    BPED.forEach(([x,w])=>letters(c,k,String(BW[w]),x+18,222.4,7.5,'#1d150b',F_OLD,.8));
+    /* the teaching drawing, scratched into the slate */
+    c.save();c.globalAlpha=k?.75:.35;const x=500,y=34;
+    line(c,[[x-15,y],[x+15,y]],'#b8b0a0',.7);poly(c,[[x-2,y+1],[x+2,y+1],[x,y-1.5]],'#b8b0a0');
+    for(const d of[-14,-7,7,14])line(c,[[x+d,y],[x+d,y+4]],'#b8b0a0',.4);
+    rect(c,x-15.5,y+4,3,3,'#b8b0a0');rect(c,x+5,y+4,5,4.5,'#b8b0a0');c.restore()},
+  over(c){if(ADUST.length)for(const d of ADUST){c.fillStyle='rgba(180,170,160,'+Math.min(.6,d.l*.7).toFixed(2)+')';c.fillRect(d.x,d.y,1.5,1.5)}}
+};
+MZP[3][2]='A chapel with a four-hook balance. Find the four stone weights and hang every one of them so the beam rests level, then pull the lever.';
+
+/* ---------- the engraving, up close ---------- */
+function openDiagram(){
+  let el=$('blDiag');
+  if(!el){
+    el=document.createElement('div');el.className='screen';el.id='blDiag';
+    el.innerHTML='<div class="card" style="max-width:760px"><h2>A drawing scratched into slate</h2><canvas id="bdCv" class="bench" role="img" aria-label="A balance beam on a central pivot. Each side has an inner hook one mark from the pivot and an outer hook two marks away. A stone marked 2 hangs from the left outer hook, a stone marked 4 from the right inner hook, and the beam is level." style="aspect-ratio:520/280;--ar:1.857"></canvas><p class="sub" style="margin-top:8px">Two, carried twice as far, weighs as four.</p><div class="row"><button class="btn" id="bdX" type="button">Step back</button></div></div>';
+    $('view').appendChild(el);el.querySelector('#bdX').onclick=closeModal;
+    const cv=el.querySelector('#bdCv'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=520*dpr;cv.height=280*dpr;
+    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+    const g=c.createRadialGradient(260,130,40,260,140,320);g.addColorStop(0,'#33343a');g.addColorStop(1,'#141518');c.fillStyle=g;c.fillRect(0,0,520,280);
+    for(let i=0;i<900;i++){c.fillStyle='rgba('+(Math.random()<.5?'0,0,0':'200,200,210')+','+(Math.random()*.06).toFixed(3)+')';c.fillRect(Math.random()*520,Math.random()*280,1+Math.random()*2,1)}
+    const ink='rgba(214,206,190,.85)',sc=(pts,w)=>{c.strokeStyle=ink;c.lineWidth=w;c.lineCap='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0]+Math.random()*.6,p[1]+Math.random()*.6):c.moveTo(p[0],p[1]));c.stroke()};
+    sc([[60,110],[460,110]],3);sc([[245,250],[260,112],[275,250]],2.2);sc([[230,250],[290,250]],2.2);
+    c.font='15px '+F_OLD;c.fillStyle=ink;c.textAlign='center';
+    [[100,'II'],[180,'I'],[340,'I'],[420,'II']].forEach(([x,t])=>{sc([[x,104],[x,118]],2);c.fillText(t,x,96)});
+    sc([[260,84],[260,74]],1.2);c.fillText('the pivot',260,66);
+    sc([[100,118],[100,160]],1.2);sc([[340,118],[340,150]],1.2);
+    const stone=(x,y,w,h,n)=>{c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(x-w/2,y,w,h);c.font='20px '+F_OLD;c.fillText(n,x,y+h/2+7)};
+    stone(100,160,34,30,'2');stone(340,150,48,40,'4');
+    c.font='13px '+F_OLD;c.fillText('one mark',220,140);c.fillText('two marks',140,140);sc([[182,130],[258,130]],.8);sc([[102,148],[178,148]],.8);
+  }
+  openModal('blDiag',code=>{if(code==='Escape'||code==='Enter'||code==='KeyE')closeModal()});
+}
+
+/* ---------- the balance, up close ---------- */
+const BL={held:null,from:null,px:0,py:0,th:0,thv:0,sw:[0,0,0,0],swv:[0,0,0,0],lev:0,anim:null,last:0,raf:0,drag:false},BLW=600,BLH=380,BLP=[300,112],BLTRAY=[150,250,350,450],BLTY=330;
+const blSize=w=>[30+w*7,24+w*7];
+function blHook(i){const d=BHD[i]*110,a=BL.th;return[BLP[0]+d*Math.cos(a),BLP[1]+d*Math.sin(a)]}
+function blStoneAt(i){const[x,y]=blHook(i),s=BL.sw[i],L=46;return[x+Math.sin(s)*L,y+Math.cos(s)*L]}
+function blMsg(t){const o=$('blOut');if(o)o.textContent=t;blAria()}
+function blAria(){if(!BL.cv)return;const h=bHooks(),n=['left outer','left inner','right inner','right outer'];
+  BL.cv.setAttribute('aria-label','Balance beam with four hooks. '+n.map((s,i)=>s+' hook: '+(h[i]>=0?'stone '+BW[h[i]]:'empty')).join(', ')+'. In the tray: '+(BW.filter((v,i)=>bGot()[i]&&!h.includes(i)).join(', ')||'nothing')+'.'+(BL.th>.01?' The right side hangs low.':BL.th<-.01?' The left side hangs low.':' The beam is level.'))}
+function blPick(w){
+  if(!bGot()[w]){blMsg('You have not found the stone marked '+BW[w]+' yet.');return}
+  const h=bHooks(),i=h.indexOf(w);BL.held=w;BL.from=i;if(i>=0){h[i]=-1;tone(900,.08,'triangle',.04,-200);noise(.08,.05,3000)}
+  noise(.1,.06,500);
+}
+function blPlace(i){
+  if(BL.held===null)return;const h=bHooks(),w=BL.held,o=h[i];
+  if(o>=0&&BL.from>=0)h[BL.from]=o; /* a swap: the stone that was there goes where yours came from */
+  h[i]=w;BL.held=null;BL.sw[i]+=(Math.random()-.5)*.3;BL.thv+=(i<2?-1:1)*.6;
+  noise(.12,.16,350);tone(110,.18,'sine',.12,-30);setTimeout(()=>noise(.15,.04,4200),60);
+  blMsg('The stone marked '+BW[w]+' hangs from the '+['left outer','left inner','right inner','right outer'][i]+' hook.'+(o>=0?' The stone marked '+BW[o]+' comes off '+(BL.from>=0?'and takes its place.':'into the tray.'):''));
+}
+function blToTray(){if(BL.held===null)return;const w=BL.held;BL.held=null;noise(.1,.05,900);blMsg('The stone marked '+BW[w]+' goes back into the tray.')}
+function blDropHeld(){if(BL.held!==null){if(BL.from>=0&&bHooks()[BL.from]<0)bHooks()[BL.from]=BL.held;BL.held=null}}
+function blPull(){
+  if(BL.anim)return;blDropHeld();
+  const ok=bSolved();BL.anim={k:ok?'lock':'no',t0:performance.now()/1000,d:ok?1.6:.8};
+  tone(160,.15,'square',.05,-60);noise(.12,.12,1200);
+  if(!ok){setTimeout(()=>{noise(.1,.2,2600);tone(220,.12,'square',.05,-120)},280);blMsg('The lever catches halfway with a dry clack. The offering is not balanced.')}
+  else{setTimeout(()=>{noise(.4,.2,180);tone(55,.8,'sine',.25,-6)},300);setTimeout(()=>{noise(.12,.3,1600);tone(90,.2,'square',.08,-20)},1000);blMsg('Bolts slide through the pivot. The beam locks level with a heavy click.')}
+}
+let BLART=null;
+function blArt(){
+  if(BLART)return BLART;const v=mkCv(BLW*2,BLH*2),c=v.getContext('2d');c.scale(2,2);
+  let g=c.createLinearGradient(0,0,0,BLH);g.addColorStop(0,'#17151a');g.addColorStop(1,'#0b0a0c');c.fillStyle=g;c.fillRect(0,0,BLW,BLH);
+  /* a stone arch behind the beam */
+  c.fillStyle='#211f25';c.beginPath();c.moveTo(40,BLH);c.lineTo(40,150);c.arc(300,150,260,Math.PI,0);c.lineTo(560,BLH);c.fill();
+  for(let i=0;i<1400;i++){c.fillStyle='rgba('+(Math.random()<.5?'0,0,0':'190,180,200')+','+(Math.random()*.05).toFixed(3)+')';c.fillRect(Math.random()*BLW,Math.random()*BLH,1+Math.random()*3,1)}
+  for(let y=170;y<BLH;y+=34)for(let x=(y/34%2)*30+40;x<560;x+=60){c.strokeStyle='rgba(0,0,0,.35)';c.strokeRect(x,y,60,34)}
+  /* candles either side */
+  /* candlelight from somewhere above */
+  for(const x of[150,450])rglow(c,x,40,120,'255,170,90',.12);
+  /* the pillar and its foot */
+  g=c.createLinearGradient(284,0,316,0);g.addColorStop(0,'#5d4a2c');g.addColorStop(.5,'#b89a5a');g.addColorStop(1,'#4a3a20');c.fillStyle=g;c.fillRect(292,116,16,190);
+  rect(c,262,300,76,10,'#6b6760');rect(c,252,308,96,12,'#57534f');
+  /* the tray */
+  g=c.createLinearGradient(0,BLTY-14,0,BLTY+44);g.addColorStop(0,'#2a1d16');g.addColorStop(1,'#120b08');c.fillStyle=g;rr(c,90,BLTY-14,420,56,6);c.fill();
+  c.strokeStyle='rgba(201,162,74,.35)';c.lineWidth=1;rr(c,90,BLTY-14,420,56,6);c.stroke();
+  BLTRAY.forEach((x,i)=>{c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(x,BLTY+30,30,6,0,0,TAU);c.fill();txt(c,String(i+1),x-38,BLTY+34,9,'rgba(201,162,74,.5)',F_OLD)});
+  /* the lever housing */
+  rect(c,562,262,22,64,'#1b1715');c.strokeStyle='#5d4a2c';c.strokeRect(562,262,22,64);rect(c,569,268,8,52,'#060505');
+  return BLART=v;
+}
+function blStone(c,x,y,w,a,lift){
+  const[W,H]=blSize(BW.indexOf(BW[w])),s=w;
+  c.save();c.translate(x,y);c.rotate(a||0);
+  if(lift){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(4,H+14,W*.55,5,0,0,TAU);c.fill()}
+  c.strokeStyle='#2a2826';c.lineWidth=2;c.beginPath();c.ellipse(0,-2,6,5,0,0,TAU);c.stroke();
+  const g=c.createLinearGradient(-W/2,0,W/2,H);g.addColorStop(0,['#8a857c','#7c776f','#716c66','#65615c'][s]);g.addColorStop(1,'#2f2d2a');
+  c.fillStyle=g;rr(c,-W/2,3,W,H,5+s);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;rr(c,-W/2,3,W,H,5+s);c.stroke();
+  c.fillStyle='rgba(255,255,255,.07)';c.fillRect(-W/2+3,5,W-6,3);
+  c.font=(13+s*3)+'px '+F_OLD;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(0,0,0,.6)';c.fillText(String(BW[w]),.8,3+H/2+1.2);c.fillStyle='#d8cfbc';c.fillText(String(BW[w]),0,3+H/2);
+  c.restore();
+}
+function blDraw(){
+  const c=BL.cx,now=performance.now()/1000;c.drawImage(blArt(),0,0,BLW,BLH);
+  const h=bHooks();
+  /* the beam */
+  const[lx,ly]=[BLP[0]-230*Math.cos(BL.th),BLP[1]-230*Math.sin(BL.th)],[rx,ry]=[BLP[0]+230*Math.cos(BL.th),BLP[1]+230*Math.sin(BL.th)];
+  c.save();c.lineCap='round';c.strokeStyle='#3a2a12';c.lineWidth=9;c.beginPath();c.moveTo(lx,ly+1);c.lineTo(rx,ry+1);c.stroke();
+  const g=c.createLinearGradient(0,BLP[1]-6,0,BLP[1]+6);g.addColorStop(0,'#e0c27a');g.addColorStop(.5,'#a98443');g.addColorStop(1,'#5d4a2c');c.strokeStyle=g;c.lineWidth=6;c.beginPath();c.moveTo(lx,ly);c.lineTo(rx,ry);c.stroke();
+  /* candlelight sliding along the brass */
+  const gx=BLP[0]+Math.sin(now*.7)*120;c.fillStyle='rgba(255,220,160,.25)';c.beginPath();c.ellipse(gx,BLP[1]-2+(gx-BLP[0])*Math.tan(BL.th),12,2,BL.th,0,TAU);c.fill();
+  /* engraved marks: one and two from the pivot */
+  [-2,-1,1,2].forEach(d=>{const x=BLP[0]+d*110*Math.cos(BL.th),y=BLP[1]+d*110*Math.sin(BL.th);c.save();c.translate(x,y);c.rotate(BL.th);txt(c,Math.abs(d)===2?'II':'I',0,-10,10,'#c9a24a',F_OLD);c.restore()});
+  c.restore();
+  /* the knife edge and the catch that aligns when the beam rests level */
+  poly(c,[[BLP[0]-9,BLP[1]+9],[BLP[0]+9,BLP[1]+9],[BLP[0],BLP[1]-2]],'#2a2622');
+  const lvl=Math.abs(BL.th)<.004&&Math.abs(BL.thv)<.01;
+  c.save();c.translate(BLP[0],BLP[1]);c.rotate(BL.th);rect(c,-1.2,-20,2.4,10,lvl?'#e8cf86':'#8a6a35');c.restore();rect(c,BLP[0]-1.2,BLP[1]+12,2.4,8,lvl?'#e8cf86':'#5d4a2c');
+  if(BL.anim&&BL.anim.k==='lock'){const p=Math.min(1,(now-BL.anim.t0)/.9);for(const s of[-1,1])rect(c,BLP[0]+s*(26-p*14)-4,BLP[1]-4,8,8,'#6f6a62')}
+  else if(bLocked())for(const s of[-1,1])rect(c,BLP[0]+s*12-4,BLP[1]-4,8,8,'#6f6a62');
+  /* hooks, chains and what hangs on them */
+  for(let i=0;i<4;i++){const[x,y]=blHook(i),[sx,sy]=blStoneAt(i);
+    c.strokeStyle='#2c2a28';c.lineWidth=2;c.beginPath();c.moveTo(x,y+2);c.quadraticCurveTo(x+4,y+8,x,y+12);c.stroke();
+    if(h[i]>=0){c.strokeStyle='#4a4642';c.lineWidth=1.2;c.setLineDash([2.5,1.5]);c.beginPath();c.moveTo(x,y+12);c.lineTo(sx,sy-6);c.stroke();c.setLineDash([]);blStone(c,sx,sy,h[i],BL.sw[i])}
+    else{c.strokeStyle='rgba(201,162,74,.25)';c.setLineDash([3,4]);c.beginPath();c.arc(x,y+46,16,0,TAU);c.stroke();c.setLineDash([]);
+      if(BL.held!==null){const near=Math.hypot(BL.px-x,BL.py-(y+46))<44;c.strokeStyle=near?'rgba(232,207,134,.8)':'rgba(201,162,74,.4)';c.lineWidth=near?2:1;c.beginPath();c.arc(x,y+46,18,0,TAU);c.stroke()}}
+    txt(c,String(i+1),x,y-22,9,'rgba(201,162,74,.55)',F_OLD)}
+  /* the tray: only stones you carry, and only those not hanging */
+  BW.forEach((v,w)=>{if(!bGot()[w]||h.includes(w)||BL.held===w)return;blStone(c,BLTRAY[w],BLTY-8,w,0)});
+  /* the lever */
+  const la=.18-BL.lev*.9;c.save();c.translate(573,318);c.rotate(la);line(c,[[0,0],[0,-78]],'#6b5a3a',6);line(c,[[0,0],[0,-78]],'#a98443',3);circ(c,0,-81,8,'#3a1612');circ(c,-2,-83,2.6,'rgba(255,180,160,.3)');c.restore();
+  txt(c,'LEVER',573,346,8,'rgba(201,162,74,.6)',F_OLD);
+  if(BL.held!==null)blStone(c,BL.px,BL.py-18,BL.held,Math.sin(now*3)*.05,1);
+}
+function blLoop(){
+  if(!modal||modal.id!=='balance'){BL.raf=0;blDropHeld();return}
+  const now=performance.now()/1000,dt=Math.min(.05,now-(BL.last||now));BL.last=now;
+  const[m,n]=bMoments(),target=bLocked()?0:clamp((n-m)*.025,-.2,.2),acc=(target-BL.th)*28-BL.thv*6.5;
+  BL.thv+=acc*dt;BL.th+=BL.thv*dt;
+  for(let i=0;i<4;i++){const a=-BL.sw[i]*20-BL.swv[i]*(OPT.calm?5:2.2)-acc*.05*BHD[i];BL.swv[i]+=a*dt;BL.sw[i]=clamp(BL.sw[i]+BL.swv[i]*dt,-.35,.35)}
+  if(Math.abs(acc)>2&&Math.random()<dt*3)noise(.1,.025,2400);
+  const a=BL.anim;
+  if(a){const p=(now-a.t0)/a.d;
+    if(a.k==='no'){BL.lev=p<.3?p/.3*.5:.5*(1-(p-.3)/.7);if(p>=1){BL.anim=null;BL.lev=0}}
+    else{BL.lev=Math.min(1,p*2.5);if(p>=1){BL.anim=null;const h=bHooks();T.bal=BW[h[0]]===2?'A':'B';const f=BL.ok;closeModal();setTimeout(f,250)}}}
+  blDraw();BL.raf=requestAnimationFrame(blLoop);
+}
+function openBalance(){
+  let el=$('balance');
+  if(!el){
+    el=document.createElement('div');el.className='screen';el.id='balance';
+    el.innerHTML='<div class="card" style="max-width:900px"><h2>The Weight of Sin</h2><canvas id="blCv" class="bench" role="img" style="aspect-ratio:600/380;--ar:1.579"></canvas><div id="blOut" class="out" role="status" aria-live="polite"></div><p class="small">Drag a stone onto a hook, or tap a stone and then a hook. Drag it back to the tray to take it off. Pull the lever when you are ready. Keys: 1–4 picks up the stone marked 2, 3, 5 or 7, then 1–4 hangs it on a hook from left to right; 0 returns it; L pulls the lever.</p><div class="row"><button class="btn" id="blX" type="button">Step back</button></div></div>';
+    $('view').appendChild(el);
+    const cv=BL.cv=el.querySelector('#blCv'),dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=BLW*dpr;cv.height=BLH*dpr;BL.cx=cv.getContext('2d');BL.cx.setTransform(dpr,0,0,dpr,0,0);
+    el.querySelector('#blX').onclick=closeModal;
+    const pos=e=>{const r=cv.getBoundingClientRect();BL.px=(e.clientX-r.left)*BLW/r.width;BL.py=(e.clientY-r.top)*BLH/r.height};
+    const hookAt=()=>{for(let i=0;i<4;i++){const[x,y]=blHook(i);if(Math.hypot(BL.px-x,BL.py-(y+46))<44)return i}return -1};
+    const stoneAt=()=>{const h=bHooks();for(let i=0;i<4;i++)if(h[i]>=0){const[x,y]=blStoneAt(i);if(Math.abs(BL.px-x)<34&&BL.py>y-14&&BL.py<y+64)return h[i]}
+      for(let w=0;w<4;w++)if(bGot()[w]&&!h.includes(w)&&Math.abs(BL.px-BLTRAY[w])<36&&Math.abs(BL.py-(BLTY+14))<36)return w;return -1};
+    const drop=()=>{const i=hookAt();if(i>=0)blPlace(i);else if(BL.py>BLTY-30)blToTray();else{blDropHeld();blMsg('The stone swings back to where it was.')}};
+    cv.addEventListener('pointerdown',e=>{
+      if(e.button!==0||BL.anim||bLocked())return;pos(e);
+      if(BL.px>540&&BL.py>200&&BL.py<340&&!(BL.held!==null&&BL.py<250)){blPull();return}
+      if(BL.held!==null){drop();return}
+      const w=stoneAt();if(w<0)return;blPick(w);BL.drag=true;BL.moved=false;BL.sx=BL.px;BL.sy=BL.py;cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove',e=>{pos(e);if(BL.drag&&Math.hypot(BL.px-BL.sx,BL.py-BL.sy)>8)BL.moved=true});
+    cv.addEventListener('pointerup',e=>{if(!BL.drag)return;BL.drag=false;pos(e);if(BL.moved)drop()});
+    cv.addEventListener('pointercancel',()=>{BL.drag=false;blDropHeld()});
+  }
+  BL.ok=()=>{heal();altarReveal()};BL.held=null;BL.anim=null;BL.drag=false;BL.lev=0;BL.last=0;
+  const[m,n]=bMoments();BL.th=clamp((n-m)*.025,-.2,.2);BL.thv=0;
+  const got=bGot().filter(Boolean).length;
+  blMsg(got?got+' of 4 stones are in your tray or on the hooks.':'Four empty hooks. You have no stones to hang yet: the pedestals in the chapel hold them.');
+  openModal('balance',code=>{
+    if(BL.anim)return;
+    if(code==='Escape'){closeModal();return}
+    if(code==='KeyL'||code==='Enter'){blPull();return}
+    if(code==='Digit0'||code==='Numpad0'||code==='Backspace'){blToTray();return}
+    const m=/^(?:Digit|Numpad)([1-4])$/.exec(code);if(!m)return;const i=+m[1]-1;
+    if(BL.held===null){blPick(i);const h=bHooks();BL.px=BL.from>=0?blHook(BL.from)[0]:BLTRAY[i];BL.py=BL.from>=0?blHook(BL.from)[1]+40:BLTY}
+    else blPlace(i);
+  });
+  if(!BL.raf)BL.raf=requestAnimationFrame(blLoop);
+}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));

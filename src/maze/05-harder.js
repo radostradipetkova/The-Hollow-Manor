@@ -118,3 +118,108 @@ PMORE.m10={figs:()=>G5.filter(g=>g.a>0).map(g=>[g.y+26,g.x,c=>g5As(g,()=>drawGho
 /* the old drawings, if the painting fails to load */
 ROOMS.m10.objs.unshift({x:0,y:0,w:0,h:0,draw:c=>{G5.forEach(g=>{if(g.a>0)g5As(g,()=>drawGhost(c))})}});
 MZP[9][2]='A hall where five of them walk. The sheet is at its far end. Hide in a locker and they lose you; the bucket draws some of them away.';
+
+/* ---------- The Wilted Garden (m6): five flowers, a gardener's riddle, a can that holds three ---------- */
+/* name, x, the measures it needs (never shown to the player), soil height in px, soil half-width */
+const GDN=[['purple',100,3,18],['white',172,1,17],['blue',412,5,12],['red',488,2,25],['yellow',564,4,18]];
+const GNOTE='Notes kept by the gardener, in a careful slanting hand.\n\n'+
+  'The white one is the easiest: exactly one measure of water, never more.\n\n'+
+  'The red one drinks twice what the white one does.\n\n'+
+  'Give the yellow one a measure less than the blue.\n\n'+
+  'The blue one takes two measures more than the purple.\n\n'+
+  'No two of them take the same, and all five together drink exactly fifteen measures. Whole measures only. Drown one and it must start again from dry soil.';
+const GDROWN=[0,0,0,0,0],GBLOOM=[0,0,0,0,0];let GPOUR=null,GPUMP=0,GOPEN=0,GCAN=0;
+const gw=()=>T.gw=Array.isArray(T.gw)&&T.gw.length===5?T.gw:[0,0,0,0,0];
+const gDone=()=>!!(T.gdone||T.p6);
+/* what each pot looks like: 0 wilted (the painting), 1 and 2 recovering, 3 in flower, 4 drowned */
+function gStage(k){
+  if(gDone())return 3;if(GDROWN[k]&&time-GDROWN[k]<1.6)return 4;
+  const w=gw()[k];return w===GDN[k][2]?3:w>=2?2:w;
+}
+function gPour(k){
+  const [name,,need]=GDN[k];
+  if(gDone()){say('The garden is in flower. Leave it be.',3);return}
+  if(GPOUR&&time-GPOUR.t<.6)return; /* one measure per pour, however fast the key repeats */
+  if(GDROWN[k]&&time-GDROWN[k]<1.6)return;
+  if(!(T.can>0)){say('The can is empty. Fill it at the pump.',3);return}
+  T.can--;GCAN=time;const w=gw();w[k]++;GPOUR={k,t:time,from:gStage(k)};
+  player.dir=player.y>160?'up':player.x<GDN[k][1]?'right':'left';
+  noise(.35,.06,1900);setTimeout(()=>noise(.14,.08,700),260);
+  if(w[k]>need){
+    w[k]=0;GDROWN[k]=time;setTimeout(()=>{noise(.5,.12,300);tone(90,.4,'sawtooth',.05,-30)},300);
+    say('Too much. Water stands at the rim, the soil goes black and the '+name+' flower drowns. It will have to start again from dry soil.',6);
+  }else if(w[k]===need){
+    GBLOOM[k]=time;setTimeout(()=>{noise(.3,.05,3200);tone(784,.9,'sine',.05);setTimeout(()=>tone(1175,.8,'sine',.035),180)},350);
+    if(w.every((v,i)=>v===GDN[i][2])){T.gdone=1;GOPEN=time;gReveal()}
+    else say('The '+name+' flower lifts its head and opens. '+w[k]+' measure'+(w[k]>1?'s':'')+' so far.',4);
+  }else say('You water the '+name+' flower. It stirs, a little. '+w[k]+' measure'+(w[k]>1?'s':'')+' so far. The can has '+T.can+' left.',4);
+}
+function gReveal(){
+  say('All five are in flower. Under your feet something shifts: the roots around the stone chest begin to draw back into the floor.',7);
+  setTimeout(()=>{noise(1.2,.18,120);if(!OPT.calm)shake=.35},700);
+  setTimeout(()=>{noise(.6,.12,500);tone(140,.6,'sawtooth',.04,-60)},1500);
+  setTimeout(()=>{noise(.3,.25,1500);sfx.door()},2300);
+}
+{const R=ROOMS.m6;
+ R.objs.find(o=>o.label==='Read the chart').act=()=>showNote('The gardener’s notes',GNOTE);
+ const pump=R.objs.find(o=>o.label==='Fill the watering can');
+ pump.act=()=>{if(T.can>=3){say('The can is already full. Three measures.',2);return}
+   T.can=3;GPUMP=time;GCAN=time;tone(1300,.12,'triangle',.035,400);setTimeout(()=>tone(1100,.1,'triangle',.03,-300),160);noise(.55,.07,2300);say('The handle squeals. Water drums into the can: three measures.',3)};
+ R.objs=R.objs.filter(o=>o.label!=='Water the plant');
+ GDN.forEach(([name,x],k)=>R.objs.push({x:x-22,y:122,w:44,h:30,solid:true,
+   label:()=>gDone()?'Look at the '+name+' flower':'Water the '+name+' flower'+(gw()[k]?' ('+gw()[k]+' poured)':''),
+   act:()=>gDone()?say('The '+name+' flower is in full bloom.',2):gPour(k),
+   draw:(c,o)=>{const s=gStage(k),cx=x,col={purple:'#5d4677',white:'#c9c4b4',blue:'#4b6488',red:'#7a2a2a',yellow:'#b89a3a'}[name];
+     rect(c,cx-12,128,24,20,'#5a3020');rect(c,cx-13,126,26,4,'#6b3d28');
+     for(let i=-2;i<=2;i++)line(c,[[cx+i*2,126],[cx+i*5,s>=2?104:s===1?112:120]],s>=1&&s<4?'#3d4a26':'#3b3020',1.2);
+     if(s===3)for(let i=-1;i<=1;i++)circ(c,cx+i*8,102,4,col)}}));
+ R.objs.push({x:214,y:70,w:54,h:36,solid:true,
+   label:()=>T.p6?'Look in the stone chest':gDone()?'Take what lies in the chest':'Examine the root-bound chest',
+   act:()=>{
+     if(T.p6){say('The chest is empty now.',2);return}
+     if(gDone()){if(GOPEN&&time-GOPEN<2.4)return;T.p6=1;sfx.pick();givePart(5);return}
+     say('An old stone potting chest. Its lid is held shut by roots as thick as wrists, and the roots run under the floor toward the five pots.',6)}});
+ /* old three-plant saves: drop the three counts; a finished garden stays finished */
+}
+function gardenUpdate(){
+  if(T.pw){delete T.pw}
+  if(T.can>3)T.can=3;
+}
+/* a soft light over each pot and the notes, so the flowers can be told apart in the dark */
+{const L=ROOMS.m6.lights;ROOMS.m6.lights=()=>[...L(),...GDN.map(([,x])=>({x,y:118,r:52,a:.32})),{x:240,y:40,r:46,a:.3}]}
+PSTATE.m6={cmp1:()=>!T.p6&&!!T.gdone&&GOPEN>0&&time-GOPEN>.8&&time-GOPEN<1.9,cmp2:()=>!T.p6&&!!T.gdone&&!(GOPEN>0&&time-GOPEN<1.9),cmp3:()=>!!T.p6};
+PMORE.m6={
+  back(c,k){ /* the engraved plaques, and the note's faded writing */
+    GDN.forEach(([name,x])=>letters(c,k,name.toUpperCase(),x,168.4,7,'#1c1206',F_OLD,.7));
+    c.save();c.globalAlpha=k?.55:.25;for(let i=0;i<7;i++){const y=17+i*5.5,w=i===0?40:56-(i*7)%17;line(c,[[214,y],[214+w,y+.4]],'#3a2a18',.6)}c.restore()},
+  figs:()=>{
+    const out=(T.can||0)>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[];
+    GDN.forEach(([name,x,need,sy,sw],k)=>{
+      const s=gStage(k),bl=GBLOOM[k]&&time-GBLOOM[k]<.9?(time-GBLOOM[k])/.9:1,dr=!GDROWN[k]||time-GDROWN[k]<1.6?1:Math.max(0,1-(time-GDROWN[k]-1.6)/.5);
+      let from=null;if(s===3&&bl<1)from=GPOUR&&GPOUR.k===k?GPOUR.from:2;
+      const lastDrown=s===0&&GDROWN[k]&&dr>0;
+      if(!s&&!lastDrown&&!gw()[k])return;
+      out.push([150,x,(c,K)=>{
+        if(lastDrown){c.globalAlpha=dr;piece(c,K,name+'4');c.globalAlpha=1;return}
+        if(from){if(from>0)piece(c,K,name+from);c.globalAlpha=bl;piece(c,K,name+'3');c.globalAlpha=1}
+        else if(s>0)piece(c,K,name+s);
+        if(gw()[k]>0&&s<3){c.save();c.globalAlpha=Math.min(.35,.12+gw()[k]*.06);oval(c,x,140-sy,sw,sw*.45,'#050302');c.restore()}
+      }]);
+    });
+    return out},
+  over(c){
+    /* water from the can into the pot */
+    if(GPOUR&&time-GPOUR.t<.6){const t=(time-GPOUR.t)/.6,[,x,,sy]=GDN[GPOUR.k],hx=player.x+(player.x<x?8:-8),hy=player.y-30,tx=x,ty=140-sy-4,a=Math.sin(Math.min(1,t*1.4)*Math.PI);
+      c.save();c.strokeStyle='rgba(170,190,200,'+(.55*a)+')';c.lineWidth=1.6;c.beginPath();c.moveTo(hx,hy);c.quadraticCurveTo((hx+tx)/2,Math.min(hy,ty)-14,tx,ty);c.stroke();
+      if(!OPT.calm)for(let i=0;i<6;i++){const q=(t*3+i/6)%1,px=hx+(tx-hx)*q,py=hy+(ty-hy)*q-Math.sin(q*Math.PI)*14;circ(c,px,py,.8,'rgba(200,215,225,'+(.7*a)+')')}
+      if(t>.35){const r=(t-.35)*20;c.strokeStyle='rgba(180,200,210,'+(.5*(1-t))+')';c.beginPath();c.ellipse(tx,ty+2,r,r*.4,0,0,TAU);c.stroke()}c.restore()}
+    /* the pump pouring into the can */
+    if(GPUMP&&time-GPUMP<.7){const t=(time-GPUMP)/.7;c.save();c.strokeStyle='rgba(170,190,200,'+(.6*(1-t))+')';c.lineWidth=2;c.beginPath();c.moveTo(105,296);c.lineTo(105,318);c.stroke();
+      if(!OPT.calm)for(let i=0;i<4;i++)circ(c,105+(Math.random()-.5)*8,318-Math.random()*4,.8,'rgba(200,215,225,.6)');c.restore()}
+    /* three etched marks on the can, near her while it matters */
+    const nearG=near&&(/flower|watering can/.test(typeof near.label==='function'?near.label():near.label||''));
+    if(!gDone()&&(nearG||time-GCAN<2.5)){const x0=player.x-9,y0=player.y+9;c.save();for(let i=0;i<3;i++){const x=x0+i*9,full=i<(T.can||0);
+      c.beginPath();c.moveTo(x,y0-4);c.bezierCurveTo(x+3,y0,x+2.5,y0+2.5,x,y0+2.5);c.bezierCurveTo(x-2.5,y0+2.5,x-3,y0,x,y0-4);
+      c.fillStyle=full?'rgba(150,180,200,.85)':'rgba(20,24,28,.5)';c.fill();c.strokeStyle='rgba(210,220,230,.6)';c.lineWidth=.6;c.stroke()}c.restore()}
+  }};
+MZP[5][2]='A greenhouse of five dying flowers. The gardener’s notes on the wall say how much each one drinks, if you can work it out. The can holds three measures.';

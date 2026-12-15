@@ -37,3 +37,30 @@ test('no recording timestamp is written into the journal any more',()=>{
   for (const f of ['cycle-02/01-changed-entrance-hall.js', 'cycle-02/04-restructured-route.js'])
     assert.doesNotMatch(src(f), /addNote\('Recording '[^;]*\['\+t\+'\]/);
 });
+
+test('chapel balance: of all 24 orders of 2, 3, 5 and 7, only the two mirror images balance',()=>{
+  const ch = src('maze/06-chapel.js');
+  const { bSolved, bMoments } = new Function(slice(ch, 'const BW=', 'const bLocked=') + 'return {bSolved,bMoments}')();
+  const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+  const ok = perms([0, 1, 2, 3]).filter(h => bSolved(h)).map(h => h.map(i => [2, 3, 5, 7][i]).join(','));
+  assert.deepEqual(ok.sort(), ['2,7,5,3', '3,5,7,2']);
+  assert.equal(bSolved([-1, -1, -1, -1]), false, 'an empty beam is level but never solved');
+  assert.equal(bSolved([0, -1, -1, 0]), false);
+  assert.deepEqual(bMoments([0, 3, 2, 1]), [2 * 2 + 7, 5 + 3 * 2]);
+  for (const t of ['11', 'LO', 'moment']) assert.doesNotMatch(ch.match(/(?:say|blMsg|showNote)\([^)]*\)/g).join('\n'), new RegExp('\\b' + t + '\\b'));
+});
+
+test('garden: the gardener’s notes have exactly one answer, and the text never states it',()=>{
+  const h = src('maze/05-harder.js');
+  const GNOTE = new Function(slice(h, 'const GNOTE=', 'const GDROWN=') + 'return GNOTE')();
+  const sols = [];
+  for (let w = 0; w <= 15; w++) for (let r = 0; r <= 15; r++) for (let y = 0; y <= 15; y++) for (let b = 0; b <= 15; b++) for (let p = 0; p <= 15; p++) {
+    const v = [w, r, y, b, p];
+    if (w === 1 && r === 2 * w && y === b - 1 && b === p + 2 && new Set(v).size === 5 && w + r + y + b + p === 15 && v.every(x => x > 0)) sols.push(v.join(','));
+  }
+  assert.deepEqual(sols, ['1,2,4,5,3']);
+  // the clue "two measures more" is allowed; a finished amount such as "four measures" is not
+  assert.doesNotMatch(GNOTE, /\b(two|three|four|five) measures?\b(?! more)|\b[2-5] measures?\b/i);
+  const GDN = new Function(slice(h, 'const GDN=', 'const GNOTE=') + 'return GDN')();
+  assert.deepEqual(Object.fromEntries(GDN.map(g => [g[0], g[2]])), { purple: 3, white: 1, blue: 5, red: 2, yellow: 4 });
+});
