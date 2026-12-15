@@ -6394,9 +6394,25 @@ function unstick(){
 }
 function interact(){
   if(!near){if(chapter===3&&T.held!=null){dropBottle();saveGame();return}examineCandle();return}
+  if(near.door&&!near.act){useDoor(near);return}
   near.act();saveGame();
 }
-function labelOf(o){return typeof o.label==='function'?o.label():(o.label||'Examine')}
+/* doors only take you through when you ask: walking against one shows its prompt, E goes through.
+   A fresh press each time (held E never repeats), and a moment after arriving before the next door answers. */
+let lastRoom='';
+function useDoor(o){
+  if(doorCool>0)return;
+  if(o.lock&&o.lock()){doorCool=.4;sfx.bad();say(o.lockMsg,4);return}
+  if(o.to==='EXIT'){win();return}
+  const from=roomId;if(o.fn)o.fn();else changeRoom(o.to,o.sx,o.sy);if(roomId!==from)lastRoom=from;
+}
+function doorLabel(o){
+  if(o.label)return typeof o.label==='function'?o.label():o.label;
+  if(o.to==='EXIT')return 'Leave';
+  const R=o.to&&ROOMS[o.to];if(!R||!R.name)return 'Go through the door';
+  return(o.to===lastRoom?'Return to ':'Enter ')+R.name;
+}
+function labelOf(o){if(o&&o.door&&!o.act)return doorLabel(o);return typeof o.label==='function'?o.label():(o.label||'Examine')}
 
 function update(dt){
   time+=dt;
@@ -6440,23 +6456,10 @@ function update(dt){
   const sp=118;
   tryMove(mx*sp*dt,0);tryMove(0,my*sp*dt);
 
-  const box={L:player.x-9,R:player.x+9,T:player.y-12,B:player.y};
-  if(doorCool<=0){
-    for(const o of room().objs){
-      if(o.door&&visO(o)&&box.L<o.x+o.w&&box.R>o.x&&box.T<o.y+o.h&&box.B>o.y){
-        if(o.lock&&o.lock()){
-          doorCool=3;sfx.bad();say(o.lockMsg,4);
-        }else if(o.to==='EXIT'){win();return}
-        else if(o.fn)o.fn();else{changeRoom(o.to,o.sx,o.sy)}
-        break;
-      }
-    }
-  }
-
   near=null;let bd=1e9;
   const px=player.x,py=player.y-8;
   for(const o of room().objs){
-    if(!o.act||!visO(o))continue;
+    if(!(o.act||o.door)||!visO(o))continue;
     const d=rdist(px,py,o);
     if(d<36&&d<bd){near=o;bd=d}
   }
