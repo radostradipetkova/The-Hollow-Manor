@@ -115,70 +115,7 @@ function blPull(){
   else{setTimeout(()=>{noise(.4,.2,180);tone(55,.8,'sine',.25,-6)},300);setTimeout(()=>{noise(.12,.3,1600);tone(90,.2,'square',.08,-20)},1000);blMsg('Bolts slide through the pivot. The beam locks level with a heavy click.')}
 }
 let BLART=null;
-function blArt(){
-  if(BLART)return BLART;const v=mkCv(BLW*2,BLH*2),c=v.getContext('2d');c.scale(2,2);
-  let g=c.createLinearGradient(0,0,0,BLH);g.addColorStop(0,'#17151a');g.addColorStop(1,'#0b0a0c');c.fillStyle=g;c.fillRect(0,0,BLW,BLH);
-  /* a stone arch behind the beam */
-  c.fillStyle='#211f25';c.beginPath();c.moveTo(40,BLH);c.lineTo(40,150);c.arc(300,150,260,Math.PI,0);c.lineTo(560,BLH);c.fill();
-  for(let i=0;i<1400;i++){c.fillStyle='rgba('+(Math.random()<.5?'0,0,0':'190,180,200')+','+(Math.random()*.05).toFixed(3)+')';c.fillRect(Math.random()*BLW,Math.random()*BLH,1+Math.random()*3,1)}
-  for(let y=170;y<BLH;y+=34)for(let x=(y/34%2)*30+40;x<560;x+=60){c.strokeStyle='rgba(0,0,0,.35)';c.strokeRect(x,y,60,34)}
-  /* candles either side */
-  /* candlelight from somewhere above */
-  for(const x of[150,450])rglow(c,x,40,120,'255,170,90',.12);
-  /* the pillar and its foot */
-  g=c.createLinearGradient(284,0,316,0);g.addColorStop(0,'#5d4a2c');g.addColorStop(.5,'#b89a5a');g.addColorStop(1,'#4a3a20');c.fillStyle=g;c.fillRect(292,116,16,190);
-  rect(c,262,300,76,10,'#6b6760');rect(c,252,308,96,12,'#57534f');
-  /* the tray */
-  g=c.createLinearGradient(0,BLTY-14,0,BLTY+44);g.addColorStop(0,'#2a1d16');g.addColorStop(1,'#120b08');c.fillStyle=g;rr(c,90,BLTY-14,420,56,6);c.fill();
-  c.strokeStyle='rgba(201,162,74,.35)';c.lineWidth=1;rr(c,90,BLTY-14,420,56,6);c.stroke();
-  BLTRAY.forEach((x,i)=>{c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(x,BLTY+30,30,6,0,0,TAU);c.fill();txt(c,String(i+1),x-38,BLTY+34,9,'rgba(201,162,74,.5)',F_OLD)});
-  /* the lever housing */
-  rect(c,562,262,22,64,'#1b1715');c.strokeStyle='#5d4a2c';c.strokeRect(562,262,22,64);rect(c,569,268,8,52,'#060505');
-  return BLART=v;
-}
-function blStone(c,x,y,w,a,lift){
-  const[W,H]=blSize(BW.indexOf(BW[w])),s=w;
-  c.save();c.translate(x,y);c.rotate(a||0);
-  if(lift){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(4,H+14,W*.55,5,0,0,TAU);c.fill()}
-  c.strokeStyle='#2a2826';c.lineWidth=2;c.beginPath();c.ellipse(0,-2,6,5,0,0,TAU);c.stroke();
-  const g=c.createLinearGradient(-W/2,0,W/2,H);g.addColorStop(0,['#8a857c','#7c776f','#716c66','#65615c'][s]);g.addColorStop(1,'#2f2d2a');
-  c.fillStyle=g;rr(c,-W/2,3,W,H,5+s);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;rr(c,-W/2,3,W,H,5+s);c.stroke();
-  c.fillStyle='rgba(255,255,255,.07)';c.fillRect(-W/2+3,5,W-6,3);
-  c.font=(13+s*3)+'px '+F_OLD;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(0,0,0,.6)';c.fillText(String(BW[w]),.8,3+H/2+1.2);c.fillStyle='#d8cfbc';c.fillText(String(BW[w]),0,3+H/2);
-  c.restore();
-}
-function blDraw(){
-  const c=BL.cx,now=performance.now()/1000;c.drawImage(blArt(),0,0,BLW,BLH);
-  const h=bHooks();
-  /* the beam */
-  const[lx,ly]=[BLP[0]-230*Math.cos(BL.th),BLP[1]-230*Math.sin(BL.th)],[rx,ry]=[BLP[0]+230*Math.cos(BL.th),BLP[1]+230*Math.sin(BL.th)];
-  c.save();c.lineCap='round';c.strokeStyle='#3a2a12';c.lineWidth=9;c.beginPath();c.moveTo(lx,ly+1);c.lineTo(rx,ry+1);c.stroke();
-  const g=c.createLinearGradient(0,BLP[1]-6,0,BLP[1]+6);g.addColorStop(0,'#e0c27a');g.addColorStop(.5,'#a98443');g.addColorStop(1,'#5d4a2c');c.strokeStyle=g;c.lineWidth=6;c.beginPath();c.moveTo(lx,ly);c.lineTo(rx,ry);c.stroke();
-  /* candlelight sliding along the brass */
-  const gx=BLP[0]+Math.sin(now*.7)*120;c.fillStyle='rgba(255,220,160,.25)';c.beginPath();c.ellipse(gx,BLP[1]-2+(gx-BLP[0])*Math.tan(BL.th),12,2,BL.th,0,TAU);c.fill();
-  /* engraved marks: one and two from the pivot */
-  [-2,-1,1,2].forEach(d=>{const x=BLP[0]+d*110*Math.cos(BL.th),y=BLP[1]+d*110*Math.sin(BL.th);c.save();c.translate(x,y);c.rotate(BL.th);txt(c,Math.abs(d)===2?'II':'I',0,-10,10,'#c9a24a',F_OLD);c.restore()});
-  c.restore();
-  /* the knife edge and the catch that aligns when the beam rests level */
-  poly(c,[[BLP[0]-9,BLP[1]+9],[BLP[0]+9,BLP[1]+9],[BLP[0],BLP[1]-2]],'#2a2622');
-  const lvl=Math.abs(BL.th)<.004&&Math.abs(BL.thv)<.01;
-  c.save();c.translate(BLP[0],BLP[1]);c.rotate(BL.th);rect(c,-1.2,-20,2.4,10,lvl?'#e8cf86':'#8a6a35');c.restore();rect(c,BLP[0]-1.2,BLP[1]+12,2.4,8,lvl?'#e8cf86':'#5d4a2c');
-  if(BL.anim&&BL.anim.k==='lock'){const p=Math.min(1,(now-BL.anim.t0)/.9);for(const s of[-1,1])rect(c,BLP[0]+s*(26-p*14)-4,BLP[1]-4,8,8,'#6f6a62')}
-  else if(bLocked())for(const s of[-1,1])rect(c,BLP[0]+s*12-4,BLP[1]-4,8,8,'#6f6a62');
-  /* hooks, chains and what hangs on them */
-  for(let i=0;i<4;i++){const[x,y]=blHook(i),[sx,sy]=blStoneAt(i);
-    c.strokeStyle='#2c2a28';c.lineWidth=2;c.beginPath();c.moveTo(x,y+2);c.quadraticCurveTo(x+4,y+8,x,y+12);c.stroke();
-    if(h[i]>=0){c.strokeStyle='#4a4642';c.lineWidth=1.2;c.setLineDash([2.5,1.5]);c.beginPath();c.moveTo(x,y+12);c.lineTo(sx,sy-6);c.stroke();c.setLineDash([]);blStone(c,sx,sy,h[i],BL.sw[i])}
-    else{c.strokeStyle='rgba(201,162,74,.25)';c.setLineDash([3,4]);c.beginPath();c.arc(x,y+46,16,0,TAU);c.stroke();c.setLineDash([]);
-      if(BL.held!==null){const near=Math.hypot(BL.px-x,BL.py-(y+46))<44;c.strokeStyle=near?'rgba(232,207,134,.8)':'rgba(201,162,74,.4)';c.lineWidth=near?2:1;c.beginPath();c.arc(x,y+46,18,0,TAU);c.stroke()}}
-    txt(c,String(i+1),x,y-22,9,'rgba(201,162,74,.55)',F_OLD)}
-  /* the tray: only stones you carry, and only those not hanging */
-  BW.forEach((v,w)=>{if(!bGot()[w]||h.includes(w)||BL.held===w)return;blStone(c,BLTRAY[w],BLTY-8,w,0)});
-  /* the lever */
-  const la=.18-BL.lev*.9;c.save();c.translate(573,318);c.rotate(la);line(c,[[0,0],[0,-78]],'#6b5a3a',6);line(c,[[0,0],[0,-78]],'#a98443',3);circ(c,0,-81,8,'#3a1612');circ(c,-2,-83,2.6,'rgba(255,180,160,.3)');c.restore();
-  txt(c,'LEVER',573,346,8,'rgba(201,162,74,.6)',F_OLD);
-  if(BL.held!==null)blStone(c,BL.px,BL.py-18,BL.held,Math.sin(now*3)*.05,1);
-}
+/* blArt, blStone and blDraw, the painted balance: src/maze/11-closeups.js */
 function blLoop(){
   if(!modal||modal.id!=='balance'){BL.raf=0;blDropHeld();return}
   const now=performance.now()/1000,dt=Math.min(.05,now-(BL.last||now));BL.last=now;

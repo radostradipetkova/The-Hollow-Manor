@@ -4941,70 +4941,7 @@ function blPull(){
   else{setTimeout(()=>{noise(.4,.2,180);tone(55,.8,'sine',.25,-6)},300);setTimeout(()=>{noise(.12,.3,1600);tone(90,.2,'square',.08,-20)},1000);blMsg('Bolts slide through the pivot. The beam locks level with a heavy click.')}
 }
 let BLART=null;
-function blArt(){
-  if(BLART)return BLART;const v=mkCv(BLW*2,BLH*2),c=v.getContext('2d');c.scale(2,2);
-  let g=c.createLinearGradient(0,0,0,BLH);g.addColorStop(0,'#17151a');g.addColorStop(1,'#0b0a0c');c.fillStyle=g;c.fillRect(0,0,BLW,BLH);
-  /* a stone arch behind the beam */
-  c.fillStyle='#211f25';c.beginPath();c.moveTo(40,BLH);c.lineTo(40,150);c.arc(300,150,260,Math.PI,0);c.lineTo(560,BLH);c.fill();
-  for(let i=0;i<1400;i++){c.fillStyle='rgba('+(Math.random()<.5?'0,0,0':'190,180,200')+','+(Math.random()*.05).toFixed(3)+')';c.fillRect(Math.random()*BLW,Math.random()*BLH,1+Math.random()*3,1)}
-  for(let y=170;y<BLH;y+=34)for(let x=(y/34%2)*30+40;x<560;x+=60){c.strokeStyle='rgba(0,0,0,.35)';c.strokeRect(x,y,60,34)}
-  /* candles either side */
-  /* candlelight from somewhere above */
-  for(const x of[150,450])rglow(c,x,40,120,'255,170,90',.12);
-  /* the pillar and its foot */
-  g=c.createLinearGradient(284,0,316,0);g.addColorStop(0,'#5d4a2c');g.addColorStop(.5,'#b89a5a');g.addColorStop(1,'#4a3a20');c.fillStyle=g;c.fillRect(292,116,16,190);
-  rect(c,262,300,76,10,'#6b6760');rect(c,252,308,96,12,'#57534f');
-  /* the tray */
-  g=c.createLinearGradient(0,BLTY-14,0,BLTY+44);g.addColorStop(0,'#2a1d16');g.addColorStop(1,'#120b08');c.fillStyle=g;rr(c,90,BLTY-14,420,56,6);c.fill();
-  c.strokeStyle='rgba(201,162,74,.35)';c.lineWidth=1;rr(c,90,BLTY-14,420,56,6);c.stroke();
-  BLTRAY.forEach((x,i)=>{c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(x,BLTY+30,30,6,0,0,TAU);c.fill();txt(c,String(i+1),x-38,BLTY+34,9,'rgba(201,162,74,.5)',F_OLD)});
-  /* the lever housing */
-  rect(c,562,262,22,64,'#1b1715');c.strokeStyle='#5d4a2c';c.strokeRect(562,262,22,64);rect(c,569,268,8,52,'#060505');
-  return BLART=v;
-}
-function blStone(c,x,y,w,a,lift){
-  const[W,H]=blSize(BW.indexOf(BW[w])),s=w;
-  c.save();c.translate(x,y);c.rotate(a||0);
-  if(lift){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(4,H+14,W*.55,5,0,0,TAU);c.fill()}
-  c.strokeStyle='#2a2826';c.lineWidth=2;c.beginPath();c.ellipse(0,-2,6,5,0,0,TAU);c.stroke();
-  const g=c.createLinearGradient(-W/2,0,W/2,H);g.addColorStop(0,['#8a857c','#7c776f','#716c66','#65615c'][s]);g.addColorStop(1,'#2f2d2a');
-  c.fillStyle=g;rr(c,-W/2,3,W,H,5+s);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;rr(c,-W/2,3,W,H,5+s);c.stroke();
-  c.fillStyle='rgba(255,255,255,.07)';c.fillRect(-W/2+3,5,W-6,3);
-  c.font=(13+s*3)+'px '+F_OLD;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(0,0,0,.6)';c.fillText(String(BW[w]),.8,3+H/2+1.2);c.fillStyle='#d8cfbc';c.fillText(String(BW[w]),0,3+H/2);
-  c.restore();
-}
-function blDraw(){
-  const c=BL.cx,now=performance.now()/1000;c.drawImage(blArt(),0,0,BLW,BLH);
-  const h=bHooks();
-  /* the beam */
-  const[lx,ly]=[BLP[0]-230*Math.cos(BL.th),BLP[1]-230*Math.sin(BL.th)],[rx,ry]=[BLP[0]+230*Math.cos(BL.th),BLP[1]+230*Math.sin(BL.th)];
-  c.save();c.lineCap='round';c.strokeStyle='#3a2a12';c.lineWidth=9;c.beginPath();c.moveTo(lx,ly+1);c.lineTo(rx,ry+1);c.stroke();
-  const g=c.createLinearGradient(0,BLP[1]-6,0,BLP[1]+6);g.addColorStop(0,'#e0c27a');g.addColorStop(.5,'#a98443');g.addColorStop(1,'#5d4a2c');c.strokeStyle=g;c.lineWidth=6;c.beginPath();c.moveTo(lx,ly);c.lineTo(rx,ry);c.stroke();
-  /* candlelight sliding along the brass */
-  const gx=BLP[0]+Math.sin(now*.7)*120;c.fillStyle='rgba(255,220,160,.25)';c.beginPath();c.ellipse(gx,BLP[1]-2+(gx-BLP[0])*Math.tan(BL.th),12,2,BL.th,0,TAU);c.fill();
-  /* engraved marks: one and two from the pivot */
-  [-2,-1,1,2].forEach(d=>{const x=BLP[0]+d*110*Math.cos(BL.th),y=BLP[1]+d*110*Math.sin(BL.th);c.save();c.translate(x,y);c.rotate(BL.th);txt(c,Math.abs(d)===2?'II':'I',0,-10,10,'#c9a24a',F_OLD);c.restore()});
-  c.restore();
-  /* the knife edge and the catch that aligns when the beam rests level */
-  poly(c,[[BLP[0]-9,BLP[1]+9],[BLP[0]+9,BLP[1]+9],[BLP[0],BLP[1]-2]],'#2a2622');
-  const lvl=Math.abs(BL.th)<.004&&Math.abs(BL.thv)<.01;
-  c.save();c.translate(BLP[0],BLP[1]);c.rotate(BL.th);rect(c,-1.2,-20,2.4,10,lvl?'#e8cf86':'#8a6a35');c.restore();rect(c,BLP[0]-1.2,BLP[1]+12,2.4,8,lvl?'#e8cf86':'#5d4a2c');
-  if(BL.anim&&BL.anim.k==='lock'){const p=Math.min(1,(now-BL.anim.t0)/.9);for(const s of[-1,1])rect(c,BLP[0]+s*(26-p*14)-4,BLP[1]-4,8,8,'#6f6a62')}
-  else if(bLocked())for(const s of[-1,1])rect(c,BLP[0]+s*12-4,BLP[1]-4,8,8,'#6f6a62');
-  /* hooks, chains and what hangs on them */
-  for(let i=0;i<4;i++){const[x,y]=blHook(i),[sx,sy]=blStoneAt(i);
-    c.strokeStyle='#2c2a28';c.lineWidth=2;c.beginPath();c.moveTo(x,y+2);c.quadraticCurveTo(x+4,y+8,x,y+12);c.stroke();
-    if(h[i]>=0){c.strokeStyle='#4a4642';c.lineWidth=1.2;c.setLineDash([2.5,1.5]);c.beginPath();c.moveTo(x,y+12);c.lineTo(sx,sy-6);c.stroke();c.setLineDash([]);blStone(c,sx,sy,h[i],BL.sw[i])}
-    else{c.strokeStyle='rgba(201,162,74,.25)';c.setLineDash([3,4]);c.beginPath();c.arc(x,y+46,16,0,TAU);c.stroke();c.setLineDash([]);
-      if(BL.held!==null){const near=Math.hypot(BL.px-x,BL.py-(y+46))<44;c.strokeStyle=near?'rgba(232,207,134,.8)':'rgba(201,162,74,.4)';c.lineWidth=near?2:1;c.beginPath();c.arc(x,y+46,18,0,TAU);c.stroke()}}
-    txt(c,String(i+1),x,y-22,9,'rgba(201,162,74,.55)',F_OLD)}
-  /* the tray: only stones you carry, and only those not hanging */
-  BW.forEach((v,w)=>{if(!bGot()[w]||h.includes(w)||BL.held===w)return;blStone(c,BLTRAY[w],BLTY-8,w,0)});
-  /* the lever */
-  const la=.18-BL.lev*.9;c.save();c.translate(573,318);c.rotate(la);line(c,[[0,0],[0,-78]],'#6b5a3a',6);line(c,[[0,0],[0,-78]],'#a98443',3);circ(c,0,-81,8,'#3a1612');circ(c,-2,-83,2.6,'rgba(255,180,160,.3)');c.restore();
-  txt(c,'LEVER',573,346,8,'rgba(201,162,74,.6)',F_OLD);
-  if(BL.held!==null)blStone(c,BL.px,BL.py-18,BL.held,Math.sin(now*3)*.05,1);
-}
+/* blArt, blStone and blDraw, the painted balance: src/maze/11-closeups.js */
 function blLoop(){
   if(!modal||modal.id!=='balance'){BL.raf=0;blDropHeld();return}
   const now=performance.now()/1000,dt=Math.min(.05,now-(BL.last||now));BL.last=now;
@@ -5548,24 +5485,28 @@ function sbArt(k){
   if(SBART[k])return SBART[k];const v=mkCv(SBW*2,SBH*2),c=v.getContext('2d');c.scale(2,2);
   vxBack(c,SBW,SBH,['#22201c','#090807'],1600+k);
   /* walnut door frame, Bakelite face */
-  rr(c,16,12,SBW-32,300,10,'#2d1c12');vxGrain(c,SBW,SBH,500,.06);rr(c,28,22,SBW-56,280,6,'#151212');vxGrain(c,SBW,SBH,700,.05);
-  for(const[x,y]of[[40,34],[SBW-40,34],[40,290],[SBW-40,290]]){circ(c,x,y,4,'#0b0a09');circ(c,x-1,y-1,1.8,'#8a7a5a')}
+  kShadow(c,16,12,SBW-32,300,14,.9);kSlab(c,16,12,SBW-32,300,10,'#3a2416','wood',1);kSlab(c,28,22,SBW-56,280,6,'#171312','metal',.35);kRust(c,28,22,SBW-56,280,1611+k,.25);
+  for(const[x,y]of[[40,34],[SBW-40,34],[40,290],[SBW-40,290]])kScrew(c,x,y,4,x*.05+k);
   /* the enamel plaque: which conductors this substation wants */
-  rr(c,110,28,360,34,3,'#cfc6ae');c.strokeStyle='#6a5a3a';c.lineWidth=1;rr(c,113,31,354,28,2);c.stroke();
+  kShadow(c,110,28,360,34,5,.7);c.save();rr(c,110,28,360,34,3);c.clip();c.fillStyle='#d4cab0';c.fillRect(110,28,360,34);grain(c,'paper',110,28,360,34,.6);vgrad(c,110,28,360,34,[[0,'rgba(255,255,255,.18)'],[1,'rgba(80,60,30,.25)']]);c.restore();
+  c.strokeStyle='#6a5a3a';c.lineWidth=1;rr(c,113,31,354,28,2);c.stroke();kScrew(c,118,45,2.4,.3);kScrew(c,462,45,2.4,1.2);
   txt(c,'SUBSTATION '+SBN[k],290,44,12,'#2a1c10',F_OLD);txt(c,swNeed(k).map(i=>SWW[i][0]+' '+SWW[i][1]).join(',  '),290,56,8.5,'#3a2a18',F_OLD);
   /* the engraved circuit: every socket to the porcelain junction */
   for(let t=0;t<4;t++){const[x,y]=sbT(t);c.strokeStyle='rgba(200,170,110,.22)';c.lineWidth=1.4;c.setLineDash([5,4]);c.beginPath();c.moveTo(x,y);c.lineTo(...SBJ);c.stroke();c.setLineDash([])}
-  let g=c.createRadialGradient(SBJ[0]-8,SBJ[1]-8,2,...SBJ,30);g.addColorStop(0,'#efe8d8');g.addColorStop(1,'#8f8676');circ(c,...SBJ,28,g);ring(c,...SBJ,28,28,'rgba(0,0,0,.4)',1.5);ring(c,...SBJ,18,18,'rgba(0,0,0,.25)',1);
+  let g=c.createRadialGradient(SBJ[0]-8,SBJ[1]-8,2,...SBJ,30);g.addColorStop(0,'#efe8d8');g.addColorStop(1,'#8f8676');circ(c,SBJ[0]+2,SBJ[1]+4,29,'rgba(0,0,0,.5)');circ(c,...SBJ,28,g);
+  c.save();c.beginPath();c.arc(...SBJ,28,0,TAU);c.clip();const q=rng(91+k);c.strokeStyle='rgba(90,80,60,.22)';c.lineWidth=.5;for(let i=0;i<8;i++){c.beginPath();let px=SBJ[0]+(q()-.5)*50,py=SBJ[1]+(q()-.5)*50;c.moveTo(px,py);for(let n=0;n<3;n++){px+=(q()-.5)*14;py+=(q()-.5)*14;c.lineTo(px,py)}c.stroke()}c.restore();
+  ring(c,...SBJ,28,28,'rgba(0,0,0,.4)',1.5);ring(c,...SBJ,18,18,'rgba(0,0,0,.25)',1);for(let i=0;i<4;i++){const a=i*TAU/4+.78;kScrew(c,SBJ[0]+Math.cos(a)*22,SBJ[1]+Math.sin(a)*22,2.2,a)}kGlass(c,...SBJ,28);
   for(let t=0;t<4;t++){const[x,y]=sbT(t),j=sbCode(k,t),w=swNeed(k)[j];
-    circ(c,x,y,15,'#0b0a09');g=c.createRadialGradient(x-4,y-4,1,x,y,13);g.addColorStop(0,'#f0d08a');g.addColorStop(1,'#5a4016');circ(c,x,y,12,g);circ(c,x,y,4.5,'#1a1208');
+    circ(c,x+1,y+2,17,'rgba(0,0,0,.5)');circ(c,x,y,15,'#0b0a09');g=c.createRadialGradient(x-4,y-4,1,x,y,13);g.addColorStop(0,'#e6c47e');g.addColorStop(1,'#4a3412');circ(c,x,y,12,g);kBezel(c,x,y,14,3);circ(c,x,y,4.5,'#120c05');ring(c,x,y,4.5,4.5,'rgba(255,230,180,.2)',.8);
     /* the tag: a band of the conductor's colour and its code, readable without the colour */
-    const ty=y<SBJ[1]?y-30:y+20;rr(c,x-20,ty,40,14,2,'#cfc6ae');rect(c,x-20,ty,7,14,SWW[w][2]);txt(c,SWW[w][0],x+4,ty+10.5,9,'#2a1c10',F_TYPE);
+    const ty=y<SBJ[1]?y-30:y+20;kShadow(c,x-20,ty,40,14,3,.6);rr(c,x-20,ty,40,14,2,'#d4cab0');rect(c,x-20,ty,7,14,SWW[w][2]);txt(c,SWW[w][0],x+4,ty+10.5,9,'#2a1c10',F_TYPE);
     txt(c,String(t+1),x+(x<SBJ[0]?-24:24),y+4,9,'rgba(200,170,110,.5)',F_OLD)}
   /* the pilot lamp and the master-cable compartment */
-  circ(c,534,58,10,'#0b0a09');ring(c,534,58,10,10,'#6a5a3a',2);txt(c,'PILOT',534,78,7,'rgba(200,170,110,.5)',F_OLD);
-  rr(c,502,120,60,140,4,'#0d0c0b');c.strokeStyle='#4a4640';c.lineWidth=2;rr(c,502,120,60,140,4);c.stroke();
+  circ(c,534,58,11,'#0b0a09');kBezel(c,534,58,11,3);txt(c,'PILOT',534,80,7,'rgba(220,190,130,.6)',F_OLD);
+  kShadow(c,502,120,60,140,8,.8);kSlab(c,502,120,60,140,4,'#211f1c');kBolt(c,508,126,2.2);kBolt(c,556,254,2.2);
   /* the tray beneath */
-  g=c.createLinearGradient(0,316,0,392);g.addColorStop(0,'#2a1d14');g.addColorStop(1,'#110b07');c.fillStyle=g;rr(c,90,318,420,72,6);c.fill();
+  kShadow(c,90,318,420,72,10,.9);kSlab(c,90,318,420,72,6,'#3a2616','wood',1);c.save();rr(c,100,326,400,56,4);c.clip();c.fillStyle='#20150e';c.fillRect(100,326,400,56);grain(c,'cloth',100,326,400,56,.8);vgrad(c,100,326,400,56,[[0,'rgba(0,0,0,.5)'],[.3,'rgba(0,0,0,0)']]);c.restore();
+  kLantern(c,SBW,SBH,300,460,440,.1);
   SBTRAY.forEach((x,i)=>{oval(c,x,SBTY+10,32,8,'rgba(0,0,0,.4)');txt(c,String(i+1),x-40,SBTY+14,9,'rgba(201,162,74,.5)',F_OLD)});
   return SBART[k]=v;
 }
@@ -5574,19 +5515,19 @@ function sbDraw(el,now){
   const fix=SB.mode==='fix',tray=fix?SB.batch.filter(i=>SB.conn[i]==null&&i!==SB.held):swCarry();
   /* wires already plugged in (or the finished repair): each runs from its socket into the junction */
   const conn=done?Object.fromEntries(swNeed(k).map((w,j)=>[w,sbSock(k,j)])):SB.conn;
-  for(const w in conn){const A=sbT(conn[w]);swCable(c,SWW[w][2],A[0],A[1],SBJ[0]+(A[0]<SBJ[0]?-20:20),SBJ[1]+(A[1]<SBJ[1]?-10:10),4,26);circ(c,A[0],A[1],7,'#8a6a35');circ(c,A[0]-1,A[1]-1,3,'#e8cf86')}
+  for(const w in conn){const A=sbT(conn[w]);swCable(c,SWW[w][2],A[0],A[1],SBJ[0]+(A[0]<SBJ[0]?-20:20),SBJ[1]+(A[1]<SBJ[1]?-10:10),4,26);circ(c,A[0],A[1],7.5,'#120c06');c.fillStyle=kBrass(c,A[0]-6,A[1]-6,A[0]+6,A[1]+6);c.beginPath();c.arc(A[0],A[1],6,0,TAU);c.fill();circ(c,A[0]-1.5,A[1]-1.5,1.6,'rgba(255,240,200,.5)')}
   /* the wire in hand, and the socket it would go into */
   if(SB.held>=0){swCoil(c,SB.held,SB.px,SB.py,2.2);
     for(let t=0;t<4;t++){const[x,y]=sbT(t);if(Math.hypot(SB.px-x,SB.py-y)<30)ring(c,x,y,18,18,'rgba(232,207,134,.8)',2)}}
   tray.forEach(i=>{const s=fix?SB.batch.indexOf(i):swCarry().indexOf(i);swCoil(c,i,SBTRAY[s],SBTY,2.2)});
   if(!tray.length&&!fix&&!done)txt(c,'You carry no wires.',300,SBTY+6,11,'rgba(200,180,150,.5)',F_OLD);
   /* pilot: dim green when the substation lives */
-  const lit=done||(SB.anim&&now-SB.anim.t0>.9);if(lit){circ(c,534,58,7,'#5f8f5a');rglow(c,534,58,30,'120,200,120',.22);circ(c,532,56,2,'rgba(220,255,220,.6)')}else circ(c,534,58,7,'#1c241b');
+  const lit=done||(SB.anim&&now-SB.anim.t0>.9);if(lit){circ(c,534,58,8,'#5f8f5a');rglow(c,534,58,30,'120,200,120',.22)}else circ(c,534,58,8,'#1c241b');kGlass(c,534,58,8);
   /* the compartment: clicks open on success and shows the heavy cable */
   const op=done&&!SB.anim?1:SB.anim?clamp((now-SB.anim.t0-1.1)/.5,0,1):0;
   if(op>0){rr(c,506,124,52,132,3,'#050505');if(!(done&&swS().mc[k]&&!SB.anim)||SB.anim){for(let r=0;r<3;r++)ring(c,532,200,20-r*5,11-r*3,'#4a3a2a',5);rect(c,525,160,16,11,'#b48a3e');txt(c,SBN[k],533,168.5,7.5,'#2a1c10',F_OLD)}
-    c.save();c.translate(502,120);c.scale(1-op*.85,1);rr(c,0,0,60,140,4,'#3a3630');c.restore()}
-  else{rr(c,506,124,52,132,3,'#3a3630');circ(c,548,190,4,'#1a1814')}
+    c.save();c.translate(502,120);c.scale(1-op*.85,1);kSlab(c,0,0,60,140,4,'#3a3630');c.restore()}
+  else{kSlab(c,506,124,52,132,3,'#3a3630');circ(c,548,190,4.5,'#141210');circ(c,547,189,1.6,'#8a867b');kRivet(c,512,130,1.6);kRivet(c,552,250,1.6)}
   for(const s of SB.spk){c.strokeStyle='rgba(255,'+(170+Math.random()*80|0)+',90,'+Math.min(1,s.l*2).toFixed(2)+')';c.lineWidth=1.4;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-s.vx*.03,s.y-s.vy*.03);c.stroke()}
   if(SB.anim){const p=now-SB.anim.t0;if(p<.4){c.fillStyle='rgba(255,240,200,'+((.4-p)*.3).toFixed(2)+')';c.fillRect(0,0,SBW,SBH)}}
 }
@@ -5659,20 +5600,21 @@ let MBART=null;
 function mbArt(){
   if(MBART)return MBART;const v=mkCv(MBW*2,MBH*2),c=v.getContext('2d');c.scale(2,2);
   vxBack(c,MBW,MBH,['#24211c','#080706'],1700);
-  rr(c,14,10,MBW-28,304,10,'#2a2724');vxGrain(c,MBW,MBH,600,.07);rr(c,26,20,MBW-52,284,6,'#141313');
-  for(let x=40;x<MBW-30;x+=40)for(const y of[30,294]){circ(c,x,y,3,'#0a0a09');circ(c,x-.8,y-.8,1.3,'#7a7468')}
-  rr(c,230,28,180,22,3,'#cfc6ae');txt(c,'MASTER CIRCUIT',320,43,12,'#2a1c10',F_OLD);
+  kShadow(c,14,10,MBW-28,304,14,.9);kSlab(c,14,10,MBW-28,304,10,'#2e2b27','metal',1);kRust(c,14,10,MBW-28,304,1717,.45);kSlab(c,26,20,MBW-52,284,6,'#151413','stone',.6);
+  for(let x=40;x<MBW-30;x+=40)for(const y of[30,294])kRivet(c,x,y,2.6);
+  kShadow(c,230,28,180,22,4,.6);rr(c,230,28,180,22,3,'#d4cab0');grain(c,'paper',230,28,180,22,.5);txt(c,'MASTER CIRCUIT',320,43,12,'#2a1c10',F_OLD);
   /* two gauges, and four bus bars running to the breaker */
-  for(const[x,lab]of[[110,'VOLTS'],[530,'LOAD']]){circ(c,x,84,34,'#0b0a09');circ(c,x,84,30,'#e6dcc6');for(let i=0;i<=10;i++){const a=Math.PI*.8+i/10*Math.PI*1.4;line(c,[[x+Math.cos(a)*24,84+Math.sin(a)*24],[x+Math.cos(a)*29,84+Math.sin(a)*29]],'#3a2a18',i%5?1:2)}
+  for(const[x,lab]of[[110,'VOLTS'],[530,'LOAD']]){circ(c,x+1,87,36,'rgba(0,0,0,.5)');circ(c,x,84,34,'#0b0a09');kEnamel(c,x,84,30,x);kBezel(c,x,84,32,4);for(let i=0;i<=10;i++){const a=Math.PI*.8+i/10*Math.PI*1.4;line(c,[[x+Math.cos(a)*24,84+Math.sin(a)*24],[x+Math.cos(a)*29,84+Math.sin(a)*29]],'#3a2a18',i%5?1:2)}
     c.strokeStyle='#8a2a20';c.lineWidth=3;c.beginPath();c.arc(x,84,26,Math.PI*1.95,Math.PI*2.2);c.stroke();txt(c,lab,x,108,7,'#3a2a18',F_OLD)}
-  MBX.forEach((x,t)=>{rect(c,x-5,MBY+30,10,94,'#3a2a12');rect(c,x-3,MBY+30,3,94,'#8a6a35');
-    circ(c,x,MBY,30,'#0b0a09');ring(c,x,MBY,30,30,'#4a4640',2);
-    rr(c,x-18,MBY-58,36,20,3,'#cfc6ae');txt(c,SBN[MBUS[t]],x,MBY-43,14,'#2a1c10',F_OLD)});
-  rect(c,120,MBY+120,400,10,'#3a2a12');rect(c,120,MBY+121,400,3,'#8a6a35');
+  MBX.forEach((x,t)=>{kShadow(c,x-5,MBY+30,10,94,4,.6);c.fillStyle=kBrass(c,x-5,0,x+5,0,.1);c.fillRect(x-5,MBY+30,10,94);
+    circ(c,x+1,MBY+3,31,'rgba(0,0,0,.5)');circ(c,x,MBY,30,'#0b0a09');kPorcelainRing(c,x,MBY,30);
+    kShadow(c,x-18,MBY-58,36,20,3,.6);rr(c,x-18,MBY-58,36,20,3,'#d4cab0');txt(c,SBN[MBUS[t]],x,MBY-43,14,'#2a1c10',F_OLD)});
+  kShadow(c,120,MBY+120,400,10,4,.6);c.fillStyle=kBrass(c,0,MBY+120,0,MBY+130,.1);c.fillRect(120,MBY+120,400,10);for(const x of MBX)kBolt(c,x,MBY+125,3);
   /* the breaker housing */
-  rr(c,556,150,52,150,4,'#0d0c0b');c.strokeStyle='#4a4640';c.lineWidth=2;rr(c,556,150,52,150,4);c.stroke();for(const y of[170,280])rect(c,566,y,32,6,'#5a4a30');
+  kShadow(c,556,150,52,150,8,.8);kSlab(c,556,150,52,150,4,'#2c2f31','stone',1);for(const y of[170,280]){c.fillStyle=kBrass(c,566,y,598,y+6);c.fillRect(566,y,32,6)}kBolt(c,562,156,2.2);kBolt(c,602,294,2.2);
   /* the tray */
-  const g=c.createLinearGradient(0,318,0,392);g.addColorStop(0,'#2a1d14');g.addColorStop(1,'#110b07');c.fillStyle=g;rr(c,110,318,420,72,6);c.fill();
+  kShadow(c,110,318,420,72,10,.9);kSlab(c,110,318,420,72,6,'#3a2616','wood',1);c.save();rr(c,120,326,400,56,4);c.clip();c.fillStyle='#20150e';c.fillRect(120,326,400,56);grain(c,'cloth',120,326,400,56,.8);c.restore();
+  kLantern(c,MBW,MBH,320,460,460,.1);
   return MBART=v;
 }
 function mbCable(c,i,x,y,coil){
@@ -5682,7 +5624,7 @@ function mbCable(c,i,x,y,coil){
 function mbDraw(el,now){
   const c=el.cx,ok=T.mb.every((v,t)=>v===MBUS[t]),a=MB.anim,p=a?clamp((now-a.t0)/2.4,0,1):T.mopen?1:0;c.drawImage(mbArt(),0,0,MBW,MBH);
   /* gauge needles: asleep, then rising with the breaker */
-  for(const[x,f]of[[110,.62],[530,.48]]){const n=Math.PI*.8+(.03+p*f+(p>0?Math.sin(now*9)*.01:0))*Math.PI*1.4;line(c,[[x,84],[x+Math.cos(n)*25,84+Math.sin(n)*25]],'#111',1.6);circ(c,x,84,3,'#3a2a18')}
+  for(const[x,f]of[[110,.62],[530,.48]]){const n=Math.PI*.8+(.03+p*f+(p>0?Math.sin(now*9)*.01:0))*Math.PI*1.4;line(c,[[x,84],[x+Math.cos(n)*25,84+Math.sin(n)*25]],'#2a120a',1.8);circ(c,x,84,3,'#9a7a46');kGlass(c,x,84,30)}
   /* the four auxiliary lamps: one for each substation that lives */
   for(let k=0;k<4;k++){const x=250+k*46;circ(c,x,70,7,'#0b0a09');if(T.ss[k]){circ(c,x,70,5,'#5f8f5a');rglow(c,x,70,16,'120,200,120',.18)}txt(c,SBN[k],x,90,8,'rgba(200,170,110,.6)',F_OLD)}
   /* the bus terminals and whatever is seated on them */
@@ -6537,6 +6479,93 @@ function eDial(c,x,y,r,v,red,lab,warn,green){
   circ(c,0,0,4.5,'#2a2016');circ(c,0,0,2.8,'#9a7a46');c.restore();
   kBezel(c,x,y,r+1.5,4);kGlass(c,x,y,r);
 }
+
+/* ---------- the chapel balance: a brass beam on a turned pillar, carved stones on chains ---------- */
+function blArt(){
+  if(BLART)return BLART;const v=mkCv(BLW*2,BLH*2),c=v.getContext('2d');c.scale(2,2);
+  vgrad(c,0,0,BLW,BLH,[[0,'#151318'],[1,'#09080a']]);
+  /* the stone arch: dressed blocks, deep mortar, a darker recess */
+  c.save();c.beginPath();c.moveTo(40,BLH);c.lineTo(40,150);c.arc(300,150,260,Math.PI,0);c.lineTo(560,BLH);c.closePath();c.clip();
+  block(c,0,0,BLW,BLH,'#2a2830','stone',1);kRust(c,0,0,BLW,BLH,3501,.2);
+  for(let y=150;y<BLH;y+=34){line(c,[[40,y],[560,y]],'rgba(0,0,0,.55)',2);for(let x=(y/34%2)*30+40;x<560;x+=60)line(c,[[x,y],[x,y+34]],'rgba(0,0,0,.5)',2)}
+  for(let i=0;i<13;i++){const a=Math.PI+i/12*Math.PI;line(c,[[300+Math.cos(a)*200,150+Math.sin(a)*200],[300+Math.cos(a)*260,150+Math.sin(a)*260]],'rgba(0,0,0,.5)',2)}
+  c.restore();c.save();c.beginPath();c.arc(300,150,200,Math.PI,0);c.lineTo(500,BLH);c.lineTo(100,BLH);c.closePath();c.clip();vgrad(c,0,0,BLW,BLH,[[0,'rgba(0,0,0,.45)'],[1,'rgba(0,0,0,.15)']]);c.restore();
+  /* candles on iron sconces either side */
+  for(const x of[110,490]){kSlab(c,x-14,92,28,6,1,'#2a2826');line(c,[[x,98],[x+(x<300?-10:10),118]],'#2a2826',3);candle(c,x,64,28,'#d8ccaa',4)}
+  /* the pillar: turned brass on a stone plinth */
+  kShadow(c,246,298,108,24,10,.9);kSlab(c,262,298,76,12,2,'#5a5650','stone',1);kSlab(c,250,308,100,14,2,'#4a4743','stone',1);
+  c.save();c.beginPath();c.rect(290,118,20,182);c.clip();c.fillStyle=kBrass(c,290,0,310,0);c.fillRect(290,118,20,182);c.restore();
+  for(const y of[150,210,270]){c.fillStyle=kBrass(c,286,0,314,0,.1);rr(c,286,y,28,7,3);c.fill();line(c,[[287,y+7],[313,y+7]],'rgba(0,0,0,.5)',1)}
+  c.fillStyle=kBrass(c,280,0,320,0,.05);rr(c,280,290,40,10,3);c.fill();
+  /* the equilibrium scale the needle swings over */
+  c.save();c.translate(BLP[0],BLP[1]);c.beginPath();c.arc(0,0,74,Math.PI/2-.32,Math.PI/2+.32);c.arc(0,0,58,Math.PI/2+.32,Math.PI/2-.32,true);c.closePath();
+  c.fillStyle='#d7cdb2';c.fill();c.strokeStyle='#3a2a18';c.lineWidth=1;c.stroke();
+  for(let i=-6;i<=6;i++){const a=Math.PI/2+i*.05;line(c,[[Math.cos(a)*74,Math.sin(a)*74],[Math.cos(a)*(i?68:62),Math.sin(a)*(i?68:62)]],'#3a2a18',i?.7:1.6)}c.restore();
+  /* the tray: oak, lined with worn red felt */
+  kShadow(c,90,BLTY-14,420,56,10,.9);kSlab(c,90,BLTY-14,420,56,6,'#3a2616','wood',1);
+  c.save();rr(c,100,BLTY-6,400,40,4);c.clip();c.fillStyle='#3a1414';c.fillRect(100,BLTY-6,400,40);grain(c,'cloth',100,BLTY-6,400,40,1);vgrad(c,100,BLTY-6,400,40,[[0,'rgba(0,0,0,.5)'],[.3,'rgba(0,0,0,0)']]);c.restore();
+  BLTRAY.forEach((x,i)=>{oval(c,x,BLTY+30,30,6,'rgba(0,0,0,.4)');txt(c,String(i+1),x-38,BLTY+34,9,'rgba(225,190,120,.55)',F_OLD)});
+  /* the lever's quadrant */
+  kShadow(c,558,258,30,72,6,.8);kSlab(c,558,258,30,72,3,'#2c2a27');rect(c,569,268,8,52,'#060505');for(let y=272;y<320;y+=9)line(c,[[562,y],[567,y]],'rgba(200,170,110,.4)',1);
+  kBolt(c,563,262,2.2);kBolt(c,583,326,2.2);kTag(c,573,336,'LEVER',7);
+  kLantern(c,BLW,BLH,300,460,420,.1);
+  return BLART=v;
+}
+function blStone(c,x,y,w,a,lift){
+  const[W,H]=blSize(w),s=w;
+  c.save();c.translate(x,y);c.rotate(a||0);
+  if(lift){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(4,H+14,W*.55,5,0,0,TAU);c.fill()}
+  /* the iron eye it hangs by */
+  ring(c,0,-3,5,5,'#151413',3);ring(c,0,-3,5,5,'#5a5650',1.6);rect(c,-2,1,4,4,'#2a2826');
+  kShadow(c,-W/2+2,5,W-4,H-2,5,.6);
+  c.save();c.beginPath();const k=5+s;c.moveTo(-W/2+k,3);c.lineTo(W/2-k*.6,3);c.quadraticCurveTo(W/2,3,W/2,3+k);c.lineTo(W/2-1,3+H-k);c.quadraticCurveTo(W/2-1,3+H,W/2-k,3+H);
+  c.lineTo(-W/2+k*.7,3+H);c.quadraticCurveTo(-W/2,3+H,-W/2+1,3+H-k);c.lineTo(-W/2,3+k*.8);c.quadraticCurveTo(-W/2,3,-W/2+k,3);c.closePath();c.clip();
+  c.fillStyle=['#6e6a62','#646058','#5a5650','#504c47'][s];c.fillRect(-W/2,3,W,H);grain(c,'stone',-W/2,3,W,H,.55,s*40,s*20);
+  vgrad(c,-W/2,3,W,H,[[0,'rgba(255,245,225,.18)'],[.25,'rgba(255,245,225,0)'],[1,'rgba(0,0,0,.45)']]);c.restore();
+  /* the number, cut into the face */
+  c.font=(13+s*3)+'px '+F_OLD;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(0,0,0,.7)';c.fillText(String(BW[w]),0,3+H/2);c.fillStyle='rgba(235,225,205,.55)';c.fillText(String(BW[w]),.7,3+H/2+1);
+  c.textBaseline='alphabetic';c.restore();
+}
+/* a hanging chain of oval links */
+function kChain(c,x0,y0,x1,y1){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/6)),a=Math.atan2(y1-y0,x1-x0);
+  for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;c.save();c.translate(x,y);c.rotate(a);if(i%2){line(c,[[-3,0],[3,0]],'#5a5650',1.6)}else{ring(c,0,0,3.8,2.2,'#141312',2.4);ring(c,0,0,3.8,2.2,'#6a665e',1.2)}c.restore()}}
+function blDraw(){
+  const c=BL.cx,now=performance.now()/1000;c.drawImage(blArt(),0,0,BLW,BLH);
+  const h=bHooks();
+  /* candle flames */
+  for(const x of[110,490])flame(c,x,64,1.3);c.save();c.globalCompositeOperation='lighter';for(const x of[110,490])rglow(c,x,58,90,'255,170,90',OPT.calm?.1:.09+.02*Math.sin(now*7+x));c.restore();
+  /* the equilibrium needle, hanging from the beam's boss */
+  const lvl=Math.abs(BL.th)<.004&&Math.abs(BL.thv)<.01;
+  c.save();c.translate(BLP[0],BLP[1]);c.rotate(BL.th);c.lineCap='round';line(c,[[1,2],[1,72]],'rgba(0,0,0,.35)',2.4);line(c,[[0,0],[0,72]],lvl?'#e8cf86':'#2a1a0c',1.8);poly(c,[[-3,64],[3,64],[0,74]],lvl?'#e8cf86':'#2a1a0c');c.restore();
+  /* the beam: a tapered brass bar with an engraved boss */
+  const ca=Math.cos(BL.th),sa=Math.sin(BL.th);c.save();c.translate(BLP[0],BLP[1]);c.rotate(BL.th);
+  kShadow(c,-232,0,464,6,6,.6);c.fillStyle=kBrass(c,0,-7,0,7);c.beginPath();c.moveTo(-232,-3);c.lineTo(-30,-7);c.lineTo(30,-7);c.lineTo(232,-3);c.lineTo(232,3);c.lineTo(30,6);c.lineTo(-30,6);c.lineTo(-232,3);c.closePath();c.fill();
+  c.strokeStyle='rgba(30,18,6,.7)';c.lineWidth=.8;c.stroke();line(c,[[-228,-2],[228,-2]],'rgba(255,240,200,.25)',.6);
+  for(const x of[-232,232]){c.fillStyle=kBrass(c,x-6,-6,x+6,6,.1);c.beginPath();c.arc(x,0,5,0,TAU);c.fill()}
+  c.fillStyle=kBrass(c,-14,-14,14,14);c.beginPath();c.arc(0,0,13,0,TAU);c.fill();ring(c,0,0,9,9,'rgba(40,25,8,.6)',1);circ(c,0,0,3,'#2a1a0c');
+  [-2,-1,1,2].forEach(d=>{const x=d*110;line(c,[[x,-6],[x,6]],'rgba(30,18,6,.8)',1.2);txt(c,Math.abs(d)===2?'II':'I',x,-12,10,'#d8b468',F_OLD)});
+  const gx=Math.sin(now*.7)*120;c.fillStyle='rgba(255,225,170,.22)';c.beginPath();c.ellipse(gx,-3,14,1.6,0,0,TAU);c.fill();c.restore();
+  /* the knife edge and its catch */
+  poly(c,[[BLP[0]-9,BLP[1]+9],[BLP[0]+9,BLP[1]+9],[BLP[0],BLP[1]-2]],'#1a1815');
+  if(BL.anim&&BL.anim.k==='lock'){const p=Math.min(1,(now-BL.anim.t0)/.9);for(const s of[-1,1])kSlab(c,BLP[0]+s*(26-p*14)-5,BLP[1]-5,10,10,1,'#6f6a62')}
+  else if(bLocked())for(const s of[-1,1])kSlab(c,BLP[0]+s*12-5,BLP[1]-5,10,10,1,'#6f6a62');
+  /* hooks, chains and what hangs on them */
+  for(let i=0;i<4;i++){const[x,y]=blHook(i),[sx,sy]=blStoneAt(i);
+    c.save();c.lineCap='round';line(c,[[x,y+1],[x,y+5]],'#141312',3);c.strokeStyle='#141312';c.lineWidth=3;c.beginPath();c.moveTo(x,y+5);c.quadraticCurveTo(x+6,y+9,x,y+13);c.stroke();
+    c.strokeStyle='#6a665e';c.lineWidth=1.4;c.beginPath();c.moveTo(x,y+5);c.quadraticCurveTo(x+6,y+9,x,y+13);c.stroke();c.restore();
+    if(h[i]>=0){kChain(c,x,y+13,sx,sy-8);blStone(c,sx,sy,h[i],BL.sw[i])}
+    else{c.strokeStyle='rgba(225,190,120,.22)';c.setLineDash([3,4]);c.beginPath();c.arc(x,y+46,16,0,TAU);c.stroke();c.setLineDash([]);
+      if(BL.held!==null){const near=Math.hypot(BL.px-x,BL.py-(y+46))<44;c.strokeStyle=near?'rgba(232,207,134,.8)':'rgba(201,162,74,.4)';c.lineWidth=near?2:1;c.beginPath();c.arc(x,y+46,18,0,TAU);c.stroke()}}
+    txt(c,String(i+1),x,y-22,9,'rgba(225,190,120,.6)',F_OLD)}
+  BW.forEach((v,w)=>{if(!bGot()[w]||h.includes(w)||BL.held===w)return;blStone(c,BLTRAY[w],BLTY-8,w,0)});
+  /* the lever: blackened iron, a turned grip */
+  const la=.18-BL.lev*.9;c.save();c.translate(573,318);c.rotate(la);c.lineCap='round';line(c,[[0,0],[0,-78]],'#0b0b0a',7);line(c,[[0,0],[0,-78]],'#55524b',4);
+  rr(c,-6,-96,12,20,5,'#2a1210');rect(c,-3,-93,2,14,'rgba(255,200,170,.2)');c.restore();circ(c,573,318,5,'#1a1917');circ(c,572,317,2,'#8a867b');
+  if(BL.held!==null)blStone(c,BL.px,BL.py-18,BL.held,Math.sin(now*3)*.05,1);
+}
+/* a porcelain insulator ring round a terminal */
+function kPorcelainRing(c,x,y,r){const g=c.createRadialGradient(x-r*.4,y-r*.4,2,x,y,r);g.addColorStop(0,'#f0eadc');g.addColorStop(.7,'#c8c0ae');g.addColorStop(1,'#7a7262');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,r-2,0,TAU);c.fill();ring(c,x,y,r-2,r-2,'rgba(40,35,25,.6)',1);ring(c,x,y,r-8,r-8,'rgba(60,50,35,.3)',1)}
 /* ================= GAME LOGIC ================= */
 function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
