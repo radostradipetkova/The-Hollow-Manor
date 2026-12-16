@@ -76,6 +76,7 @@ function useDoor(o){
 function doorLabel(o){
   if(o.label)return typeof o.label==='function'?o.label():o.label;
   if(o.to==='EXIT')return 'Leave';
+  if(o.lock&&o.lock())return 'Try the door';
   const R=o.to&&ROOMS[o.to];if(!R||!R.name)return 'Go through the door';
   return(o.to===lastRoom?'Return to ':'Enter ')+R.name;
 }
@@ -123,13 +124,17 @@ function update(dt){
   const sp=118;
   tryMove(mx*sp*dt,0);tryMove(0,my*sp*dt);
 
-  near=null;let bd=1e9;
+  /* a door that is still locked never hides something you can use beside it (Stage 6's seals sit right above the great door):
+     it is the target only when nothing else is in reach */
+  near=null;let bd=1e9,ld=null,lbd=1e9;
   const px=player.x,py=player.y-8;
   for(const o of room().objs){
     if(!(o.act||o.door)||!visO(o))continue;
-    const d=rdist(px,py,o);
-    if(d<36&&d<bd){near=o;bd=d}
+    const d=rdist(px,py,o);if(d>=36)continue;
+    if(o.door&&!o.act&&o.lock&&o.lock()){if(d<lbd){ld=o;lbd=d}continue}
+    if(d<bd){near=o;bd=d}
   }
+  if(!near)near=ld;
 
   if(ghostRoom()&&roomId!=='m10'){ /* the Hall of Footsteps runs its own five: see src/maze/05-harder.js */
     if(!ghost.on){
