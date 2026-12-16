@@ -10,6 +10,7 @@ Use these checks after any change to gameplay, rendering or the interface. Passi
 - [ ] Stage 3: red-light board, correct A+C combination and pressure/experiment puzzles work
 - [ ] Stage 4: nursery, music box, seance and hide-and-seek dolls work, with the two side quests in either order
 - [ ] Stage 5: mirror-realm logic and letter side quest work
+- [ ] Stage 6: at the great door the prompt reads "Place the seals" and E opens the four-seal panel; a wrong code flares red and can be retried; Esc closes it and E reopens it; the right code opens the door and E goes through. A locked door never takes the E prompt from something usable beside it
 - [ ] Stage 6: memory shards, final confrontation, choices and ending screens work
 - [ ] Cycle 02: Cell A accepts **105**; **104** gives ACCESS DENIED
 - [ ] Cycle 02: other cell codes, radio knobs, tape locker and recording order work
