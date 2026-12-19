@@ -20,7 +20,7 @@ const C2MAZE=[
   ['THE MANOR','Ten rooms. Ten mechanisms. Find them, and the way down will open.',null,45]];
 function restoreJournal(){
   const old=JB||[],cur=notes.slice();
-  notes=[...old,...cur.filter(n=>!old.some(o=>o.title===n.title))];
+  notes=[...old,...cur.filter(n=>!old.some(o=>o.title===n.title))];scrubC2Notes();
   T.jok=true;updateHUD();sfx.solve();heal();
   playCards(JOURNAL_CARDS,()=>{mode='play';say('Your journal is whole again, in your own handwriting.',6)});
 }
@@ -28,7 +28,7 @@ function restoreJournal(){
  lb.act=()=>{T.mnote=true;sfx.pick();const tx=MARA2+(T.wiped&&!T.jok?'\n\nShe has added a line at the bottom, in a hurry: "You will ask where your journal is. You hid it from yourself, so the next you could not read it. The key is in the dining room, taped where the guests never sat. The drawer is in the library."':'');addNote('Mara\u2019s note',tx);showNote('Mara\u2019s note',tx)}}
 ROOMS.dining2.objs.push({...glint(500,300,'Take the small key','jkey','You find a small brass key taped under the lip of the table.'),when:()=>T.wiped&&!T.jkey});
 ROOMS.library2.objs.push({x:230,y:222,w:40,h:30,solid:true,label:'Search the little drawer',
-  draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#5a3a24');rect(c,o.x,o.y,o.w,4,'#7a5a3a');rect(c,o.x+16,o.y+14,8,6,'#c9a24a')},
+  
   act:()=>{
     if(!T.wiped||T.jok){say('A little drawer. Empty.',3);return}
     if(!T.jkey){say('Locked. The lock is tiny and brass. The key must be somewhere in this house.',5);return}
@@ -57,14 +57,14 @@ ROOMS.library2.objs.push({x:230,y:222,w:40,h:30,solid:true,label:'Search the lit
     c.textAlign='center';c.fillStyle=on?'#8af0b0':'#6fbf8a';c.font='bold 11px "Courier New",monospace';c.fillText(t,m.x+m.w/2,m.y+m.h-9);
     if(sn){c.fillStyle='#ffe9a8';c.font='bold 22px Georgia';c.fillText(L,m.x+m.w/2,m.y+30)}};
   o.act=()=>{
-    if(T.ctrl){say('The screens show a single word: SUBJECT.',3);return}
+    if(T.ctrl){say('The screen loops its last frame: '+h+', recorded at '+t+'.',6);return}
     (T.seen=T.seen||[])[k]=true;
     const q=T.ms2=T.ms2||[];
     if(q.includes(k)){say('That recording has already played in this run.',2);return}
-    sfx.light();addNote('Recording '+h.slice(-4),h+' ['+t+']: '+txt);
+    sfx.light();addNote('Recording '+h.slice(-4),h+': '+txt);
     if(L!=='ABCD'[q.length]){T.ms2=[];sfx.bad();say('That was experiment 07-'+L+'. The recordings only play in order, starting with A. The screens reset, but they remember their letters.',7);return}
     q.push(k);say(h+' ['+t+']: '+txt,8);
     if(q.length===4){T.ctrl=true;heal();sfx.solve();shake=.5;addNote('The four experiments',EXPTXT);showNote('The four experiments',EXPTXT,()=>say('At the east end of the room, a steel door unlocks with a heavy clunk.',6))}
   };
  });
- ROOMS.ctrl2.objs.push({x:300,y:150,w:44,h:22,label:'Read the plate',draw:(c,o)=>{rect(c,o.x,o.y,o.w,o.h,'#8a6a2a');rect(c,o.x+3,o.y+3,o.w-6,o.h-6,'#c9a24a')},act:()=>say('A brass plate under the monitors: "EXPERIMENTS 07-A TO 07-D. REPLAY IN ORDER." The screens do not say which is which until they play.',8)})}
+ ROOMS.ctrl2.objs.push({x:300,y:150,w:44,h:22,label:'Read the plate',act:()=>say('A brass plate under the monitors: "EXPERIMENTS 07-A TO 07-D. REPLAY IN ORDER." The screens do not say which is which until they play.',8)})}

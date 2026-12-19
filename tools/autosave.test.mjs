@@ -37,7 +37,11 @@ function harness() {
       if(!controls.has(id))controls.set(id,{hidden:false,textContent:'',classList:{remove(){}}});
       return controls.get(id);
     },
-    refreshTitleExtras(){},updateHUD(){},initAudio(){},unstick(){},say(){},
+    refreshTitleExtras(){},updateHUD(){},scrubC2Notes(){state.scrubs=(state.scrubs||0)+1},initAudio(){},unstick(){},say(){},
+    calls:[],ROUND6:'six',setTimeout(f){state.timers.push(f)},timers:[],
+    addNote(title,text){state.notes.push({title,text})},
+    stageEnd(){state.calls.push('stageEnd')},afterFifth(){state.calls.push('afterFifth')},
+    sqStartDemo(){state.calls.push('seance')},givePart(i){state.calls.push('part'+i);(state.T.parts||=[])[i]=1},
     reset(){
       state.chapter=1;state.roomId='foyer';state.player={x:320,y:250,dir:'up'};
       state.S={};state.T={};state.notes=[];state.hearts=3;
@@ -106,6 +110,37 @@ test('legacy checkpoints still load through their stage path',()=>{
   assert.equal(h.state.notes[0].title,'Legacy');
 });
 
+/* reload the given stage progress and run whatever the game scheduled */
+function reloadWith(chapter,stage){
+  const h=harness();h.state.chapter=chapter;h.state.T=stage;
+  h.api.saveGame();h.api.continueGame();
+  for(let i=0;i<20&&h.state.timers.length;i++)h.state.timers.shift()();
+  return h.state;
+}
+
+test('a reload while a stage is ending still reaches the next stage',()=>{
+  for(const [chapter,stage] of [[2,{door:true}],[3,{tape:true}],[4,{done:true}],[5,{truth:true}]])
+    assert.deepEqual(reloadWith(chapter,stage).calls,['stageEnd'],'stage '+chapter);
+  assert.deepEqual(reloadWith(3,{ink:true}).calls,[]);
+});
+
+test('a reload in the middle of a scripted scene does not trap the player',()=>{
+  const shut=reloadWith(4,{dollsDone:true,thud:true,doorShut:true});
+  assert.equal(shut.T.doorShut,false);
+  assert.ok(shut.notes.some(n=>n.title==='Round 6'));
+  assert.deepEqual(reloadWith(4,{dollsDone:true}).calls,['afterFifth']);
+  assert.deepEqual(reloadWith(4,{sqp:1}).calls,['seance']);
+});
+
+test('finishing the seance first no longer closes the sixth hiding place',()=>{
+  assert.equal(reloadWith(4,{sixth:true,sqp:3,doorShut:false}).T.sixth,false);
+  assert.equal(reloadWith(4,{sixth:true,doorShut:true}).T.sixth,true);
+});
+
+test('maze parts that were earned but never handed over are granted once',()=>{
+  assert.deepEqual(reloadWith(8,{parts:[1],p1:1,p3:1,cranked:1}).calls,['part2','part6']);
+});
+
 test('invalid or stale snapshots cannot restore arbitrary rooms',()=>{
   const h=harness();h.api.saveGame();
   const bad=JSON.parse(h.storage.get('hm'));bad.room='no-such-room';
@@ -119,4 +154,10 @@ test('autosave never overwrites the game from the title or ending',()=>{
   h.state.mode='title';h.state.T.ink=false;
   assert.equal(h.api.saveGame(),false);
   assert.equal(h.storage.get('hm'),first);
+});
+
+test('a Cycle 02 or maze reload cleans old answers out of the journal',()=>{
+  assert.equal(reloadWith(7,{}).scrubs,1);
+  assert.equal(reloadWith(8,{}).scrubs,1);
+  assert.equal(reloadWith(4,{}).scrubs,undefined);
 });

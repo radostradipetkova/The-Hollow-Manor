@@ -7,9 +7,9 @@ function start(skip){
   if(skip===true){beginPlay();return}
   runIntro();
 }
-function beginPlay(){mode='play';fade=1;say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
+function beginPlay(){mode='play';fade=1;chapterPlate();say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
 function changeRoom(to,sx,sy){
-  sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;
+  sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
   ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;
   if(to==='foyer')say('The hall is quiet. Nothing has ever followed you here.',3);
   saveGame();
@@ -61,9 +61,26 @@ function unstick(){
 }
 function interact(){
   if(!near){if(chapter===3&&T.held!=null){dropBottle();saveGame();return}examineCandle();return}
+  if(near.door&&!near.act){useDoor(near);return}
   near.act();saveGame();
 }
-function labelOf(o){return typeof o.label==='function'?o.label():(o.label||'Examine')}
+/* doors only take you through when you ask: walking against one shows its prompt, E goes through.
+   A fresh press each time (held E never repeats), and a moment after arriving before the next door answers. */
+let lastRoom='';
+function useDoor(o){
+  if(doorCool>0)return;
+  if(o.lock&&o.lock()){doorCool=.4;sfx.bad();say(o.lockMsg,4);return}
+  if(o.to==='EXIT'){win();return}
+  const from=roomId;if(o.fn)o.fn();else changeRoom(o.to,o.sx,o.sy);if(roomId!==from)lastRoom=from;
+}
+function doorLabel(o){
+  if(o.label)return typeof o.label==='function'?o.label():o.label;
+  if(o.to==='EXIT')return 'Leave';
+  if(o.lock&&o.lock())return 'Try the door';
+  const R=o.to&&ROOMS[o.to];if(!R||!R.name)return 'Go through the door';
+  return(o.to===lastRoom?'Return to ':'Enter ')+R.name;
+}
+function labelOf(o){if(o&&o.door&&!o.act)return doorLabel(o);return typeof o.label==='function'?o.label():(o.label||'Examine')}
 
 function update(dt){
   time+=dt;
@@ -102,33 +119,24 @@ function update(dt){
   if(player.moving){
     player.step+=dt*10;
     if(Math.abs(mx)>Math.abs(my))player.dir=mx>0?'right':'left';else player.dir=my>0?'down':'up';
-    stepT-=dt;if(stepT<=0){sfx.step();stepT=.34}
+    stepT-=dt;if(stepT<=0){footstep();stepT=.34}
   }
   const sp=118;
   tryMove(mx*sp*dt,0);tryMove(0,my*sp*dt);
 
-  const box={L:player.x-9,R:player.x+9,T:player.y-12,B:player.y};
-  if(doorCool<=0){
-    for(const o of room().objs){
-      if(o.door&&visO(o)&&box.L<o.x+o.w&&box.R>o.x&&box.T<o.y+o.h&&box.B>o.y){
-        if(o.lock&&o.lock()){
-          doorCool=3;sfx.bad();say(o.lockMsg,4);
-        }else if(o.to==='EXIT'){win();return}
-        else if(o.fn)o.fn();else{changeRoom(o.to,o.sx,o.sy)}
-        break;
-      }
-    }
-  }
-
-  near=null;let bd=1e9;
+  /* a door that is still locked never hides something you can use beside it (Stage 6's seals sit right above the great door):
+     it is the target only when nothing else is in reach */
+  near=null;let bd=1e9,ld=null,lbd=1e9;
   const px=player.x,py=player.y-8;
   for(const o of room().objs){
-    if(!o.act||!visO(o))continue;
-    const d=rdist(px,py,o);
-    if(d<36&&d<bd){near=o;bd=d}
+    if(!(o.act||o.door)||!visO(o))continue;
+    const d=rdist(px,py,o);if(d>=36)continue;
+    if(o.door&&!o.act&&o.lock&&o.lock()){if(d<lbd){ld=o;lbd=d}continue}
+    if(d<bd){near=o;bd=d}
   }
+  if(!near)near=ld;
 
-  if(ghostRoom()){
+  if(ghostRoom()&&roomId!=='m10'){ /* the Hall of Footsteps runs its own five: see src/maze/05-harder.js */
     if(!ghost.on){
       ghost.timer-=dt;
       if(ghost.timer<=0)spawnGhost(false);

@@ -4,18 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Hollow Manor</title>
+<meta name="description" content="A top-down horror puzzle game. Mara went missing inside the Vane estate, and the front door has just locked behind you.">
+<meta name="theme-color" content="#080605">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-mode="title">
+<!-- roughens type so it prints like worn letterpress -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="worn" x="-4%" y="-8%" width="108%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" seed="3" result="s"/><feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -6 4.7" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
 <div id="app">
   <div id="wrap">
     <div id="hud">
-      <div class="hud-l"><div id="stageName"></div><div id="hearts" aria-label="Sanity"></div></div>
+      <div class="hud-l"><div id="hearts" role="img" aria-label="Sanity"></div><div id="stageName"></div></div>
       <div id="inv"></div>
       <div class="btns">
-        <button class="btn" id="bHint" type="button">Hint <kbd>H</kbd></button>
-        <button class="btn" id="bJournal" type="button">Journal <kbd>J</kbd></button>
-        <button class="btn" id="bMenu" type="button">Menu <kbd>Esc</kbd></button>
+        <button class="hb" id="bHint" type="button">Hint <kbd>H</kbd></button>
+        <button class="hb" id="bJournal" type="button">Journal <kbd>J</kbd></button>
+        <button class="hb" id="bMenu" type="button">Menu <kbd>Esc</kbd></button>
       </div>
     </div>
     <div id="view">
@@ -23,19 +28,19 @@
       <div id="msg" aria-live="polite"></div>
 
       <div class="screen on" id="title">
-        <div class="card">
+        <div class="tcard">
           <h1>The Hollow Manor</h1>
           <p class="lede">You came to the Vane estate looking for a missing friend. At dusk the front door slammed shut and the bolt slid home. Something in the house knows you are here.</p>
-          <div class="keys">
-            <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Walk (walk into doors to pass through)</span>
-            <span><kbd>E</kbd></span><span>Examine or use what is near you</span>
-            <span><kbd>H</kbd></span><span>Get a hint</span>
-            <span><kbd>J</kbd></span><span>Open your journal and notes</span>
-            <span><kbd>Esc</kbd></span><span>Pause, volume and options</span>
-          </div>
           <div class="row">
             <button class="btn primary" id="bStart" type="button">New game</button>
             <button class="btn" id="bContinue" type="button" hidden>Continue</button>
+          </div>
+          <div class="keys">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk; <kbd>E</kbd> at a door to go through</span>
+            <span><kbd>E</kbd> Examine or use</span>
+            <span><kbd>H</kbd> Hint</span>
+            <span><kbd>J</kbd> Journal</span>
+            <span><kbd>Esc</kbd> Pause and options</span>
           </div>
         </div>
       </div>
@@ -55,98 +60,105 @@
           <button class="btn" id="clkP" type="button" aria-label="Turn hour hand forward">+</button>
           <button class="btn primary" id="clkSet" type="button">Set the clock</button>
         </div>
-        <p class="small" style="text-align:center">A / D turn the hour hand. Enter sets it. Esc closes.</p>
+        <p class="small">A / D turn the hour hand. Enter sets it. Esc closes.</p>
       </div></div>
 
       <div class="screen" id="safe"><div class="card">
         <h2>The iron safe</h2>
-        <p style="text-align:center;color:var(--muted)">Three dials. Each one turns from 0 to 9.</p>
-        <div class="wheels" id="wheels"></div>
-        <div id="safeMsg"></div>
+        <p class="sub">Three dials. Each one turns from 0 to 9.</p>
+        <div class="thing iron"><div class="wheels" id="wheels"></div></div>
+        <div id="safeMsg" class="out" role="status"></div>
         <div class="row"><button class="btn primary" id="safeTry" type="button">Try the code</button><button class="btn" id="safeX" type="button">Step back</button></div>
-        <p class="small" style="text-align:center">A / D pick a dial. W / S turn it. Enter tries. Esc closes.</p>
+        <p class="small">A / D pick a dial. W / S turn it. Enter tries. Esc closes.</p>
       </div></div>
 
-      <div class="screen" id="cellEntryModal"><div class="card cell-entry-card">
+      <div class="screen" id="cellEntryModal"><div class="card">
         <h2 id="cellTitle">Cell A</h2>
-        <p class="small" style="text-align:center">Enter the experiment recording timestamp, without the colon.</p>
-        <div class="cell-terminal"><label for="cellEntry">RECORDING TIMESTAMP</label>
+        <p class="sub">Enter the experiment recording timestamp, without the colon.</p>
+        <div class="thing iron keypad"><label for="cellEntry">Recording timestamp</label>
           <input id="cellEntry" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="___" aria-label="Three-digit timestamp">
           <div id="cellFeedback" role="status" aria-live="polite"></div>
         </div>
         <div class="row"><button class="btn primary" id="cellSubmit" type="button">Unlock cell</button><button class="btn" id="cellCancel" type="button">Step back</button></div>
       </div></div>
 
-      <div class="screen" id="radioTuner"><div class="card radio-card">
+      <div class="screen" id="radioTuner"><div class="card wide">
         <h2>The radio</h2>
-        <p class="small" style="text-align:center">Tune the frequency from the cell wall.</p>
-        <div class="radio-console">
-          <div class="radio-brand">THE LISTENING ROOM · RECEIVER</div>
-          <div class="radio-display" id="radioFrequency" aria-live="polite">00.0 MHz</div>
-          <div class="radio-knobs">
-            <div class="radio-control"><span>HUNDREDS</span><div id="radioKnob0" class="radio-knob" role="slider" tabindex="0" aria-label="First frequency digit" aria-valuemin="0" aria-valuemax="9"><span class="radio-knob-number">0</span></div></div>
-            <div class="radio-control"><span>TENS</span><div id="radioKnob1" class="radio-knob" role="slider" tabindex="0" aria-label="Second frequency digit" aria-valuemin="0" aria-valuemax="9"><span class="radio-knob-number">0</span></div></div>
-            <div class="radio-control"><span>DECIMAL</span><div id="radioKnob2" class="radio-knob" role="slider" tabindex="0" aria-label="Third frequency digit" aria-valuemin="0" aria-valuemax="9"><span class="radio-knob-number">0</span></div></div>
+        <p class="sub">Four cells, four steps. Tune the radio to where the signal ended.</p>
+        <div class="thing radio-console">
+          <div class="radio-face">
+            <div class="radio-cloth" aria-hidden="true"></div>
+            <div class="radio-display" id="radioFrequency" aria-live="polite">00.0 MHz</div>
           </div>
-          <div id="radioFeedback" role="status" aria-live="polite"></div>
+          <div class="radio-knobs">
+            <div class="radio-control"><div id="radioKnob0" class="radio-knob" role="slider" tabindex="0" aria-label="First frequency digit" aria-valuemin="0" aria-valuemax="9"><span class="radio-knob-number">0</span></div><span>Hundreds</span></div>
+            <div class="radio-control"><div id="radioKnob1" class="radio-knob" role="slider" tabindex="0" aria-label="Second frequency digit" aria-valuemin="0" aria-valuemax="9"><span class="radio-knob-number">0</span></div><span>Tens</span></div>
+            <div class="radio-control"><div id="radioKnob2" class="radio-knob" role="slider" tabindex="0" aria-label="Third frequency digit" aria-valuemin="0" aria-valuemax="9"><span class="radio-knob-number">0</span></div><span>Decimal</span></div>
+          </div>
         </div>
+        <div id="radioFeedback" class="out" role="status" aria-live="polite"></div>
         <div class="row"><button class="btn primary" id="radioSubmit" type="button">Tune in</button><button class="btn" id="radioCancel" type="button">Step back</button></div>
-        <p class="small" style="text-align:center">Drag each knob around its center to rotate it. Arrow keys also work.</p>
+        <p class="small">Drag each knob around its center to rotate it. Arrow keys also work.</p>
       </div></div>
 
-      <div class="screen" id="tapeLocker"><div class="card tape-card">
+      <div class="screen" id="tapeLocker"><div class="card">
         <h2>Tape Locker</h2>
-        <p class="small" style="text-align:center">The archive requires the photograph number of the escaped patient.</p>
-        <div class="tape-terminal">
-          <div class="tape-heading">PATIENT ARCHIVE</div>
-          <label for="tapeNumber">PHOTOGRAPH NUMBER</label>
-          <input id="tapeNumber" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Photograph number">
+        <p class="sub">The archive requires the photograph number of the escaped patient.</p>
+        <div class="thing index-card">
+          <div class="ic-head">Patient archive</div>
+          <div class="ic-line"><label for="tapeNumber">Photograph number</label>
+          <input id="tapeNumber" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Photograph number"></div>
           <div id="tapeMsg" role="status" aria-live="polite"></div>
         </div>
         <div class="row"><button class="btn primary" id="tapeTry" type="button">Unlock</button><button class="btn" id="tapeX" type="button">Step back</button></div>
-        <p class="small" style="text-align:center">Type a digit. Enter unlocks. Esc closes.</p>
+        <p class="small">Type a digit. Enter unlocks. Esc closes.</p>
       </div></div>
 
-      <div class="screen" id="dollhouse"><div class="card doll-card">
+      <div class="screen" id="dollhouse"><div class="card wide">
         <h2>The Dollhouse</h2>
-        <p class="small" style="text-align:center">Arrange Wren's miniature furniture in the three corners.</p>
+        <p class="sub">Arrange Wren's miniature furniture in the three corners.</p>
         <div class="doll-slots" id="dollSlots"></div>
-        <p class="small" style="text-align:center">Drag each piece into a corner of the dollhouse, or tap a piece and then a room. Keys: 1 cradle, 2 wardrobe, 3 bed, then 1–3 for the corner.</p>
         <div class="doll-tray" id="dollTray"></div>
-        <div id="dollMsg" aria-live="polite"></div>
+        <div id="dollMsg" class="out" aria-live="polite"></div>
         <div class="row"><button class="btn primary" id="dollTry" type="button">Turn the key</button><button class="btn" id="dollX" type="button">Step back</button></div>
+        <p class="small">Drag each piece into a corner of the dollhouse, or tap a piece and then a room. Keys: 1 cradle, 2 wardrobe, 3 bed, then 1–3 for the corner.</p>
       </div></div>
 
-      <div class="screen" id="journal"><div class="card">
-        <h2>Journal</h2>
-        <div id="jInv" class="small" style="margin-bottom:8px"></div>
-        <div id="jNotes"></div>
-        <div class="row"><button class="btn" id="jX" type="button">Close</button></div>
+      <div class="screen" id="journal"><div class="card book">
+        <div class="leaf left">
+          <h2>Journal</h2>
+          <div id="jInv"></div>
+          <div id="jIndex" role="group" aria-label="Journal entries"></div>
+        </div>
+        <div class="leaf right"><div id="jNotes" tabindex="0" aria-live="polite"></div></div>
+        <button class="btn" id="jX" type="button">Close</button>
       </div></div>
 
-      <div class="screen" id="menu"><div class="card">
+      <div class="screen" id="menu"><div class="card plain">
         <h2>Paused</h2>
         <div class="stack">
           <button class="btn primary" id="mResume" type="button">Resume</button>
-          <label class="vol">Volume <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></label>
+          <label class="vol"><span>Volume</span> <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></label>
+          <label class="vol"><span>Brightness</span> <input type="range" id="oBright" min="0" max="100" value="50" aria-label="Brightness"></label>
           <button class="btn" id="bSound" type="button">Sound: on</button>
           <button class="btn" id="bVoice" type="button">Voice-over: on</button>
+          <button class="btn" id="bCalm" type="button">Reduced effects: off</button>
           <button class="btn" id="mStage" type="button">Restart this stage</button>
           <button class="btn" id="mQuit" type="button">Quit to title</button>
         </div>
-        <p class="small">W A S D move. E interact. H hint. J journal. M mute. In Stage 3, R switches the emergency lighting.</p>
+        <p class="small">W A S D move. E interact. H hint. J journal. M mute. In Stage 3, R switches the emergency lighting. Reduced effects turns off camera shake, flashes and flicker.</p>
       </div></div>
 
-      <div class="screen" id="over"><div class="card" style="text-align:center">
+      <div class="screen" id="over"><div class="card plain">
         <h2>The manor keeps you</h2>
-        <p style="color:var(--muted)">Your nerve is gone. The house is quiet again, and it is patient.</p>
+        <p>Your nerve is gone. The house is quiet again, and it is patient.</p>
         <div class="row"><button class="btn primary" id="bRetry" type="button">Retry this stage</button><button class="btn" id="bQuit2" type="button">Quit to title</button></div>
       </div></div>
 
-      <div class="screen" id="win"><div class="card" style="text-align:center">
+      <div class="screen" id="win"><div class="card plain">
         <h2>The night air</h2>
         <p>The iron lock turns. You stumble onto the lawn and do not look back.</p>
-        <p style="color:var(--muted)">Except once. In the highest window, a pale face lifts a hand and waves.</p>
+        <p>Except once. In the highest window, a pale face lifts a hand and waves.</p>
         <p class="small" id="winStats"></p>
         <div class="row"><button class="btn primary" id="bAgain" type="button">Play again</button></div>
       </div></div>
@@ -156,13 +168,13 @@
 
   <div id="touch">
     <div class="dpad">
-      <span></span><button class="tb" data-hold="KeyW" aria-label="Up">&#9650;</button><span></span>
-      <button class="tb" data-hold="KeyA" aria-label="Left">&#9664;</button><span></span><button class="tb" data-hold="KeyD" aria-label="Right">&#9654;</button>
-      <span></span><button class="tb" data-hold="KeyS" aria-label="Down">&#9660;</button><span></span>
+      <span></span><button class="tb" data-hold="KeyW" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l7 10H5z"/></svg></button><span></span>
+      <button class="tb" data-hold="KeyA" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l10-7v14z"/></svg></button><span></span><button class="tb" data-hold="KeyD" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12L8 5v14z"/></svg></button>
+      <span></span><button class="tb" data-hold="KeyS" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18L5 8h14z"/></svg></button><span></span>
     </div>
     <div class="tcol">
       <div class="trow">
-        <button class="tb sm" data-tap="Escape" aria-label="Menu">&#9776;</button>
+        <button class="tb sm" data-tap="Escape" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14v1.6H5zM5 11.2h14v1.6H5zM5 15.4h14V17H5z"/></svg></button>
         <button class="tb sm" data-tap="KeyR" aria-label="Emergency light (Stage 3)">R</button>
         <button class="tb sm" data-tap="KeyH" aria-label="Hint">H</button>
       </div>
