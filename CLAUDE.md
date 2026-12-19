@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The Hollow Manor is a top-down browser horror puzzle game in plain JavaScript, Canvas 2D and CSS. It has no dependencies and no framework.
 
-- Live: https://hollowmanor.radostradi-pogo.workers.dev/ (Cloudflare; the deployment config is not in this repo)
+- Live: https://hollowmanor.radostradi-pogo.workers.dev/ (Cloudflare builds it from `main`; settings are in `wrangler.jsonc`, and `.assetsignore` lists what is not published)
 - Repo: https://github.com/radostradipetkova/The-Hollow-Manor (default branch `main`)
 
 If the working folder contains only `The-Hollow-Manor.zip`, that is a source snapshot without Git history. Clone the repo to make changes; do not develop inside the zip.
@@ -24,13 +24,13 @@ No `npm install` is needed. Use Node 22 or newer (CI uses 22).
 ```bash
 npm run build    # regenerate game.js from src/
 npm run check    # fail if game.js differs from the concatenated sources
-npm test         # check + syntax check + autosave tests (exactly what CI runs)
+npm test         # check + syntax check + autosave and puzzle tests (exactly what CI runs)
 node --test --test-name-pattern="legacy" tools/autosave.test.mjs   # single test, by name
 ```
 
 There is no linter, formatter or dev server. To play, serve the repo root with any static file server and open `index.html`.
 
-The automated tests cover only bundle sync, syntax and autosave. Puzzles, rendering and input have no automated coverage, so behavior changes need a browser playtest.
+The automated tests cover bundle sync, syntax, autosave and the logic of some puzzles (`tools/puzzles.test.mjs`). Rendering, input, doors and room flow have no automated coverage, so behavior changes need a browser playtest.
 
 ## Architecture
 
@@ -53,6 +53,8 @@ A room is `{name, paint, lights, objs}`. `paint` is rendered once into a cached 
 - `x,y,w,h`, `solid` (blocks movement and sorts by depth), `label` (string or function), `draw(c,o)`, `act()`
 - `when()` controls visibility, checked through `visO()`
 - doors come from `D(x,y,w,h,to,sx,sy,lock,lockMsg)`, where `lock()` returning true means locked
+
+Doors open only on a fresh E press (`useDoor()` in `src/core/03-gameplay.js`), never by walking into them. `update()` picks the nearest usable object or door as `near`. A locked door is picked only when nothing else is in reach, so it cannot hide a puzzle beside it, such as the Stage 6 seals. After moving an object or door, check that its prompt can still be reached.
 
 ### State
 
@@ -111,7 +113,7 @@ After any behavior change, play the affected parts of `docs/REGRESSION-CHECKLIST
 ## Visual quality standards
 
 - **Mood:** dark, restrained gothic horror. Near-black scenes, warm lantern light, cold accents for laboratory and machine areas. Avoid bright flat fills, cartoonish styling and emoji.
-- **Drawn in code:** there are no image files. Draw scenery with Canvas 2D and icons with SVG, at the level of detail of neighboring rooms.
+- **Painted rooms:** every room and the reveal use original paintings in `assets/`, rendered from the Blender models in `art-source/` (see its README). Use no downloaded or AI-generated art, and keep all images under about 6 MB. The old Canvas 2D drawings remain as the fallback when a picture fails to load, so keep them working. Icons are SVG.
 - **Canvas:** the logical size is 640×384, drawn at 2× into a 1280×768 canvas with a 5:3 aspect ratio. Use logical coordinates and keep output sharp at 2×.
 - **Lighting:** darkness is an overlay cut away by lights. Objects the player needs must be findable by lantern or have a room light or glint. Judge visuals in the running game with the darkness on.
 - **UI:** use the CSS variables in `style.css` (`--bg`, `--panel`, `--ink`, `--muted`, `--blood`, `--gold`, `--line`, `--paper`) and the `.card`, `.btn`, `.screen`, `.chip` classes. Story text and headings use `--serif`; controls use `--ui`.
