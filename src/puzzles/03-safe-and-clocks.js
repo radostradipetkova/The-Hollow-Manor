@@ -14,7 +14,7 @@ function rdLock(){
   if(RD.dir!==need){fail('The mechanism catches: you turned the wrong way. The tumblers fall back. Start again.');return}
   if(val!==+RD.code[RD.step]){fail('The dial grinds and nothing gives. The tumblers fall back. Start again.');return}
   RD.step++;RD.moved=0;sfx.light();
-  if(RD.step>=3){rdStatus('Click. The handle turns.');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='rotary'){closeModal();RD.ok()}},700)}
+  if(RD.step>=3){rdStatus('Click. The handle turns.');sfx.solve();finishModal(RD.ok,700)}
   else rdStatus();
 }
 /* the dial itself is baked once; only its rotation is live */

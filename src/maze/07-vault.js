@@ -117,7 +117,7 @@ function vrCheck(){
   if(T.vr.some(v=>v))return;VD.anim={k:'open',t0:performance.now()/1000};
   setTimeout(()=>{noise(.25,.14,900);tone(240,.2,'square',.04,-80)},250);setTimeout(()=>{tone(180,.9,'sawtooth',.015,-60);noise(.6,.06,500)},700);
   el$('vrBox').out.textContent='The engraving runs unbroken from rim to centre. A small latch slides free.';
-  setTimeout(()=>{T.vb[0]=1;VD.anim=null;closeModal();say('The brass lid lifts with a creak. A crescent-marked seal lies inside.',5)},1500);
+  finishModal(()=>{T.vb[0]=1;VD.anim=null;say('The brass lid lifts with a creak. A crescent-marked seal lies inside.',5)},1500);
 }
 function openRings(){
   vState();
@@ -181,7 +181,7 @@ function vlPress(){
   if(Math.abs(d)<=VLWIN[i]){VL.st++;VL.a[i]=-Math.PI/2;noise(.08,.25,2200);tone(320,.12,'square',.06,-120);setTimeout(()=>tone(90,.2,'sine',.18,-20),50);
     if(VL.st===3){VL.anim=performance.now()/1000;el$('vlBox').out.textContent='The third pin drops. A spring lets go somewhere inside the iron.';
       setTimeout(()=>{tone(600,.5,'sawtooth',.02,-500);noise(.3,.12,1400)},300);setTimeout(()=>{noise(.5,.18,400);tone(70,.4,'sine',.2,-10)},800);
-      setTimeout(()=>{T.vb[1]=1;VL.anim=null;closeModal();say('Bolts slide back and the iron lid opens slowly. A star-marked seal lies inside.',5)},1600)}
+      finishModal(()=>{T.vb[1]=1;VL.anim=null;say('Bolts slide back and the iron lid opens slowly. A star-marked seal lies inside.',5)},1600)}
     else el$('vlBox').out.textContent=['The first pin drops into its notch.','The second pin drops. The third wheel starts with a ratchet.'][i]}
   else{VL.jam=.7;VL.a[i]+=.7;noise(.25,.2,700);tone(120,.25,'sawtooth',.05,-40);
     if(VL.st>0){VL.st--;el$('vlBox').out.textContent='The wheel slips, and the pin of the last tumbler jumps free.'}
@@ -267,7 +267,7 @@ function vpMove(i){
   noise(.18,.1,260);tone(70,.15,'sawtooth',.03,-10);setTimeout(()=>{noise(.05,.16,1500);tone(140,.08,'square',.04,-40)},190);
   if(vpSolved(T.vp)){VP.anim=performance.now()/1000+.25;el$('vpBox').out.textContent='The groove runs unbroken. A brass bolt starts to travel along it.';
     for(let k=0;k<6;k++)setTimeout(()=>noise(.1,.06,700+k*90),400+k*250);setTimeout(()=>{noise(.12,.25,2400);tone(110,.3,'sine',.18,-20)},2100);
-    setTimeout(()=>{T.vb[2]=1;VP.anim=null;closeModal();say('A catch releases and the banded lid swings up. An eye-marked seal lies inside.',5)},2550)}
+    finishModal(()=>{T.vb[2]=1;VP.anim=null;say('A catch releases and the banded lid swings up. An eye-marked seal lies inside.',5)},2550)}
 }
 function openPlates(){
   vState();
@@ -346,7 +346,7 @@ function vmTurn(d){
   if(Math.floor(before/(Math.PI/3))!==Math.floor(VM.turn/(Math.PI/3))){noise(.08,.1,900);tone(110,.08,'square',.03,-20)}
   if(VM.turn>=3*Math.PI){VM.turn=3*Math.PI;VM.anim={k:'open',t0:performance.now()/1000+.3};vmMsg('The last bolt draws back. The door begins to swing.');
     noise(1.4,.2,140);tone(45,1.8,'sine',.3,-6);setTimeout(()=>{tone(220,1.4,'sawtooth',.02,-120);noise(.6,.08,2200)},600);
-    setTimeout(()=>{T.vopen=1;VM.anim=null;closeModal();vaultOpened()},2900)}
+    finishModal(()=>{T.vopen=1;VM.anim=null;vaultOpened()},2900)}
 }
 function vaultOpened(){
   VOPENT=time;sfx.door();if(!OPT.calm){shake=.2;for(let i=0;i<30;i++)VDUST.push({x:350+Math.random()*100,y:30+Math.random()*30,vx:(Math.random()-.5)*16,vy:Math.random()*10,l:.8+Math.random()*.9})}

@@ -119,7 +119,7 @@ function ntLoop(){
   if(a){const p=(now-a.t0)/a.d;
     if(a.k==='run'){NT.lev=Math.min(1,NT.lev+dt*4);if(now>NT.beatT){sfx.beat();NT.beatT=now+Math.max(.28,.85-p*.6)}
       if(p>=1){if(T.tagSlots.every((e,s)=>ntInSlot(s)===e))ntAccept();else ntReject()}}
-    else if(a.k==='lock'&&p>=1){NT.anim=null;const f=NT.ok;closeModal();if(f)setTimeout(f,250)}
+    else if(a.k==='lock'&&p>=1){NT.anim=null;const f=NT.ok;closeModal();if(f)afterPlay(f,250)}
     else if(a.k==='no'&&p>=1)NT.anim=null}
   else NT.lev=Math.max(0,NT.lev-dt*2.5);
   ntDraw();NT.raf=requestAnimationFrame(ntLoop);

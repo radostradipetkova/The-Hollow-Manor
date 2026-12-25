@@ -13,7 +13,7 @@ function tcKey(n){
 function tcSubmit(){
   if(TC.done)return;
   if(TC.s.length<TC.code.length){tcShow('Type all '+TC.code.length+' numbers first.','');return}
-  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','var(--good)');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='typecode'){closeModal();TC.ok()}},800)}
+  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','var(--good)');sfx.solve();finishModal(TC.ok,800)}
   else{sfx.bad();shake=.15;TC.s='';tcShow('Nothing moves. The wall stays cold. Try again.','var(--bad)')}
 }
 function openTypeCode(title,code,ok,intro){
@@ -51,7 +51,7 @@ function sjGo(){
   const m=$('sjM');
   if(!sjAllPlaced()){m.textContent='Sort every entry into a box first.';m.style.color='';return}
   const ok=[...$('sjT').querySelectorAll('.sjslip')].every(e=>FJT[+e.dataset.i])&&[...$('sjF').querySelectorAll('.sjslip')].every(e=>!FJT[+e.dataset.i]);
-  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='var(--good)';sfx.solve();setTimeout(()=>{if(modal&&modal.id==='sortj'){closeModal();SJ.ok()}},900)}
+  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='var(--good)';sfx.solve();finishModal(SJ.ok,900)}
   else{sfx.bad();shake=.2;m.textContent='The pages shudder and slide apart. The house does not like that answer.';m.style.color='var(--bad)';[...document.querySelectorAll('#sortj .sjslip')].forEach(e=>$('sjTray').appendChild(e))}
 }
 function openSortJournal(ok){
@@ -100,10 +100,10 @@ const FRAG=[['foyer',180,290,'Pry up the loose board','Under the loose board, a 
 ];
 FRAG.forEach(([r,x,y,l,t],i)=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,
   
-  act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 5',t);if(fragCount()===5)setTimeout(()=>say('That is all five fragments. Something deep in you begins to remember.',6),500)}}));
+  act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 8',t);if(fragCount()===5)afterPlay(()=>say('Five fragments. Something deep in you begins to remember.',6),500)}}));
 function portOk(){T.port=true;heal();sfx.solve();shake=.3;addNote('Nursery rhyme',RHYME2);showNote('Nursery rhyme','The frames click into place. Behind the middle one a panel slides open. Inside, in a child\u2019s handwriting:\n\n'+RHYME2)}
-function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);setTimeout(stageEnd,3200)}
-function beginStage(n){const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();chapterPlate();saveGame();return result}
+function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);afterPlay(stageEnd,3200)}
+function beginStage(n){near=null;const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();chapterPlate();saveGame();return result}
 function beginStage2(){
   chapter=2;T={route:0,cor:1,good:Math.floor(Math.random()*3)};hearts=3;updateHUD();roomId='corr';player.x=320;player.y=310;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;sfx.door();

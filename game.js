@@ -98,10 +98,11 @@ function updateHUD(){document.body.dataset.chapter=chapter;$('stageName').textCo
   if(typeof T!=='undefined'&&T&&T.dolls&&!T.dollsDone&&T.dolls.some(Boolean))h+='<span class="chip key">Dolls '+T.dolls.filter(Boolean).length+'/5</span>';
   if(typeof T!=='undefined'&&T&&T.obj)h+='<span class="chip key">Objective: '+T.obj+'</span>';
   if(typeof T!=='undefined'&&T&&T.parts&&T.parts.filter(Boolean).length)h+='<span class="chip key">Maze finds '+T.parts.filter(Boolean).length+'/10</span>';
-  if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h+='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>';
-  for(const f of HUDX)h+=f()||'';
+  if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>'+h;
+  for(const f of HUDX)h=(f()||'')+h;
   if(notes.length)h+='<span class="chip">'+notes.length+(notes.length>1?' notes':' note')+'</span>';
-  setHtml($('inv'),h.replace(/class="chip( key)?"/g,'class="tag"'));
+  const inventory=$('inv'),tags=h.replace(/class="chip( key)?"/g,'class="tag"');
+  if(inventory._h!==tags){setHtml(inventory,tags);inventory.scrollLeft=0}
 }
 function say(t,sec=4){const m=$('msg');m.textContent=t;m.classList.add('show');msgT=sec}
 function heal(){if(hearts<3){hearts++;updateHUD()}}
@@ -113,16 +114,28 @@ function openModal(id,keyfn){
   $(id).classList.add('on');modal={id,key:keyfn};mode='modal';
   for(const k in keys)keys[k]=false;
 }
-function closeModal(){if(modal&&modal.id==='note'&&noteCb){const f=noteCb;noteCb=null;setTimeout(f,300)}
+/* An animation must never close the next puzzle or menu. Stepping back
+   during a success animation commits the solved puzzle exactly once. */
+function modalDelay(fn,ms){
+  const panel=modal;
+  setTimeout(()=>{if(panel&&modal===panel)fn()},ms);
+}
+function finishModal(fn,ms){
+  modal.finish=fn;modalDelay(closeModal,ms);
+}
+function closeModal(){
+  const finish=modal&&modal.finish;
+  if(modal&&modal.id==='note'&&noteCb){const f=noteCb;noteCb=null;afterPlay(f,300)}
   if(modal){$(modal.id).classList.remove('on');modal=null}
   if(mode==='modal')mode='play';
+  if(finish){finish();saveGame()}
 }
 function showNote(title,text,cb){noteCb=cb||null;
   $('noteT').textContent=title;$('noteB').textContent=text;
   openModal('note',c=>{if(c==='KeyE'||c==='Escape'||c==='Enter'||c==='Space')closeModal()});
 }
 function openJournal(){
-  $('jInv').textContent='Carrying: '+([S.brass&&'brass key',S.iron&&'iron key'].filter(Boolean).join(', ')||'nothing but a lantern');
+  $('jInv').textContent='Carrying: '+([S.brass&&'brass key',S.iron&&'iron key',chapter===3&&T.held!=null&&'bottle '+'ABC'[T.held]].filter(Boolean).join(', ')||'nothing but a lantern');
   const box=$('jNotes'),ix=$('jIndex');box.innerHTML=ix.innerHTML='';let at=notes.length-1;
   const turn=i=>{
     at=i;box.innerHTML='';const n=notes[i],b=document.createElement('b'),t=document.createElement('div');b.textContent=n.title;t.textContent=n.text;box.append(b,t);box.parentNode.scrollTop=0;
@@ -157,14 +170,15 @@ function openClock(){openClockFace()}
 function setClock(){
   S.clockHour=clkH;closeModal();
   const n=clkH;
-  for(let i=0;i<n;i++)setTimeout(sfx.bell,i*420);
+  for(let i=0;i<n;i++)afterPlay(sfx.bell,i*420);
   if(n===7){
-    setTimeout(()=>{
+    afterPlay(()=>{
+      if(S.clock)return;
       S.clock=true;S.brass=true;heal();updateHUD();sfx.solve();shake=.3;
       say('After the seventh chime the case clicks. A hidden drawer slides open. Inside: a brass key. You take it.',6);
     },n*420+300);
   }else{
-    setTimeout(()=>{lightsOut=.35;say('The clock strikes '+n+'. The lights gutter... then nothing else happens.',4)},n*420+200);
+    afterPlay(()=>{lightsOut=.35;say('The clock strikes '+n+'. The lights gutter... then nothing else happens.',4)},n*420+200);
   }
 }
 
@@ -1733,7 +1747,7 @@ const STAGE3={
   observe:{name:'Observation Chamber',paint:PAINT.observe,lights:()=>[{x:320,y:50,r:140,a:.7}],objs:[
     {x:200,y:8,w:240,h:50,label:'Look through the window',
       act:()=>{if(T.flick){say('The operating table is empty. The straps are still warm.',4);return}if(T.saw)return;T.saw=true;say('Behind the glass, someone lies strapped to an operating table. They are not moving.',4);
-        setTimeout(()=>{lightsOut=.8;T.flick=true;sfx.scare();say('The lights flicker. When they return, the table is empty.',5)},2800)}},
+        afterPlay(()=>{T.flick=true;if(roomId!=='observe')return;lightsOut=.8;sfx.scare();say('The lights flicker. When they return, the table is empty.',5)},2800)}},
     {x:70,y:150,w:60,h:56,solid:true,label:'Open the tape locker',
       act:()=>{if(T.tape){say('The locker is empty. The tapes still play in your head.');return}openTapeLocker()}},
     D(586,170,22,60,'lab',70,210)]}
@@ -1900,7 +1914,7 @@ function openSealCode(title,target,ok,intro){
     s.appendChild(inp);row.appendChild(s);
   });
   openModal('sealCode',c=>{if(c==='Escape')closeSeal();else if(c==='Enter')trySealCode()});
-  setTimeout(()=>{const f=row.querySelector('input');if(f)f.focus()},50);
+  modalDelay(()=>{const f=row.querySelector('input');if(f)f.focus()},50);
 }
 function trySealCode(){
   if(!sealCfg||sealCfg.busy)return;
@@ -1909,10 +1923,10 @@ function trySealCode(){
   if(code===sealCfg.target){
     sealCfg.busy=true;ins.forEach(x=>x.disabled=true);$('sealMsg').textContent='The seals drink the numbers in.';
     seals.forEach((s,i)=>setTimeout(()=>{s.classList.add('lit');sfx.light()},i*260));
-    setTimeout(()=>{const f=sealCfg.ok;closeSeal();f()},seals.length*260+700);return}
+    finishModal(sealCfg.ok,seals.length*260+700);return}
   sfx.bad();row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake');
   seals.forEach(s=>s.classList.add('bad'));setTimeout(()=>seals.forEach(s=>s.classList.remove('bad')),700);
-  $('sealMsg').textContent='The symbols flare red, then go dark. Nothing moves.';setTimeout(()=>{ins.forEach(x=>x.value='');ins[0].focus()},450);
+  $('sealMsg').textContent='The symbols flare red, then go dark. Nothing moves.';ins.forEach(x=>x.value='');ins[0].focus();
 }
 const STAGE6={
   core:{name:'The Heart of the Manor',paint:PAINT.core,lights:()=>[{x:320,y:100,r:210,a:.55}],objs:[
@@ -2083,7 +2097,7 @@ ROOMS.library.objs.unshift(...BK.map((b,i)=>({x:70+i*42,y:12,w:26,h:46,label:'Pr
  w.act=()=>{if(T.door)return;openTypeCode('The hidden lock','729',doorOk,'Type the three numbers the doll said twice, in the order they first appeared.')}}
 /* Stage 4: play the music box keys */
 const KP={s:'',t:'',ok:null,
-  press(n){tone([262,294,330,349,392,440,494,523][n-1],.7,'triangle',.2);{const k=$('kRow').children[n-1];k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),140)}this.s=(this.s+n).slice(-this.t.length);$('kOut').textContent=this.s.split('').map(d=>['do','re','mi','fa','sol','la','ti','high do'][d-1]).join('   ');if(this.s.replace(/8/g,'1')===this.t){const f=this.ok;closeModal();setTimeout(f,200)}},
+  press(n){tone([262,294,330,349,392,440,494,523][n-1],.7,'triangle',.2);{const k=$('kRow').children[n-1];k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),140)}this.s=(this.s+n).slice(-this.t.length);$('kOut').textContent=this.s.split('').map(d=>['do','re','mi','fa','sol','la','ti','high do'][d-1]).join('   ');if(this.s.replace(/8/g,'1')===this.t){const f=this.ok;closeModal();afterPlay(f,200)}},
   clear(){this.s='';$('kOut').textContent=''}};
 function openKeys(title,target,ok,intro){
   let el=$('keys');
@@ -2124,7 +2138,7 @@ const HEARTH='A tiny child\u2019s shoe lies in the embers. Scratched into the he
 const SIB=[['Edmund',1851],['Corvin',1857],['Aldric',1849],['Silas',1853]];
 const TN3='A torn note, pinned beside the doors:\n\nSome doors breathe. One steals the breath away.\nThe rest only pretend to.';
 const N4='Scratched into the floorboards:\n\nThree times you followed what burned.\nNow follow what remains.';
-const whisperCfg=()=>V('audio/whisper.mp3',.8,.55,0,100,[["Don't turn around.",.85]]);
+const whisperCfg=()=>V(null,.8,.55,0,100,[["Don't turn around.",.85]]);
 const cXs=()=>T.cor===2?[128,256,384,512]:[160,320,480];
 const cDoor=i=>({door:true,get x(){return (cXs()[i]||-99)-28+((T.off||[])[i]||0)},y:64,w:56,h:20,when:()=>i<cXs().length,
   lock:()=>!T.candle,lockMsg:'It is too dark to choose a door. Take the candle from the wall first.',fn:()=>corrPick2(i)});
@@ -2176,8 +2190,8 @@ function corrPick2(i){
     say(['You step through and find yourself back at the start. Was the corridor always this long?','The door opens onto the same corridor. Nothing has changed except you.','The door opens onto the same corridor. The doors seem to lean closer.','Darkness, and then the same corridor again.'][cor-1],4.5);
     sfx.bad();corrReset();return;
   }
-  if(cor===1){T.back=1.1;doorCool=3;sfx.door();say('The flame lies flat and bends backward, as though something on the other side is breathing toward you.',4);setTimeout(corrNext,1100);return}
-  if(cor===4){T.rl=1.3;doorCool=3;say('The candle relights by itself. For one breath. Then it is gone again.',3);setTimeout(corrNext,1350);return}
+  if(cor===1){T.back=1.1;doorCool=3;sfx.door();say('The flame lies flat and bends backward, as though something on the other side is breathing toward you.',4);afterPlay(corrNext,1100);return}
+  if(cor===4){T.rl=1.3;doorCool=3;say('The candle relights by itself. For one breath. Then it is gone again.',3);afterPlay(corrNext,1350);return}
   corrNext();
 }
 function examineCandle(){
@@ -2226,7 +2240,8 @@ const ACCEPT_CARDS=[
   ['CYCLE 02','You are back in the entrance hall.',null,45]
 ];
 function markEnding(k){try{const e=JSON.parse(localStorage.getItem('hmEnd')||'{}');e[k]=1;localStorage.setItem('hmEnd',JSON.stringify(e))}catch(x){}}
-function endingsFound(){try{const e=JSON.parse(localStorage.getItem('hmEnd')||'{}');return['destroy','rescue','accept','remember','together'].filter(k=>e[k]).length}catch(x){return 0}}
+const ACTIVE_ENDINGS=['accept','rescue','remember'];
+function endingsFound(){try{const e=JSON.parse(localStorage.getItem('hmEnd')||'{}');return ACTIVE_ENDINGS.filter(k=>e[k]).length}catch(x){return 0}}
 function saveCheckpoint(){try{localStorage.setItem('hmCP',JSON.stringify({n:notes}))}catch(e){}}
 function playCards(deck,done){closeModal();$('msg').classList.remove('show');noise(.8,.2,2500);runIntro(deck,done)}
 function chooseEnding(k){
@@ -2239,7 +2254,7 @@ function startFromCheckpoint(){
   let d=null;try{d=JSON.parse(localStorage.getItem('hmCP'))}catch(e){}
   if(!d)return;
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
-  reset();notes=Array.isArray(d.n)?d.n:[];chapter=6;mode='play';initAudio();
+  reset();notes=Array.isArray(d.n)?d.n.filter(validNote):[];chapter=6;mode='play';initAudio();
   T={lure:0,hide:0,seals:true,mem:true};roomId='machine';player.x=320;player.y=300;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=2.5;hearts=3;updateHUD();
   say('Your memories are whole again. The machine waits. Face it when you are ready.',6);
@@ -2257,7 +2272,7 @@ function refreshTitleExtras(){
   b2.hidden=!acc;
   let c=$('endCount');
   if(!c){c=document.createElement('p');c.id='endCount';c.className='small';row.parentNode.appendChild(c)}
-  const n=endingsFound();c.textContent=n?('Endings found: '+n+' of 5'):'';
+  const n=endingsFound();c.textContent=n?('Endings found: '+n+' of '+ACTIVE_ENDINGS.length):'';
 }
 /* ===== CYCLE 02: the changed entrance hall (side quests) ===== */
 const MARA2='Mara\u2019s note, folded small:\n\n"I remember you saying yes. I wish you hadn\u2019t.\n\nThe clock gave its hands away. One went where the stories sleep. One went where the guests were never fed.\n\nFind them. Find the hour it wants. The wall is only a door that forgot itself."';
@@ -2343,7 +2358,7 @@ ROOMS.radio={name:'The Listening Room',paint:PAINT.radio,lights:()=>[{x:320,y:20
     
     act:()=>{
       if(T.tuned){showNote('Mara\u2019s transmission',TRANS);return}
-      openRadioTuner(()=>{T.tuned=true;heal();sfx.solve();addNote('Mara\u2019s transmission',TRANS);speak(V('audio/mara4.mp3',.9,1.1,.02,220,[["Say yes.",.9],["Say yes, my love.",.95],["And I can keep you.",.9]]));showNote('Mara\u2019s transmission',TRANS)});
+      openRadioTuner(()=>{T.tuned=true;heal();sfx.solve();addNote('Mara\u2019s transmission',TRANS);speak(V(null,.9,1.1,.02,220,[["Say yes.",.9],["Say yes, my love.",.95],["And I can keep you.",.9]]));showNote('Mara\u2019s transmission',TRANS)});
     }},
   lockerO(560,110),lureO(70,280,'Bang on the pipes','The pipes clang like a bell. The thing lurches toward the noise.'),
   D(32,170,22,60,'cells',550,210),
@@ -2442,10 +2457,10 @@ ROOMS.heart2={name:'The Heart, Again',paint:PAINT.heart2,lights:()=>[{x:320,y:11
 /* hiding places and distractions for the ghosts that are back in the library and dining room */
 ROOMS.library2.objs.push(lockerO(44,250),lureO(500,110,'Ring the desk bell','A bell rings from the far corner. The thing drifts toward the sound.'));
 ROOMS.dining2.objs.push(lockerO(44,240),lureO(520,260,'Knock over the tea set','Porcelain shatters across the floor. The thing glides toward the noise.'));
-function startCycle2(wiped){wiped=wiped===true;
+function startCycle2(wiped,retry=false){wiped=wiped===true;
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
-  if(wiped){JB=notes.length?notes.slice():(JB||[]);try{localStorage.setItem('hmJB',JSON.stringify(JB))}catch(e){}}
-  let nn=wiped?[]:notes;try{const d=JSON.parse(localStorage.getItem('hmCP'));if(!wiped&&d&&Array.isArray(d.n)&&!nn.length)nn=d.n}catch(e){}
+  if(wiped&&!retry){JB=notes.slice();try{localStorage.setItem('hmJB',JSON.stringify(JB))}catch(e){}}
+  let nn=wiped&&!retry?[]:notes;try{const d=JSON.parse(localStorage.getItem('hmCP'));if(!wiped&&d&&Array.isArray(d.n)&&!nn.length)nn=d.n.filter(validNote)}catch(e){}
   reset();notes=nn;scrubC2Notes();chapter=7;T={wiped,jok:!wiped};mode='play';initAudio();roomId='foyer2';player.x=320;player.y=300;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;updateHUD();chapterPlate();
   say(wiped?'You are back in the entrance hall. Your journal is gone, and your head feels strangely empty, like a room someone has cleared. Something here must remember for you.':'You are back in the entrance hall. The portraits are still there. The library, the dining room. But something is different.',9);
@@ -2471,7 +2486,8 @@ function sqHolder(i){
     if(q[q.length-1]!==SQ_SEQ[q.length-1]){sfx.bad();say('The flames flare back to life. Not that order. Watch again.',4);sqStartDemo(1200);return}
     if(q.length===SQ_SEQ.length){
       T.sqp=3;heal();sfx.scare();lightsOut=.5;say('"There are still six of us."',8);
-      setTimeout(()=>{addNote('Seance symbol',SQ_TEXT);showNote('The Unfinished Seance',SQ_TEXT)},1600);
+      T.fl=SQ_POS.map((_,k)=>k===SQ_LAST?1:0);addNote('Seance symbol',SQ_TEXT);
+      afterPlay(()=>showNote('The Unfinished Seance',SQ_TEXT),1600);
     }
     return;
   }
@@ -2577,7 +2593,7 @@ function afterFifth(){
 function sixthScare(){
   const TT=T;T.sixth=true;T.obj=null;updateHUD();say('"There you are."',3);
   setTimeout(()=>{if(T!==TT)return;thud();sfx.door();shake=1;lightsOut=3.6;T.doorShut=true},1300);
-  setTimeout(()=>{if(T!==TT)return;speak(V('audio/child.mp3',1,1.9,0,100,[["Found you.",.9]]));say('"Found you."',3)},2900);
+  setTimeout(()=>{if(T!==TT)return;speak(V(null,1,1.9,0,100,[["Found you.",.9]]));say('"Found you."',3)},2900);
   setTimeout(()=>{if(T!==TT)return;T.doorShut=false;addNote('Round 6',ROUND6);say('The lights return. The door is open. The five dolls sit exactly where they were. On the shelf there is now a sixth space, and it is empty.',8)},5000);
 }
 ROOMS.playroom.objs.push({x:540,y:100,w:44,h:76,solid:true,label:'Look in the mirror',
@@ -2631,8 +2647,8 @@ function givePart(i){
   const p=T.parts=T.parts||[];if(p[i])return;p[i]=1;
   const n=p.filter(Boolean).length;heal();sfx.solve();shake=.3;updateHUD();addNote(i<4?'Unwinder part: '+MZP[i][0]:'Lullaby note '+(i+1),MZP[i][1]);
   say((i<4?'You take '+MZP[i][0]:'You find a note of Wren\u2019s lullaby')+'. '+n+' of 10.',5);
-  if(i>=4)setTimeout(()=>showNote('Lullaby note '+(i+1),MZP[i][1]),900);
-  if(n===10)setTimeout(()=>say('Deep in the maze, stone grinds against stone. A staircase has opened somewhere to the south-east.',9),2600);
+  if(i>=4)afterPlay(()=>showNote('Lullaby note '+(i+1),MZP[i][1]),900);
+  if(n===10)afterPlay(()=>say('Deep in the maze, stone grinds against stone. A staircase has opened somewhere to the south-east.',9),2600);
 }
 function hurt(){
   if(invuln>0)return;
@@ -2685,7 +2701,7 @@ mz('m1','The Dead Switchboard',['#2a2c30','#25272b','#1c1f24','#15181c','#0e1013
 mz('m2','The Boiler Room',['#3a2a24','#33251f','#2a1d19','#201512','#150d0b'],[
   {x:60,y:280,w:70,h:40,solid:true,label:'Shovel coal',act:()=>{if(T.coal){say('Your shovel is already full.',2);return}T.coal=1;say('You shovel a load of coal. Keep it clear of the steam.',3)}},
   {x:270,y:8,w:100,h:56,label:'Feed the furnace',
-    act:()=>{if(T.p2){say('The furnace roars.',2);return}if(!T.coal){say('The furnace is hungry. Fetch coal from the pile.',3);return}T.coal=0;T.fed=(T.fed||0)+1;sfx.light();say('You feed the furnace. '+T.fed+' of 3.',3);if(T.fed>=3){T.p2=1;setTimeout(()=>givePart(1),600)}}}
+    act:()=>{if(T.p2){say('The furnace roars.',2);return}if(!T.coal){say('The furnace is hungry. Fetch coal from the pile.',3);return}T.coal=0;T.fed=(T.fed||0)+1;sfx.light();say('You feed the furnace. '+T.fed+' of 3.',3);if(T.fed>=3){T.p2=1;afterPlay(()=>givePart(1),600)}}}
 ],{haz:()=>[{x:176,y:66,w:44,h:286,a:pulse(2.4,1.1,0)},{x:298,y:66,w:44,h:286,a:pulse(2.4,1.1,.8)},{x:420,y:66,w:44,h:286,a:pulse(2.4,1.1,1.6)}]});
 mz('m3','The Searchlight Hall',['#262a30','#20242a','#191d22','#13161a','#0c0e11'],[
   {x:548,y:110,w:36,h:56,solid:true,label:'Open the locker',draw:drawLocker,act:()=>{if(T.p3){say('The locker is empty.',2);return}T.p3=1;givePart(2)}}
@@ -2697,7 +2713,7 @@ mz('m4','The Chapel',['#2c2a34','#26242e','#1f1d28','#181620','#100f16'],[
   {x:400,y:90,w:100,h:56,solid:true,label:'Study the scales',
     act:()=>{const s=sumPan();say(T.p4?'The scales rest, perfectly level.':(s<6?'The offering side sinks. You need more weight.':s>6?'Your side sinks. Too much.':'Level.'),4)}},
   ...[0,1,2].map(k=>({x:230+k*70,y:200,w:36,h:30,solid:true,label:'Place or remove a stone weight',
-    act:()=>{if(T.p4){say('The scales are balanced.',2);return}if(!(T.wt||[])[k]){say('You have not found the weight marked '+WT[k]+' yet.',3);return}(T.pan=T.pan||[])[k]=!T.pan[k];sfx.light();if(sumPan()===6){T.p4=1;say('The scales settle, level. Something in the altar clicks.',4);setTimeout(()=>givePart(3),700)}}}))
+    act:()=>{if(T.p4){say('The scales are balanced.',2);return}if(!(T.wt||[])[k]){say('You have not found the weight marked '+WT[k]+' yet.',3);return}(T.pan=T.pan||[])[k]=!T.pan[k];sfx.light();if(sumPan()===6){T.p4=1;say('The scales settle, level. Something in the altar clicks.',4);afterPlay(()=>givePart(3),700)}}}))
 ]);
 const TRW=[[4,6],[7,9],[2,3.5]];
 mz('m5','The Darkroom',['#3a1f24','#33191e','#2a1318','#200d11','#15070a'],[
@@ -2709,7 +2725,7 @@ mz('m5','The Darkroom',['#3a1f24','#33191e','#2a1318','#200d11','#15070a'],[
       if(t.ok){say('Print '+'ABC'[k]+' is developed and drying.',3);return}
       if(t.s==null){t.s=time;sfx.light();say('You slide the paper into tray '+'ABC'[k]+'. The image begins to surface. Watch the clock.',4);return}
       const e=time-t.s,w=TRW[k];t.s=null;
-      if(e>=w[0]&&e<=w[1]){t.ok=1;sfx.pick();say('Print '+'ABC'[k]+' is perfect. '+tr.filter(x=>x.ok).length+' of 3.',3);if(tr.every(x=>x.ok)){T.p5=1;setTimeout(()=>givePart(4),700)}}
+      if(e>=w[0]&&e<=w[1]){t.ok=1;sfx.pick();say('Print '+'ABC'[k]+' is perfect. '+tr.filter(x=>x.ok).length+' of 3.',3);if(tr.every(x=>x.ok)){T.p5=1;afterPlay(()=>givePart(4),700)}}
       else say(e<w[0]?'Pulled too soon. The image is a grey blur. Start again.':'Left too long. The paper has gone black. Start again.',4);
     }}))
 ]);
@@ -2724,7 +2740,7 @@ mz('m6','The Greenhouse',['#1f3226','#1a2a20','#16241b','#101c14','#0b130e'],[
       const pw=T.pw=T.pw||[0,0,0];T.can--;pw[k]++;sfx.light();
       if(pw[k]>NEEDW[k]){pw[k]=0;say('Too much. The roots rot and the pot resets.',4);return}
       say('You water the plant. The can has '+T.can+' left.',3);
-      if(pw.every((v,i)=>v===NEEDW[i])){T.p6=1;setTimeout(()=>givePart(5),700)}
+      if(pw.every((v,i)=>v===NEEDW[i])){T.p6=1;afterPlay(()=>givePart(5),700)}
     }}))
 ],{haz:()=>[{x:34,y:178,w:572,h:30,a:pulse(3,1.2,0)}]});
 mz('m7','The Weeping Statues',['#2a2a2e','#242428','#1d1d21','#16161a','#0e0e11'],[
@@ -2740,7 +2756,7 @@ mz('m9','The Elevator Shaft',['#2a2d2a','#242724','#1c1f1c','#151815','#0d0f0d']
   gl(80,300,'Take the counterweight',()=>!T.cw,()=>{T.cw=1;sfx.pick();say('A heavy iron counterweight. It drags at your arm.',3)},'#6a6a70'),
   gl(520,110,'Take the fuse',()=>!T.fuse,()=>{T.fuse=1;sfx.pick();say('A ceramic fuse, still intact.',3)},'#d8d0c0'),
   {x:270,y:8,w:100,h:56,label:'Run the lift',
-    act:()=>{if(T.p9){say('The lift is down at the bottom of the shaft.',3);return}if(!T.cw||!T.fuse){say('The lift needs '+(!T.cw&&!T.fuse?'a counterweight and a fuse':!T.cw?'a counterweight':'a fuse')+'.',4);return}T.p9=1;sfx.door();say('The counterweight settles, the fuse sparks, and the lift drops away into the dark.',5);setTimeout(()=>givePart(8),900)}}
+    act:()=>{if(T.p9){say('The lift is down at the bottom of the shaft.',3);return}if(!T.cw||!T.fuse){say('The lift needs '+(!T.cw&&!T.fuse?'a counterweight and a fuse':!T.cw?'a counterweight':'a fuse')+'.',4);return}T.p9=1;sfx.door();say('The counterweight settles, the fuse sparks, and the lift drops away into the dark.',5);afterPlay(()=>givePart(8),900)}}
 ],{haz:()=>[{x:116,y:64,w:50,h:288,a:pulse(2.8,.9,0)},{x:290,y:64,w:50,h:288,a:pulse(2.8,.9,.9)},{x:464,y:64,w:50,h:288,a:pulse(2.8,.9,1.8)}]});
 mz('m10','The Hall of Footsteps',['#22222a','#1d1d25','#17171e','#121217','#0b0b0f'],[
   lockerO(44,250),lockerO(560,110),lureO(180,100,'Drop the bucket','A bucket clatters across the stone. The footsteps turn toward the sound.'),
@@ -2759,11 +2775,14 @@ ROOMS.base={name:'The Basement',paint:PAINT.base,lights:()=>[{x:320,y:110,r:240,
     act:()=>{if(T.asm){say('The Unwinder sits on the bench, ready.',3);return}if((T.parts||[]).filter(Boolean).length<10){say('You are still missing parts of the Unwinder.',4);return}T.asm=true;sfx.solve();addNote('The Unwinder',UWTXT);showNote('The Unwinder',UWTXT,()=>say('Face the machine and play the lullaby backwards.',6))}}]};
 function startMaze(keep){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
-  if(keep===true&&chapter===8&&T.parts){hearts=3;T.sp=[320,300];T.coal=0;T.st=null}
-  else{T={vis:{},parts:[],sp:[320,300]}}
+  const retry=keep===true&&chapter===8&&T.parts;
+  // Retain solved rooms, but leave the locker and abandon the previous attempt's timers.
+  T=retry?{...T,sp:[320,300],coal:0,st:null,sc:null,hide:0,lure:0}:{vis:{},parts:[],sp:[320,300]};
+  near=null;
   chapter=8;mode='play';roomId='m0';player.x=320;player.y=300;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;invuln=0;updateHUD();chapterPlate();
   say('The machine is not here. It is beneath the house, and the house has built a maze around the stairs. Ten rooms. Ten parts.',8);
+  if(retry)repairProgress();
   saveGame();
 }
 function hint8(){
@@ -2951,8 +2970,8 @@ function asmPinNote(j,s){
 function asmCheck(){
   if(T.asmP.every(Boolean)&&T.asmN.every(Boolean)){
     AS.done=1;asmMsg('The last piece is in. Somewhere inside the box, a tune you know is waiting.');
-    setTimeout(()=>{const f=AS.ok;closeModal();if(f)setTimeout(f,200)},1500);
-  }else if(T.asmP.every(Boolean)&&!T.asmN.some(Boolean))setTimeout(()=>{if(!AS.done&&!T.asmN.some(Boolean))asmMsg('The mechanism is whole. Now pin the six notes of the second verse to the rack.')},1600);
+    finishModal(AS.ok,1500);
+  }else if(T.asmP.every(Boolean)&&!T.asmN.some(Boolean))modalDelay(()=>{if(!AS.done&&!T.asmN.some(Boolean))asmMsg('The mechanism is whole. Now pin the six notes of the second verse to the rack.')},1600);
 }
 function openAssemble(ok){
   let el=$('asm');
@@ -3255,7 +3274,7 @@ function ntLoop(){
   if(a){const p=(now-a.t0)/a.d;
     if(a.k==='run'){NT.lev=Math.min(1,NT.lev+dt*4);if(now>NT.beatT){sfx.beat();NT.beatT=now+Math.max(.28,.85-p*.6)}
       if(p>=1){if(T.tagSlots.every((e,s)=>ntInSlot(s)===e))ntAccept();else ntReject()}}
-    else if(a.k==='lock'&&p>=1){NT.anim=null;const f=NT.ok;closeModal();if(f)setTimeout(f,250)}
+    else if(a.k==='lock'&&p>=1){NT.anim=null;const f=NT.ok;closeModal();if(f)afterPlay(f,250)}
     else if(a.k==='no'&&p>=1)NT.anim=null}
   else NT.lev=Math.max(0,NT.lev-dt*2.5);
   ntDraw();NT.raf=requestAnimationFrame(ntLoop);
@@ -3352,7 +3371,7 @@ function rdLock(){
   if(RD.dir!==need){fail('The mechanism catches: you turned the wrong way. The tumblers fall back. Start again.');return}
   if(val!==+RD.code[RD.step]){fail('The dial grinds and nothing gives. The tumblers fall back. Start again.');return}
   RD.step++;RD.moved=0;sfx.light();
-  if(RD.step>=3){rdStatus('Click. The handle turns.');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='rotary'){closeModal();RD.ok()}},700)}
+  if(RD.step>=3){rdStatus('Click. The handle turns.');sfx.solve();finishModal(RD.ok,700)}
   else rdStatus();
 }
 /* the dial itself is baked once; only its rotation is live */
@@ -3545,7 +3564,7 @@ function lfGo(){
   if(!rig||!tm||!bed){f.textContent='Fill every field before restoring the record.';f.style.color='#6b4a12';sfx.bad();return}
   if(rig==='08'&&tm==='07:00'&&bed==='BED 6'){
     LF.done=true;f.textContent='Archive integrity: restored';f.style.color='#27502c';sfx.solve();
-    setTimeout(()=>{if(modal&&modal.id==='logform'){closeModal();LF.ok()}},900);
+    finishModal(LF.ok,900);
   }else{f.textContent='Entry rejected: it does not fit the pattern of the other records.';f.style.color='#8e2413';sfx.bad();shake=.2}
 }
 function openLogForm(ok){
@@ -3621,7 +3640,7 @@ function tcKey(n){
 function tcSubmit(){
   if(TC.done)return;
   if(TC.s.length<TC.code.length){tcShow('Type all '+TC.code.length+' numbers first.','');return}
-  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','var(--good)');sfx.solve();setTimeout(()=>{if(modal&&modal.id==='typecode'){closeModal();TC.ok()}},800)}
+  if(TC.s===TC.code){TC.done=true;tcShow('The stone grinds open.','var(--good)');sfx.solve();finishModal(TC.ok,800)}
   else{sfx.bad();shake=.15;TC.s='';tcShow('Nothing moves. The wall stays cold. Try again.','var(--bad)')}
 }
 function openTypeCode(title,code,ok,intro){
@@ -3659,7 +3678,7 @@ function sjGo(){
   const m=$('sjM');
   if(!sjAllPlaced()){m.textContent='Sort every entry into a box first.';m.style.color='';return}
   const ok=[...$('sjT').querySelectorAll('.sjslip')].every(e=>FJT[+e.dataset.i])&&[...$('sjF').querySelectorAll('.sjslip')].every(e=>!FJT[+e.dataset.i]);
-  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='var(--good)';sfx.solve();setTimeout(()=>{if(modal&&modal.id==='sortj'){closeModal();SJ.ok()}},900)}
+  if(ok){SJ.done=true;m.textContent='The glass clears. The lies fall away.';m.style.color='var(--good)';sfx.solve();finishModal(SJ.ok,900)}
   else{sfx.bad();shake=.2;m.textContent='The pages shudder and slide apart. The house does not like that answer.';m.style.color='var(--bad)';[...document.querySelectorAll('#sortj .sjslip')].forEach(e=>$('sjTray').appendChild(e))}
 }
 function openSortJournal(ok){
@@ -3708,10 +3727,10 @@ const FRAG=[['foyer',180,290,'Pry up the loose board','Under the loose board, a 
 ];
 FRAG.forEach(([r,x,y,l,t],i)=>ROOMS[r].objs.push({x,y,w:30,h:16,label:l,
   
-  act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 5',t);if(fragCount()===5)setTimeout(()=>say('That is all five fragments. Something deep in you begins to remember.',6),500)}}));
+  act:()=>{if(hasFrag(i)){say('Nothing more here.');return}sfx.pick();addNote('Fragment '+(i+1),t);showNote('Fragment '+(i+1)+' of 8',t);if(fragCount()===5)afterPlay(()=>say('Five fragments. Something deep in you begins to remember.',6),500)}}));
 function portOk(){T.port=true;heal();sfx.solve();shake=.3;addNote('Nursery rhyme',RHYME2);showNote('Nursery rhyme','The frames click into place. Behind the middle one a panel slides open. Inside, in a child\u2019s handwriting:\n\n'+RHYME2)}
-function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);setTimeout(stageEnd,3200)}
-function beginStage(n){const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();chapterPlate();saveGame();return result}
+function doorOk(){T.door=true;heal();sfx.solve();shake=.5;say('The wall splits open. Beyond it, a staircase winds down into the dark.',5);afterPlay(stageEnd,3200)}
+function beginStage(n){near=null;const result=n===2?beginStage2():n===3?beginStage3():n===4?beginStage4():n===5?beginStage5():beginStage6();chapterPlate();saveGame();return result}
 function beginStage2(){
   chapter=2;T={route:0,cor:1,good:Math.floor(Math.random()*3)};hearts=3;updateHUD();roomId='corr';player.x=320;player.y=310;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;sfx.door();
@@ -4634,7 +4653,7 @@ function stCapture(k,n){
   noise(.6,.28,240);tone(52,.8,'sine',.3,-14);setTimeout(()=>{noise(.18,.3,500);tone(80,.25,'square',.06,-30)},420);shake=OPT.calm?0:.25;
   if(!OPT.calm)for(let i=0;i<24;i++)STDUST.push({x:NICHE[n]+(Math.random()-.5)*40,y:NICHE_Y+20+Math.random()*10,vx:(Math.random()-.5)*30,vy:-Math.random()*16,l:.8+Math.random()*.7});
   STHOLD=1.2;const left=stSn().filter(v=>v<0).length;
-  if(!left){T.stbox=1;setTimeout(()=>{noise(.35,.3,1800);tone(140,.4,'square',.06,-80);setTimeout(()=>{sfx.door()},300);say('The last statue settles into stone. Behind you, something cracks: the iron box by the far wall springs open.',7)},900)}
+  if(!left){T.stbox=1;afterPlay(()=>{if(roomId!=='m7'||T.cranked)return;noise(.35,.3,1800);tone(140,.4,'square',.06,-80);setTimeout(()=>{sfx.door()},300);say('The last statue settles into stone. Behind you, something cracks: the iron box by the far wall springs open.',7)},900)}
   else say('The statue slides past where you stood and grinds into the empty niche. It does not move again. '+left+' still walk'+(left>1?'':'s')+'.',6);
 }
 function statueUpdate(dt){
@@ -4979,7 +4998,7 @@ function blLoop(){
   const a=BL.anim;
   if(a){const p=(now-a.t0)/a.d;
     if(a.k==='no'){BL.lev=p<.3?p/.3*.5:.5*(1-(p-.3)/.7);if(p>=1){BL.anim=null;BL.lev=0}}
-    else{BL.lev=Math.min(1,p*2.5);if(p>=1){BL.anim=null;const h=bHooks();T.bal=BW[h[0]]===2?'A':'B';const f=BL.ok;closeModal();setTimeout(f,250)}}}
+    else{BL.lev=Math.min(1,p*2.5);if(p>=1){BL.anim=null;const h=bHooks();T.bal=BW[h[0]]===2?'A':'B';const f=BL.ok;closeModal();afterPlay(f,250)}}}
   blDraw();BL.raf=requestAnimationFrame(blLoop);
 }
 function openBalance(){
@@ -5140,7 +5159,7 @@ function vrCheck(){
   if(T.vr.some(v=>v))return;VD.anim={k:'open',t0:performance.now()/1000};
   setTimeout(()=>{noise(.25,.14,900);tone(240,.2,'square',.04,-80)},250);setTimeout(()=>{tone(180,.9,'sawtooth',.015,-60);noise(.6,.06,500)},700);
   el$('vrBox').out.textContent='The engraving runs unbroken from rim to centre. A small latch slides free.';
-  setTimeout(()=>{T.vb[0]=1;VD.anim=null;closeModal();say('The brass lid lifts with a creak. A crescent-marked seal lies inside.',5)},1500);
+  finishModal(()=>{T.vb[0]=1;VD.anim=null;say('The brass lid lifts with a creak. A crescent-marked seal lies inside.',5)},1500);
 }
 function openRings(){
   vState();
@@ -5204,7 +5223,7 @@ function vlPress(){
   if(Math.abs(d)<=VLWIN[i]){VL.st++;VL.a[i]=-Math.PI/2;noise(.08,.25,2200);tone(320,.12,'square',.06,-120);setTimeout(()=>tone(90,.2,'sine',.18,-20),50);
     if(VL.st===3){VL.anim=performance.now()/1000;el$('vlBox').out.textContent='The third pin drops. A spring lets go somewhere inside the iron.';
       setTimeout(()=>{tone(600,.5,'sawtooth',.02,-500);noise(.3,.12,1400)},300);setTimeout(()=>{noise(.5,.18,400);tone(70,.4,'sine',.2,-10)},800);
-      setTimeout(()=>{T.vb[1]=1;VL.anim=null;closeModal();say('Bolts slide back and the iron lid opens slowly. A star-marked seal lies inside.',5)},1600)}
+      finishModal(()=>{T.vb[1]=1;VL.anim=null;say('Bolts slide back and the iron lid opens slowly. A star-marked seal lies inside.',5)},1600)}
     else el$('vlBox').out.textContent=['The first pin drops into its notch.','The second pin drops. The third wheel starts with a ratchet.'][i]}
   else{VL.jam=.7;VL.a[i]+=.7;noise(.25,.2,700);tone(120,.25,'sawtooth',.05,-40);
     if(VL.st>0){VL.st--;el$('vlBox').out.textContent='The wheel slips, and the pin of the last tumbler jumps free.'}
@@ -5290,7 +5309,7 @@ function vpMove(i){
   noise(.18,.1,260);tone(70,.15,'sawtooth',.03,-10);setTimeout(()=>{noise(.05,.16,1500);tone(140,.08,'square',.04,-40)},190);
   if(vpSolved(T.vp)){VP.anim=performance.now()/1000+.25;el$('vpBox').out.textContent='The groove runs unbroken. A brass bolt starts to travel along it.';
     for(let k=0;k<6;k++)setTimeout(()=>noise(.1,.06,700+k*90),400+k*250);setTimeout(()=>{noise(.12,.25,2400);tone(110,.3,'sine',.18,-20)},2100);
-    setTimeout(()=>{T.vb[2]=1;VP.anim=null;closeModal();say('A catch releases and the banded lid swings up. An eye-marked seal lies inside.',5)},2550)}
+    finishModal(()=>{T.vb[2]=1;VP.anim=null;say('A catch releases and the banded lid swings up. An eye-marked seal lies inside.',5)},2550)}
 }
 function openPlates(){
   vState();
@@ -5369,7 +5388,7 @@ function vmTurn(d){
   if(Math.floor(before/(Math.PI/3))!==Math.floor(VM.turn/(Math.PI/3))){noise(.08,.1,900);tone(110,.08,'square',.03,-20)}
   if(VM.turn>=3*Math.PI){VM.turn=3*Math.PI;VM.anim={k:'open',t0:performance.now()/1000+.3};vmMsg('The last bolt draws back. The door begins to swing.');
     noise(1.4,.2,140);tone(45,1.8,'sine',.3,-6);setTimeout(()=>{tone(220,1.4,'sawtooth',.02,-120);noise(.6,.08,2200)},600);
-    setTimeout(()=>{T.vopen=1;VM.anim=null;closeModal();vaultOpened()},2900)}
+    finishModal(()=>{T.vopen=1;VM.anim=null;vaultOpened()},2900)}
 }
 function vaultOpened(){
   VOPENT=time;sfx.door();if(!OPT.calm){shake=.2;for(let i=0;i<30;i++)VDUST.push({x:350+Math.random()*100,y:30+Math.random()*30,vx:(Math.random()-.5)*16,vy:Math.random()*10,l:.8+Math.random()*.9})}
@@ -5583,11 +5602,11 @@ function sbEnergize(){
   tone(140,.12,'square',.05,-40);noise(.1,.1,900);
   if(!ok){const n=Object.keys(SB.conn).length;sbSparks(...SBJ,34);setTimeout(()=>{noise(.3,.25,3000);tone(70,.3,'sawtooth',.07,-20)},120);
     sbReturn((n<4?(n?['','Only one of the four is plugged in. ','Only two of the four are plugged in. ','Only three of the four are plugged in. '][n]:'Nothing is plugged in. '):'')+'Sparks leap the junction and every conductor springs loose, back to where it lay.');return}
-  SB.anim={t0:performance.now()/1000};swNeed(k).forEach(i=>T.wf[i]=2);T.ss[k]=1;SB.mode='look';
+  SB.anim={t0:performance.now()/1000};swNeed(k).forEach(i=>T.wf[i]=2);T.ss[k]=1;T.mc[k]=1;saveGame();SB.mode='look';
   setTimeout(()=>{noise(.08,.3,2200);tone(260,.08,'square',.06,-90)},350);setTimeout(()=>{tone(60,1.2,'sine',.1,0);tone(120,1.2,'sine',.03,0)},900);
   setTimeout(()=>{noise(.15,.22,1400);tone(330,.1,'square',.05,-60)},1200);
   sbMsg('The relay snaps over. The pilot glows a dim green, and a small door in the cabinet clicks open.');
-  setTimeout(()=>{T.mc[k]=1;SB.anim=null;sbMsg('A heavy cloth-bound cable, tagged '+SBN[k]+', lies coiled in the compartment. You take it. '+T.mc.filter(Boolean).length+' of 4 master cables.');sfx.pick();sbButtons()},2300);
+  modalDelay(()=>{SB.anim=null;sbMsg('A heavy cloth-bound cable, tagged '+SBN[k]+', lies coiled in the compartment. You take it. '+T.mc.filter(Boolean).length+' of 4 master cables.');sfx.pick();sbButtons()},2300);
   sbButtons();
 }
 function sbButtons(){const el=$('sbBox');if(!el)return;const fix=SB.mode==='fix',done=swS().ss[SB.k];
@@ -5679,7 +5698,7 @@ function mbThrow(){
   MB.anim={t0:performance.now()/1000};noise(.2,.3,1200);tone(110,.3,'square',.08,-40);
   setTimeout(()=>{tone(55,2.2,'sine',.16,0);tone(110,2.2,'sine',.05,0)},400);for(let r=0;r<4;r++)setTimeout(()=>{noise(.07,.22,2600);tone(300+r*40,.08,'square',.04,-80)},700+r*260);
   el$('mbBox').out.textContent='The breaker drives home. Needles climb, relays lock one after another, and the old hum comes back into the walls.';
-  setTimeout(()=>{T.mopen=1;MB.anim=null;closeModal();masterOpened()},2700);
+  finishModal(()=>{T.mopen=1;MB.anim=null;masterOpened()},2700);
 }
 function masterOpened(){
   SWMOPEN=time;sfx.light();noise(.3,.3,2400);setTimeout(()=>{noise(.2,.22,700);tone(150,.2,'square',.05,-50)},300);
@@ -5728,7 +5747,7 @@ function openMaster(){
    act:()=>{const s=swS(),h=swHazAt(i);
      if(swCarry().length>=4){sfx.bad();say('Your hands are full. Four wires is all you can carry.',3);return}
      if(h){if(!swOnHaz(h)){say('The '+w[1]+' wire lies out on the live plate. You will have to step onto it while it is dead.',4);return}
-       if(h.a===2){sfx.bad();say('Sparks crawl over the wire. Not now.',2);return}}
+       if(h.a!==0){sfx.bad();say('Sparks crawl over the wire. Not now.',2);return}}
      s.wf[i]=1;sfx.pick();say('You take the '+w[1]+' wire, '+w[0]+'. '+swCarry().length+' of 4 in hand.',3)},
    draw:(c,o)=>swCoil(c,i,o.x+13,o.y+10,1)})});
  R.objs.push({x:40,y:178,w:34,h:30,solid:true,label:()=>swCarry().length?'Lay the wires back where they lay':'A cable drum',
@@ -5951,7 +5970,7 @@ function eCross(){const d=2*(ECAGE+EBZ)+20,ta=EVM/EACC,da=EVM*ta/2;return d<=da?
    if(e.asc){say('The cage hangs still. It has done enough. So have you.',4);return}
    boardCage()};
  R.objs.push({x:426,y:40,w:36,h:26,label:()=>T.p9?'The compartment is empty':'Take the winding key',when:()=>e9S().asc&&!T.p9,
-   act:()=>{if(T.p9)return;T.p9=1;sfx.pick();say('Behind the little iron door, on a bed of grease-black felt: the winding key.',4);setTimeout(()=>givePart(8),900)},
+   act:()=>{if(T.p9)return;T.p9=1;updateHUD();sfx.pick();say('Behind the little iron door, on a bed of grease-black felt: the winding key.',4);afterPlay(()=>givePart(8),900)},
    draw:(c,o)=>{rect(c,o.x+2,o.y+2,32,22,'#26282a');rect(c,o.x+6,o.y+6,24,14,'#050505');if(!T.p9)rect(c,o.x+10,o.y+11,16,4,'#c9a24a')}});
  MZP[8][2]='An elevator shaft. Repair the lift, then ride it down blind to four floors, steering every trip. Each floor hides one inspection seal. With all four, the lift will try to bring you home.';
 }
@@ -5971,13 +5990,13 @@ function erNext(){if(ER.step>=3||ER.anim<1)return;const el=$('erBox');ER.step++;
   if(ER.step===1){tone(60,.3,'sine',.25,-10);noise(.2,.2,300);el.out.textContent='The counterweight drops into its cradle with a sound you feel in your teeth.'}
   if(ER.step===2){tone(900,.05,'square',.06);noise(.1,.15,1200);el.out.textContent='The fuse seats. The cover swings shut and latches.'}
   if(ER.step===3){noise(.3,.3,2400);tone(120,.6,'sawtooth',.06,40);setTimeout(()=>{sfx.door();noise(1,.12,200)},500);
-    const e=e9S();e.rep=1;e.at=0;saveGame();el.out.textContent='The relay snaps in. Somewhere above, a motor coughs and runs. The battered gate folds open.'}}
+    const e=e9S();e.rep=1;e.at=0;updateHUD();saveGame();el.out.textContent='The relay snaps in. Somewhere above, a motor coughs and runs. The battered gate folds open.'}}
 /* erDraw, the painted machine: src/maze/11-closeups.js */
 
 /* ---------- boarding and the cage panel ---------- */
 function boardCage(){
   const e=e9S(),sp=ESP[roomId];player.x=sp[0];player.y=Math.max(76,sp[1]-26);player.dir='up';sfx.door();  /* 76: the gate's sill, not inside the wall, or you could not walk out again */
-  setTimeout(()=>{if(mode==='play')openPanel()},380);
+  const landing=roomId;afterPlay(()=>{if(roomId===landing)openPanel()},380);
 }
 const EP={raf:0,last:0};
 function openPanel(){
@@ -5993,7 +6012,7 @@ function openPanel(){
 function ePick(f){const e=e9S(),el=$('esBox');
   if(f===e.at){el.out.textContent='You are already at '+EFN[f]+'.';return}
   if(f===0&&eTok()<4){el.out.textContent='The upper landing button is held down by a small iron plate with four empty recesses.';tone(150,.15,'square',.05);return}
-  closeModal();sfx.door();setTimeout(()=>f===0?openTrip(e.at,0,true):openTrip(e.at,f,false),250)}
+  closeModal();sfx.door();afterPlay(()=>{if(ERM[e.at]===roomId)openTrip(e.at,f,f===0)},250)}
 /* esDraw, the painted cage panel: src/maze/11-closeups.js */
 
 /* ---------- the shaft: every trip, and the climb home ---------- */
@@ -6054,7 +6073,8 @@ const ESEG=[0,.3,.65,1];
 function eAscReset(seg){Object.assign(ET,{p:ESEG[seg],seg,s:0,lev:2,heat:12,strain:14,red:0,ev:0,kind:-1,surT:3,stall:0,dark:0,fail:0,dock:0});ET.br=[.18,.42,.55,.76,.87].map((p,i)=>({p,per:4.1,live:1.3,warn:.9,ph:i*.37}))}
 function eLever(d){if(!ET.asc||ET.dock)return;const n=Math.max(0,Math.min(4,ET.lev+d));if(n!==ET.lev){ET.lev=n;tone(300+n*60,.05,'square',.05);noise(.05,.08,900)}}
 function eAscStep(dt,now){
-  if(ET.done)return;ET.t+=dt;
+  if(ET.done||dt<=0)return; // vxLoop starts with a zero-length frame
+  ET.t+=dt;
   if(ET.fail>0){ET.fail-=dt;if(ET.fail<=0){eAscReset(ET.seg);$('etBox').out.textContent='The brakes catch. The cage hangs, swaying, at the start of the stretch. Try it again.'}return}
   if(ET.dock){ET.dock+=dt;ET.s=Math.max(0,ET.s-80*dt);if(ET.dock>2.2){ET.done=1;eHome()}return}
   /* the drive: the lever sets what it tries for; surges push it past that */
@@ -6604,14 +6624,14 @@ function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
   if(modal){$(modal.id).classList.remove('on')}
   try{localStorage.removeItem(SAVE_KEY)}catch(e){}
-  lastSaveJson='';reset();initAudio();
+  lastSaveJson='';JB=null;reset();initAudio();
   if(skip===true){beginPlay();return}
   runIntro();
 }
 function beginPlay(){mode='play';fade=1;chapterPlate();say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
 function changeRoom(to,sx,sy){
-  sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
-  ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;
+  sfx.door();near=null;roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;afterPlay(()=>{if(roomId!=='archive')return;say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
+  ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;updateHUD();
   if(to==='foyer')say('The hall is quiet. Nothing has ever followed you here.',3);
   saveGame();
 }
@@ -6630,7 +6650,7 @@ function spawnGhost(nearP){
   }
 }
 function caught(){
-  hearts--;updateHUD();invuln=2.5;shake=.7;flash=1;sfx.scare();ghost.on=false;
+  near=null;hearts--;updateHUD();invuln=2.5;shake=.7;flash=1;sfx.scare();ghost.on=false;
   if(hearts<=0){mode='over';$('over').classList.add('on');return}
   roomId=chapter===1?'foyer':chapter===5?'hallR':chapter===6?'core':chapter===7?'foyer2':chapter===8?'m0':'archive';player.x=320;player.y=250;unstick();fade=1;roomT=2.5;ghost.timer=chapter===6?6:Infinity;T.hide=0;
   say('You wake on the cold floor, heart hammering. It cannot follow you here.',5);
@@ -6684,6 +6704,7 @@ function doorLabel(o){
 function labelOf(o){if(o&&o.door&&!o.act)return doorLabel(o);return typeof o.label==='function'?o.label():(o.label||'Examine')}
 
 function update(dt){
+  if(mode==='modal'&&['menu','journal','note'].includes(modal.id))return;
   time+=dt;
   if(mode==='end'){E.t+=dt;if(E.t>E.len){clearInterval(E.mus);flashEnd(E.kind)}}
   if(mode==='reveal')revealTick(dt);
@@ -6702,7 +6723,7 @@ function update(dt){
   if(T.lure>0)T.lure-=dt;
   if(chapter===2&&roomId==='corr')corrUpdate(dt);
   if(chapter===2&&roomId==='archive')archiveParanoia(dt);
-  if(chapter===8)mazeUpdate(dt);
+  if(chapter===8){mazeUpdate(dt);if(mode!=='play')return}
   if(chapter===5){
     const inH=roomId==='hallR'||roomId==='hallM';
     T.h.push([time,player.x,player.y]);while(T.h.length>2&&T.h[1][0]<time-1)T.h.shift();
@@ -6732,6 +6753,7 @@ function update(dt){
   for(const o of room().objs){
     if(!(o.act||o.door)||!visO(o))continue;
     const d=rdist(px,py,o);if(d>=36)continue;
+    if(typeof o.label==='function'&&!o.label())continue; // an opened cabinet can overlap its contents
     if(o.door&&!o.act&&o.lock&&o.lock()){if(d<lbd){ld=o;lbd=d}continue}
     if(d<bd){near=o;bd=d}
   }
@@ -7060,7 +7082,7 @@ function speak(cfg){
   noise(.35,.12,2500);
   let used=false;
   const tts=()=>{
-    if(used||!('speechSynthesis' in window))return;used=true;
+    if(id!==vq||used||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;used=true;
     let i=0;
     const next=()=>{
       if(id!==vq||i>=cfg.say.length)return;
@@ -7070,6 +7092,7 @@ function speak(cfg){
     };
     next();
   };
+  if(!cfg.file){tts();return}
   try{const a=new Audio(cfg.file);a.volume=vol;VA=a;a.onerror=tts;a.play().catch(tts)}catch(e){tts()}
 }
 let I={i:-1,t:null,full:'',pos:0};
@@ -7123,6 +7146,17 @@ function chapterPlate(){
 /* ===== AUTOSAVE V2: persist room, items and puzzle progress ===== */
 const SAVE_KEY='hm',SAVE_VERSION=2;
 let lastSaveJson='',autosaveClock=0;
+/* Delayed room events belong to the stage that scheduled them. A note or
+   menu can pause delivery, but quitting or restarting cancels it. */
+function afterPlay(fn,ms){
+  const stage=T;
+  function run(){
+    if(T!==stage)return;
+    if(mode==='play')fn();
+    else if(mode==='modal')setTimeout(run,150);
+  }
+  setTimeout(run,ms);
+}
 function snapshotGame(){
   if(!ROOMS[roomId])return null;
   return {
@@ -7146,22 +7180,34 @@ function saveGame(){
 }
 /* a reload can land between a solved puzzle and the timer or note that was about to pay it off: finish the job */
 function repairProgress(){
-  const TT=T,later=(f,ms)=>setTimeout(()=>{if(T===TT)f()},ms);
+  const later=afterPlay;
   if(chapter>=7)scrubC2Notes();
   if(chapter===2&&T.door||chapter===3&&T.tape||chapter===4&&T.done||chapter===5&&T.truth){later(stageEnd,2200);return}
+  if(chapter===3&&T.saw&&!T.flick)T.saw=false; // interrupted observation scene can be triggered again
   if(chapter===4){
     if(T.doorShut){T.doorShut=false;addNote('Round 6',ROUND6)}
     /* the seance used to switch this on too, which closed the sixth hiding place for good */
     if(T.sixth&&!notes.some(n=>n.title==='Round 6'))T.sixth=false;
     if(T.dollsDone&&!T.thud)later(afterFifth,1200);
     if(T.sqp===1)sqStartDemo(1800);
+    if(T.sqp===3&&!notes.some(n=>n.title==='Seance symbol'))addNote('Seance symbol',SQ_TEXT);
   }
   if(chapter===8){
+    /* Older saves could land between the last input and its reward animation. */
+    if(Array.isArray(T.ss)&&T.ss.length===4){
+      if(!Array.isArray(T.mc))T.mc=[0,0,0,0];
+      T.ss.forEach((on,k)=>{if(on)T.mc[k]=1});
+    }
+    if(!T.asm&&Array.isArray(T.asmP)&&T.asmP.length===4&&T.asmP.every(Boolean)&&
+      Array.isArray(T.asmN)&&T.asmN.length===6&&T.asmN.every(Boolean)){
+      T.asm=true;addNote('The Unwinder',UW2);
+    }
     const won=[T.p1,T.p2,T.p3,T.p4,T.p5,T.p6,T.cranked,T.p8,T.p9,T.p10];
     const pay=()=>{const i=won.findIndex((v,k)=>v&&!(T.parts||[])[k]);if(i<0)return;if(mode==='play')givePart(i);later(pay,900)};
     later(pay,1200);
   }
 }
+const validNote=n=>n&&typeof n.title==='string'&&typeof n.text==='string';
 function validSnapshot(d){
   return !!(d&&d.v===SAVE_VERSION&&Number.isInteger(d.c)&&d.c>=1&&d.c<=8&&
     typeof d.room==='string'&&Object.prototype.hasOwnProperty.call(ROOMS,d.room)&&
@@ -7169,7 +7215,7 @@ function validSnapshot(d){
     d.player.x>=32&&d.player.x<=608&&d.player.y>=64&&d.player.y<=352&&
     d.state&&typeof d.state==='object'&&!Array.isArray(d.state)&&
     d.stage&&typeof d.stage==='object'&&!Array.isArray(d.stage)&&
-    Array.isArray(d.n)&&Array.isArray(d.lit)&&Array.isArray(d.seq));
+    Array.isArray(d.n)&&d.n.every(validNote)&&Array.isArray(d.lit)&&Array.isArray(d.seq));
 }
 function restoreSnapshot(d){
   if(!validSnapshot(d))return false;
@@ -7194,9 +7240,9 @@ function restoreSnapshot(d){
     if(Number.isFinite(d.clock2.hour))C2CK.hour=d.clock2.hour;
     if(Number.isFinite(d.clock2.minute))C2CK.minute=d.clock2.minute;
   }
-  JB=Array.isArray(d.jb)?d.jb:null;
+  JB=Array.isArray(d.jb)?d.jb.filter(validNote):null;
   if(chapter===5){if(!Array.isArray(T.h))T.h=[];T.h.push([time,player.x,player.y])}
-  if(chapter===6||chapter===7)T.hide=0;
+  if(chapter>=6)T.hide=0;
   ghost.on=false;ghost.timer=GH.includes(roomId)?6:Infinity;
   invuln=2;fade=1;roomT=2.5;doorCool=.8;near=null;
   mode='play';initAudio();unstick();updateHUD();
@@ -7206,10 +7252,16 @@ function restoreSnapshot(d){
   return true;
 }
 function cpLabel(c){return c===8?'The Maze':c===7?'Cycle 02':'Stage '+c+': '+STN[c-1]}
+function readSave(){
+  const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+  if(Array.isArray(d?.n))d.n=d.n.filter(validNote);
+  if(Array.isArray(d?.jb))d.jb=d.jb.filter(validNote);
+  return d;
+}
 function refreshContinue(){
   let label='';
   try{
-    const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+    const d=readSave();
     if(validSnapshot(d))label=cpLabel(d.c)+(ROOMS[d.room].name?' — '+ROOMS[d.room].name:'');
     else if(d&&Number.isInteger(d.c)&&d.c>=2&&d.c<=8)label=cpLabel(d.c);
   }catch(e){}
@@ -7218,7 +7270,7 @@ function refreshContinue(){
   refreshTitleExtras();
 }
 function continueGame(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
+  let d=null;try{d=readSave()}catch(e){}
   if(validSnapshot(d)){
     ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
     restoreSnapshot(d);return;
@@ -7239,7 +7291,7 @@ function openMenu(){
 }
 function restartStage(){
   closeModal();$('over').classList.remove('on');
-  if(chapter===1)start(true);else if(chapter===7)startCycle2(!!T.wiped&&!T.jok);else if(chapter===8)startMaze(true);else{mode='play';beginStage(chapter)}
+  if(chapter===1)start(true);else if(chapter===7)startCycle2(!!T.wiped&&!T.jok,true);else if(chapter===8)startMaze(true);else{mode='play';beginStage(chapter)}
 }
 function quitToTitle(){
   saveGame();closeModal();['over','win'].forEach(i=>$(i).classList.remove('on'));$('msg').classList.remove('show');

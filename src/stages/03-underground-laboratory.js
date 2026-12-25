@@ -30,7 +30,7 @@ const STAGE3={
   observe:{name:'Observation Chamber',paint:PAINT.observe,lights:()=>[{x:320,y:50,r:140,a:.7}],objs:[
     {x:200,y:8,w:240,h:50,label:'Look through the window',
       act:()=>{if(T.flick){say('The operating table is empty. The straps are still warm.',4);return}if(T.saw)return;T.saw=true;say('Behind the glass, someone lies strapped to an operating table. They are not moving.',4);
-        setTimeout(()=>{lightsOut=.8;T.flick=true;sfx.scare();say('The lights flicker. When they return, the table is empty.',5)},2800)}},
+        afterPlay(()=>{T.flick=true;if(roomId!=='observe')return;lightsOut=.8;sfx.scare();say('The lights flicker. When they return, the table is empty.',5)},2800)}},
     {x:70,y:150,w:60,h:56,solid:true,label:'Open the tape locker',
       act:()=>{if(T.tape){say('The locker is empty. The tapes still play in your head.');return}openTapeLocker()}},
     D(586,170,22,60,'lab',70,210)]}

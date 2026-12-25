@@ -2,7 +2,7 @@
 const SIB=[['Edmund',1851],['Corvin',1857],['Aldric',1849],['Silas',1853]];
 const TN3='A torn note, pinned beside the doors:\n\nSome doors breathe. One steals the breath away.\nThe rest only pretend to.';
 const N4='Scratched into the floorboards:\n\nThree times you followed what burned.\nNow follow what remains.';
-const whisperCfg=()=>V('audio/whisper.mp3',.8,.55,0,100,[["Don't turn around.",.85]]);
+const whisperCfg=()=>V(null,.8,.55,0,100,[["Don't turn around.",.85]]);
 const cXs=()=>T.cor===2?[128,256,384,512]:[160,320,480];
 const cDoor=i=>({door:true,get x(){return (cXs()[i]||-99)-28+((T.off||[])[i]||0)},y:64,w:56,h:20,when:()=>i<cXs().length,
   lock:()=>!T.candle,lockMsg:'It is too dark to choose a door. Take the candle from the wall first.',fn:()=>corrPick2(i)});
@@ -54,8 +54,8 @@ function corrPick2(i){
     say(['You step through and find yourself back at the start. Was the corridor always this long?','The door opens onto the same corridor. Nothing has changed except you.','The door opens onto the same corridor. The doors seem to lean closer.','Darkness, and then the same corridor again.'][cor-1],4.5);
     sfx.bad();corrReset();return;
   }
-  if(cor===1){T.back=1.1;doorCool=3;sfx.door();say('The flame lies flat and bends backward, as though something on the other side is breathing toward you.',4);setTimeout(corrNext,1100);return}
-  if(cor===4){T.rl=1.3;doorCool=3;say('The candle relights by itself. For one breath. Then it is gone again.',3);setTimeout(corrNext,1350);return}
+  if(cor===1){T.back=1.1;doorCool=3;sfx.door();say('The flame lies flat and bends backward, as though something on the other side is breathing toward you.',4);afterPlay(corrNext,1100);return}
+  if(cor===4){T.rl=1.3;doorCool=3;say('The candle relights by itself. For one breath. Then it is gone again.',3);afterPlay(corrNext,1350);return}
   corrNext();
 }
 function examineCandle(){

@@ -38,7 +38,7 @@ function harness() {
       return controls.get(id);
     },
     refreshTitleExtras(){},updateHUD(){},scrubC2Notes(){state.scrubs=(state.scrubs||0)+1},initAudio(){},unstick(){},say(){},
-    calls:[],ROUND6:'six',setTimeout(f){state.timers.push(f)},timers:[],
+    calls:[],ROUND6:'six',SQ_TEXT:'symbol',UW2:'instructions',setTimeout(f){state.timers.push(f)},timers:[],
     addNote(title,text){state.notes.push({title,text})},
     stageEnd(){state.calls.push('stageEnd')},afterFifth(){state.calls.push('afterFifth')},
     sqStartDemo(){state.calls.push('seance')},givePart(i){state.calls.push('part'+i);(state.T.parts||=[])[i]=1},
@@ -160,4 +160,45 @@ test('a Cycle 02 or maze reload cleans old answers out of the journal',()=>{
   assert.equal(reloadWith(7,{}).scrubs,1);
   assert.equal(reloadWith(8,{}).scrubs,1);
   assert.equal(reloadWith(4,{}).scrubs,undefined);
+});
+
+test('Continue restores rewards saved between the final input and its animation',()=>{
+  const seance=reloadWith(4,{sqp:3});
+  assert.ok(seance.notes.some(n=>n.title==='Seance symbol'));
+  const relay=reloadWith(8,{ss:[1,0,1,1],mc:[1,0,1,0]});
+  assert.deepEqual(relay.T.mc,[1,0,1,1]);
+  const parts={asmP:[1,1,1,1],asmN:[1,1,1,1,1,1]};
+  const complete=reloadWith(8,parts);
+  assert.equal(complete.T.asm,true);
+  assert.ok(complete.notes.some(n=>n.title==='The Unwinder'));
+  assert.ok(!reloadWith(8,{...parts,asmN:[1,1,1,0,1,1]}).T.asm);
+});
+
+test('a malformed journal entry does not discard the room or other notes',()=>{
+  const h=harness();
+  h.state.notes.push(null,{title:42},{text:'no title'});
+  h.api.saveGame();h.api.continueGame();
+  assert.equal(h.state.roomId,'lab');
+  assert.equal(h.state.T.ink,true);
+  assert.deepEqual(h.state.notes,[{title:'Experiment log',text:'A + C'}]);
+});
+
+test('a delayed advance waits for Resume and is discarded if the stage was restarted',()=>{
+  for(const restart of [true,false]){
+    const h=harness();
+    h.state.T.tape=true;
+    h.api.saveGame();h.api.continueGame();
+    h.state.mode='modal';
+    h.state.timers.shift()();
+    assert.deepEqual(h.state.calls,[]);
+    if(restart)h.state.T={};
+    h.state.mode='play';h.state.timers.shift()();
+    assert.deepEqual(h.state.calls,restart?[]:['stageEnd']);
+  }
+});
+
+test('Continue releases a hidden player and lets an interrupted lab scene play again',()=>{
+  assert.equal(reloadWith(8,{hide:1,parts:[]}).T.hide,0);
+  assert.equal(reloadWith(3,{saw:true}).T.saw,false);
+  assert.equal(reloadWith(3,{saw:true,flick:true}).T.saw,true);
 });

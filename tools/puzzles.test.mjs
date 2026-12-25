@@ -123,3 +123,37 @@ test('elevator: every breach leaves time to cross from a standstill, at every st
   /* no breach so close to a landing that the cage would stop inside it */
   for (const z of m.EBR) for (const f of m.EZ) assert.ok(Math.abs(z - f) > m.ECAGE + m.EBZ + 40, 'breach at ' + z + ' crowds the landing at ' + f);
 });
+
+test('elevator: the initial animation frame keeps cable strain finite and responsive', () => {
+  const d = src('maze/10-elevator.js');
+  const state = { t:0, br:[] };
+  const step = new Function('ET','clamp','noise',slice(d, 'const ESEG=', 'function eHome()') +
+    'eAscReset(0); ET.br=[]; return eAscStep')(state,(v,lo,hi)=>Math.max(lo,Math.min(v,hi)),()=>{});
+  step(0,0);
+  assert.equal(state.strain,14);
+  step(.025,.025);
+  assert.ok(Number.isFinite(state.strain) && state.strain>14);
+});
+
+test('closing a solved puzzle pays once and its timer never closes the next panel',()=>{
+  const timers = [];
+  let rewards = 0;
+  const ui = src('core/01-ui-and-input-puzzles.js');
+  const app = new Function('setTimeout', `
+    let mode='play', modal=null;
+    const keys={}, $=()=>({classList:{add(){},remove(){}}}), saveGame=()=>{};
+    ${slice(ui,'function openModal(', 'function showNote(')}
+    return {openModal,finishModal,closeModal,current:()=>modal?.id};
+  `)(f=>timers.push(f));
+  app.openModal('lock');
+  app.finishModal(()=>rewards++,700);
+  app.closeModal();
+  app.openModal('lock');
+  timers.shift()();
+  assert.equal(app.current(),'lock');
+  assert.equal(rewards,1);
+  app.finishModal(()=>rewards++,700);
+  timers.shift()();
+  assert.equal(app.current(),undefined);
+  assert.equal(rewards,2);
+});

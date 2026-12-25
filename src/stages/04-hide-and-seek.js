@@ -44,7 +44,7 @@ function afterFifth(){
 function sixthScare(){
   const TT=T;T.sixth=true;T.obj=null;updateHUD();say('"There you are."',3);
   setTimeout(()=>{if(T!==TT)return;thud();sfx.door();shake=1;lightsOut=3.6;T.doorShut=true},1300);
-  setTimeout(()=>{if(T!==TT)return;speak(V('audio/child.mp3',1,1.9,0,100,[["Found you.",.9]]));say('"Found you."',3)},2900);
+  setTimeout(()=>{if(T!==TT)return;speak(V(null,1,1.9,0,100,[["Found you.",.9]]));say('"Found you."',3)},2900);
   setTimeout(()=>{if(T!==TT)return;T.doorShut=false;addNote('Round 6',ROUND6);say('The lights return. The door is open. The five dolls sit exactly where they were. On the shelf there is now a sixth space, and it is empty.',8)},5000);
 }
 ROOMS.playroom.objs.push({x:540,y:100,w:44,h:76,solid:true,label:'Look in the mirror',

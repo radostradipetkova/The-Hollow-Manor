@@ -50,7 +50,7 @@ function openSealCode(title,target,ok,intro){
     s.appendChild(inp);row.appendChild(s);
   });
   openModal('sealCode',c=>{if(c==='Escape')closeSeal();else if(c==='Enter')trySealCode()});
-  setTimeout(()=>{const f=row.querySelector('input');if(f)f.focus()},50);
+  modalDelay(()=>{const f=row.querySelector('input');if(f)f.focus()},50);
 }
 function trySealCode(){
   if(!sealCfg||sealCfg.busy)return;
@@ -59,10 +59,10 @@ function trySealCode(){
   if(code===sealCfg.target){
     sealCfg.busy=true;ins.forEach(x=>x.disabled=true);$('sealMsg').textContent='The seals drink the numbers in.';
     seals.forEach((s,i)=>setTimeout(()=>{s.classList.add('lit');sfx.light()},i*260));
-    setTimeout(()=>{const f=sealCfg.ok;closeSeal();f()},seals.length*260+700);return}
+    finishModal(sealCfg.ok,seals.length*260+700);return}
   sfx.bad();row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake');
   seals.forEach(s=>s.classList.add('bad'));setTimeout(()=>seals.forEach(s=>s.classList.remove('bad')),700);
-  $('sealMsg').textContent='The symbols flare red, then go dark. Nothing moves.';setTimeout(()=>{ins.forEach(x=>x.value='');ins[0].focus()},450);
+  $('sealMsg').textContent='The symbols flare red, then go dark. Nothing moves.';ins.forEach(x=>x.value='');ins[0].focus();
 }
 const STAGE6={
   core:{name:'The Heart of the Manor',paint:PAINT.core,lights:()=>[{x:320,y:100,r:210,a:.55}],objs:[

@@ -3,14 +3,14 @@ function start(skip){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
   if(modal){$(modal.id).classList.remove('on')}
   try{localStorage.removeItem(SAVE_KEY)}catch(e){}
-  lastSaveJson='';reset();initAudio();
+  lastSaveJson='';JB=null;reset();initAudio();
   if(skip===true){beginPlay();return}
   runIntro();
 }
 function beginPlay(){mode='play';fade=1;chapterPlate();say('The front door slammed behind you and the bolt slid home. There must be another way out.',6);saveGame()}
 function changeRoom(to,sx,sy){
-  sfx.door();roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;setTimeout(()=>{say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
-  ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;
+  sfx.door();near=null;roomId=to;if(to==='whisper')T.heard=true;if(to==='playroom')T.playIn=true;if(to==='seance')T.seIn=true;if(to==='archive'&&T.port&&T.heard&&!T.face){T.face=true;afterPlay(()=>{if(roomId!=='archive')return;say('A sixth portrait hangs among the Vanes. The face in the frame is yours.',6);sfx.scare();lightsOut=.4},700)}player.x=sx;player.y=sy;unstick();fade=1;roomT=2.5;arrive();
+  ghost.on=false;ghost.timer=GH.includes(to)?5:Infinity;doorCool=.6;updateHUD();
   if(to==='foyer')say('The hall is quiet. Nothing has ever followed you here.',3);
   saveGame();
 }
@@ -29,7 +29,7 @@ function spawnGhost(nearP){
   }
 }
 function caught(){
-  hearts--;updateHUD();invuln=2.5;shake=.7;flash=1;sfx.scare();ghost.on=false;
+  near=null;hearts--;updateHUD();invuln=2.5;shake=.7;flash=1;sfx.scare();ghost.on=false;
   if(hearts<=0){mode='over';$('over').classList.add('on');return}
   roomId=chapter===1?'foyer':chapter===5?'hallR':chapter===6?'core':chapter===7?'foyer2':chapter===8?'m0':'archive';player.x=320;player.y=250;unstick();fade=1;roomT=2.5;ghost.timer=chapter===6?6:Infinity;T.hide=0;
   say('You wake on the cold floor, heart hammering. It cannot follow you here.',5);
@@ -83,6 +83,7 @@ function doorLabel(o){
 function labelOf(o){if(o&&o.door&&!o.act)return doorLabel(o);return typeof o.label==='function'?o.label():(o.label||'Examine')}
 
 function update(dt){
+  if(mode==='modal'&&['menu','journal','note'].includes(modal.id))return;
   time+=dt;
   if(mode==='end'){E.t+=dt;if(E.t>E.len){clearInterval(E.mus);flashEnd(E.kind)}}
   if(mode==='reveal')revealTick(dt);
@@ -101,7 +102,7 @@ function update(dt){
   if(T.lure>0)T.lure-=dt;
   if(chapter===2&&roomId==='corr')corrUpdate(dt);
   if(chapter===2&&roomId==='archive')archiveParanoia(dt);
-  if(chapter===8)mazeUpdate(dt);
+  if(chapter===8){mazeUpdate(dt);if(mode!=='play')return}
   if(chapter===5){
     const inH=roomId==='hallR'||roomId==='hallM';
     T.h.push([time,player.x,player.y]);while(T.h.length>2&&T.h[1][0]<time-1)T.h.shift();
@@ -131,6 +132,7 @@ function update(dt){
   for(const o of room().objs){
     if(!(o.act||o.door)||!visO(o))continue;
     const d=rdist(px,py,o);if(d>=36)continue;
+    if(typeof o.label==='function'&&!o.label())continue; // an opened cabinet can overlap its contents
     if(o.door&&!o.act&&o.lock&&o.lock()){if(d<lbd){ld=o;lbd=d}continue}
     if(d<bd){near=o;bd=d}
   }

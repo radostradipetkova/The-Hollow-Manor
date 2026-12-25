@@ -18,7 +18,8 @@ function sqHolder(i){
     if(q[q.length-1]!==SQ_SEQ[q.length-1]){sfx.bad();say('The flames flare back to life. Not that order. Watch again.',4);sqStartDemo(1200);return}
     if(q.length===SQ_SEQ.length){
       T.sqp=3;heal();sfx.scare();lightsOut=.5;say('"There are still six of us."',8);
-      setTimeout(()=>{addNote('Seance symbol',SQ_TEXT);showNote('The Unfinished Seance',SQ_TEXT)},1600);
+      T.fl=SQ_POS.map((_,k)=>k===SQ_LAST?1:0);addNote('Seance symbol',SQ_TEXT);
+      afterPlay(()=>showNote('The Unfinished Seance',SQ_TEXT),1600);
     }
     return;
   }

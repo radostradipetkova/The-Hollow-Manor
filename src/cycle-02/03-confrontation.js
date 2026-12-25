@@ -62,10 +62,10 @@ ROOMS.heart2={name:'The Heart, Again',paint:PAINT.heart2,lights:()=>[{x:320,y:11
 /* hiding places and distractions for the ghosts that are back in the library and dining room */
 ROOMS.library2.objs.push(lockerO(44,250),lureO(500,110,'Ring the desk bell','A bell rings from the far corner. The thing drifts toward the sound.'));
 ROOMS.dining2.objs.push(lockerO(44,240),lureO(520,260,'Knock over the tea set','Porcelain shatters across the floor. The thing glides toward the noise.'));
-function startCycle2(wiped){wiped=wiped===true;
+function startCycle2(wiped,retry=false){wiped=wiped===true;
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
-  if(wiped){JB=notes.length?notes.slice():(JB||[]);try{localStorage.setItem('hmJB',JSON.stringify(JB))}catch(e){}}
-  let nn=wiped?[]:notes;try{const d=JSON.parse(localStorage.getItem('hmCP'));if(!wiped&&d&&Array.isArray(d.n)&&!nn.length)nn=d.n}catch(e){}
+  if(wiped&&!retry){JB=notes.slice();try{localStorage.setItem('hmJB',JSON.stringify(JB))}catch(e){}}
+  let nn=wiped&&!retry?[]:notes;try{const d=JSON.parse(localStorage.getItem('hmCP'));if(!wiped&&d&&Array.isArray(d.n)&&!nn.length)nn=d.n.filter(validNote)}catch(e){}
   reset();notes=nn;scrubC2Notes();chapter=7;T={wiped,jok:!wiped};mode='play';initAudio();roomId='foyer2';player.x=320;player.y=300;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;updateHUD();chapterPlate();
   say(wiped?'You are back in the entrance hall. Your journal is gone, and your head feels strangely empty, like a room someone has cleared. Something here must remember for you.':'You are back in the entrance hall. The portraits are still there. The library, the dining room. But something is different.',9);

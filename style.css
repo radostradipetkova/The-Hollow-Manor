@@ -35,9 +35,9 @@ button,input,select{font-family:inherit}
 #hearts .smoke{animation:smoke 2.4s ease-out 1 both}
 @keyframes candle{0%{transform:scale(1,1) skewX(-2deg)}40%{transform:scale(.94,1.09) skewX(3deg)}70%{transform:scale(1.04,.95)}100%{transform:scale(.97,1.05) skewX(-4deg)}}
 @keyframes smoke{from{opacity:.9;transform:translateY(5px)}to{opacity:.25;transform:none}}
-#inv{display:flex;gap:6px 12px;flex-wrap:wrap;flex:1;align-items:center;min-width:0}
+#inv{display:flex;gap:6px 12px;overflow-x:auto;scrollbar-width:thin;flex:1;align-items:center;min-width:0}
 /* luggage tags, tied on with string */
-.tag{position:relative;max-width:min(34em,100%);padding:3px 12px 3px 25px;color:var(--paper-ink);font:15px/1.25 var(--serif);background:var(--tx-card) #b9a778;
+.tag{position:relative;flex:none;white-space:nowrap;padding:3px 12px 3px 25px;color:var(--paper-ink);font:15px/1.25 var(--serif);background:var(--tx-card) #b9a778;
   clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 68%,0 32%);animation:tagIn .45s ease-out}
 .tag::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#1a120a;box-shadow:0 0 0 2px #9b6f35}
 @keyframes tagIn{from{transform:translateY(-8px) rotate(-4deg);opacity:0}}
@@ -264,7 +264,7 @@ body[data-mode=modal] :is(#msg,#toast){opacity:0}
 .sjbox .sjslip{font-size:15px;padding:7px 10px}
 
 /* ---------- voicemail, memory and ending cards ---------- */
-#intro{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:center;padding:7vh max(8vw,24px);cursor:pointer;background:linear-gradient(90deg,rgba(4,3,3,.96) 25%,rgba(4,3,3,.74) 70%,rgba(4,3,3,.45))}
+#intro{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;overflow-y:auto;padding:7vh max(8vw,24px);cursor:pointer;background:linear-gradient(90deg,rgba(4,3,3,.96) 25%,rgba(4,3,3,.74) 70%,rgba(4,3,3,.45))}
 #intro.black{background:#040303}
 #iHead{margin-bottom:1.1em;font:700 clamp(13px,1.5vw,18px) var(--type);color:#c98b4e}
 #iHead::before{content:"";display:inline-block;width:.62em;height:.62em;margin-right:.7em;border-radius:50%;background:#c4391f;animation:rec 1.5s steps(2) infinite}
@@ -293,24 +293,12 @@ body:not([data-chapter="3"]) [data-tap=KeyR]{display:none}
   #app{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 2vh)}
   body:not([data-mode=play]) #touch{visibility:hidden}
 }
-@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
-  :root{--vw:min(100vw - 230px,(100dvh - 40px)*1.6667)}
-  #app{padding-top:0;justify-content:center}
-  #hud{min-height:38px;padding:0 0 2px;flex-wrap:nowrap}
-  #hearts svg{height:28px;width:13px}#stageName{font-size:14px}.hb{font-size:15px;min-height:36px;padding:0 7px}.hb kbd{display:none}
-  .tag{font-size:13px;white-space:nowrap}#inv{flex-wrap:nowrap;overflow:hidden}
-  .dpad{grid-template-columns:44px 30px 44px;grid-template-rows:44px 30px 44px;gap:0}.dpad button{width:44px;height:44px;place-self:center;padding:0}
-  .tcol{gap:10px}.trow{flex-wrap:wrap;justify-content:flex-end;width:104px}.tb.sm{width:46px;height:46px}.tb.big{width:78px;height:78px}
-  #touch{padding:0 max(6px,env(safe-area-inset-left))}
-  #msg{padding:34px 5% 10px;font-size:15px}
-}
-
 /* ---------- narrow windows ---------- */
 @media(max-width:700px){
-  #hud{flex-wrap:wrap;padding:2px 12px 8px}
+  #hud{flex-wrap:wrap;padding:2px 12px 8px;gap:4px 8px}
   #inv{order:3;flex-basis:100%;min-height:26px}
-  .hud-l{flex:1}.hb kbd{display:none}.hb{padding:0 8px}
-  #stageName{font-size:15px}
+  .hud-l{flex:1;min-width:0;gap:6px}.hb kbd{display:none}.hb{font-size:15px;padding:0 6px}
+  #stageName{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tcard{width:auto;margin:0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));justify-content:flex-end;gap:16px;background:linear-gradient(transparent 20%,rgba(4,5,7,.88) 62%)}
   #title h1{font-size:clamp(54px,19vw,96px)}
   body:is([data-mode=title],[data-mode=intro]) #view>canvas{object-position:60% 50%}
@@ -345,6 +333,46 @@ body:not([data-chapter="3"]) [data-tap=KeyR]{display:none}
   .card.plain .stack{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px}.card.plain{max-width:640px}
   .tcard{width:56vw;gap:8px;padding:12px 0}#title h1{font-size:52px;max-width:none}#title .lede{font-size:15px}#title .keys{display:none}
 }
+
+
+@media(min-width:1000px) and (min-height:700px) and (pointer:fine){
+  #inv{flex-wrap:wrap;overflow:visible}
+  .tag{max-width:100%;white-space:normal}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #intro{padding-block:12px}
+  #iHead,#iWave{margin-bottom:8px}
+  #iWave{height:28px;flex-shrink:0}
+  #iBody{font-size:clamp(17px,5dvh,23px);line-height:1.26;min-height:0;flex-shrink:0}
+  #iFoot{position:static;margin-top:12px;font-size:13px}
+  .side{flex-wrap:nowrap;gap:12px}
+  .side>div{flex:1;min-width:0}
+  .dial{width:min(44vw,75dvh)}
+  .card.plain .stack{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+  .btn{font-size:15px;padding:4px 8px}
+  .row{gap:4px}
+  #sealCode .thing{padding:10px}
+  .seals{gap:8px}.seal-glyph,.seal input{width:min(11vw,72px)}
+  #sortj .sjbox{min-width:0;min-height:54px;padding:6px}
+  #sortj .sjlist{min-height:20px}
+  #sortj .sjslip{font-size:14px;padding:6px}
+  #logform .card.lf{padding:10px 18px}
+  .lf h2{margin:4px 0 0;font-size:22px}
+  .lf-row,.lf-ex summary{padding:1px 0}
+  .lf-ex,.lf-btn{margin:4px 0}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  :root{--vw:min(100vw - 250px,(100dvh - 46px)*1.6667)}
+  #app{padding-top:0;justify-content:center}
+  #hud{position:relative;left:50%;transform:translateX(-50%);width:calc(100vw - 32px);min-height:44px;padding:0;gap:8px;flex-wrap:nowrap}
+  #hearts svg{height:28px;width:13px}#stageName{font-size:14px}.hb{font-size:15px;min-height:44px;padding:0 7px}.hb kbd{display:none}
+  .hud-l{flex:none}.tag{font-size:13px}#inv{order:0;flex:1}
+  .dpad{grid-template-columns:44px 30px 44px;grid-template-rows:44px 30px 44px;gap:0}.dpad button{width:44px;height:44px;place-self:center;padding:0}
+  .tcol{gap:10px}.trow{flex-wrap:wrap;justify-content:flex-end;width:104px}.tb.sm{width:46px;height:46px}.tb.big{width:78px;height:78px}
+  #touch{padding:0 max(6px,env(safe-area-inset-left))}
+  #msg{padding:34px 5% 10px;font-size:15px}
+}
+
 /* reduced effects: the player's switch, and the system setting by default */
 body.calm *,body.calm *::before{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
 body.calm #plate.on{animation-duration:3.6s!important}

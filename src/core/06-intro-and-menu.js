@@ -24,7 +24,7 @@ function speak(cfg){
   noise(.35,.12,2500);
   let used=false;
   const tts=()=>{
-    if(used||!('speechSynthesis' in window))return;used=true;
+    if(id!==vq||used||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;used=true;
     let i=0;
     const next=()=>{
       if(id!==vq||i>=cfg.say.length)return;
@@ -34,6 +34,7 @@ function speak(cfg){
     };
     next();
   };
+  if(!cfg.file){tts();return}
   try{const a=new Audio(cfg.file);a.volume=vol;VA=a;a.onerror=tts;a.play().catch(tts)}catch(e){tts()}
 }
 let I={i:-1,t:null,full:'',pos:0};
@@ -87,6 +88,17 @@ function chapterPlate(){
 /* ===== AUTOSAVE V2: persist room, items and puzzle progress ===== */
 const SAVE_KEY='hm',SAVE_VERSION=2;
 let lastSaveJson='',autosaveClock=0;
+/* Delayed room events belong to the stage that scheduled them. A note or
+   menu can pause delivery, but quitting or restarting cancels it. */
+function afterPlay(fn,ms){
+  const stage=T;
+  function run(){
+    if(T!==stage)return;
+    if(mode==='play')fn();
+    else if(mode==='modal')setTimeout(run,150);
+  }
+  setTimeout(run,ms);
+}
 function snapshotGame(){
   if(!ROOMS[roomId])return null;
   return {
@@ -110,22 +122,34 @@ function saveGame(){
 }
 /* a reload can land between a solved puzzle and the timer or note that was about to pay it off: finish the job */
 function repairProgress(){
-  const TT=T,later=(f,ms)=>setTimeout(()=>{if(T===TT)f()},ms);
+  const later=afterPlay;
   if(chapter>=7)scrubC2Notes();
   if(chapter===2&&T.door||chapter===3&&T.tape||chapter===4&&T.done||chapter===5&&T.truth){later(stageEnd,2200);return}
+  if(chapter===3&&T.saw&&!T.flick)T.saw=false; // interrupted observation scene can be triggered again
   if(chapter===4){
     if(T.doorShut){T.doorShut=false;addNote('Round 6',ROUND6)}
     /* the seance used to switch this on too, which closed the sixth hiding place for good */
     if(T.sixth&&!notes.some(n=>n.title==='Round 6'))T.sixth=false;
     if(T.dollsDone&&!T.thud)later(afterFifth,1200);
     if(T.sqp===1)sqStartDemo(1800);
+    if(T.sqp===3&&!notes.some(n=>n.title==='Seance symbol'))addNote('Seance symbol',SQ_TEXT);
   }
   if(chapter===8){
+    /* Older saves could land between the last input and its reward animation. */
+    if(Array.isArray(T.ss)&&T.ss.length===4){
+      if(!Array.isArray(T.mc))T.mc=[0,0,0,0];
+      T.ss.forEach((on,k)=>{if(on)T.mc[k]=1});
+    }
+    if(!T.asm&&Array.isArray(T.asmP)&&T.asmP.length===4&&T.asmP.every(Boolean)&&
+      Array.isArray(T.asmN)&&T.asmN.length===6&&T.asmN.every(Boolean)){
+      T.asm=true;addNote('The Unwinder',UW2);
+    }
     const won=[T.p1,T.p2,T.p3,T.p4,T.p5,T.p6,T.cranked,T.p8,T.p9,T.p10];
     const pay=()=>{const i=won.findIndex((v,k)=>v&&!(T.parts||[])[k]);if(i<0)return;if(mode==='play')givePart(i);later(pay,900)};
     later(pay,1200);
   }
 }
+const validNote=n=>n&&typeof n.title==='string'&&typeof n.text==='string';
 function validSnapshot(d){
   return !!(d&&d.v===SAVE_VERSION&&Number.isInteger(d.c)&&d.c>=1&&d.c<=8&&
     typeof d.room==='string'&&Object.prototype.hasOwnProperty.call(ROOMS,d.room)&&
@@ -133,7 +157,7 @@ function validSnapshot(d){
     d.player.x>=32&&d.player.x<=608&&d.player.y>=64&&d.player.y<=352&&
     d.state&&typeof d.state==='object'&&!Array.isArray(d.state)&&
     d.stage&&typeof d.stage==='object'&&!Array.isArray(d.stage)&&
-    Array.isArray(d.n)&&Array.isArray(d.lit)&&Array.isArray(d.seq));
+    Array.isArray(d.n)&&d.n.every(validNote)&&Array.isArray(d.lit)&&Array.isArray(d.seq));
 }
 function restoreSnapshot(d){
   if(!validSnapshot(d))return false;
@@ -158,9 +182,9 @@ function restoreSnapshot(d){
     if(Number.isFinite(d.clock2.hour))C2CK.hour=d.clock2.hour;
     if(Number.isFinite(d.clock2.minute))C2CK.minute=d.clock2.minute;
   }
-  JB=Array.isArray(d.jb)?d.jb:null;
+  JB=Array.isArray(d.jb)?d.jb.filter(validNote):null;
   if(chapter===5){if(!Array.isArray(T.h))T.h=[];T.h.push([time,player.x,player.y])}
-  if(chapter===6||chapter===7)T.hide=0;
+  if(chapter>=6)T.hide=0;
   ghost.on=false;ghost.timer=GH.includes(roomId)?6:Infinity;
   invuln=2;fade=1;roomT=2.5;doorCool=.8;near=null;
   mode='play';initAudio();unstick();updateHUD();
@@ -170,10 +194,16 @@ function restoreSnapshot(d){
   return true;
 }
 function cpLabel(c){return c===8?'The Maze':c===7?'Cycle 02':'Stage '+c+': '+STN[c-1]}
+function readSave(){
+  const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+  if(Array.isArray(d?.n))d.n=d.n.filter(validNote);
+  if(Array.isArray(d?.jb))d.jb=d.jb.filter(validNote);
+  return d;
+}
 function refreshContinue(){
   let label='';
   try{
-    const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+    const d=readSave();
     if(validSnapshot(d))label=cpLabel(d.c)+(ROOMS[d.room].name?' — '+ROOMS[d.room].name:'');
     else if(d&&Number.isInteger(d.c)&&d.c>=2&&d.c<=8)label=cpLabel(d.c);
   }catch(e){}
@@ -182,7 +212,7 @@ function refreshContinue(){
   refreshTitleExtras();
 }
 function continueGame(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
+  let d=null;try{d=readSave()}catch(e){}
   if(validSnapshot(d)){
     ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
     restoreSnapshot(d);return;
@@ -203,7 +233,7 @@ function openMenu(){
 }
 function restartStage(){
   closeModal();$('over').classList.remove('on');
-  if(chapter===1)start(true);else if(chapter===7)startCycle2(!!T.wiped&&!T.jok);else if(chapter===8)startMaze(true);else{mode='play';beginStage(chapter)}
+  if(chapter===1)start(true);else if(chapter===7)startCycle2(!!T.wiped&&!T.jok,true);else if(chapter===8)startMaze(true);else{mode='play';beginStage(chapter)}
 }
 function quitToTitle(){
   saveGame();closeModal();['over','win'].forEach(i=>$(i).classList.remove('on'));$('msg').classList.remove('show');
