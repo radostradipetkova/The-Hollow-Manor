@@ -30,9 +30,18 @@ PMORE.archive={back(c,k){for(let i=0;i<5;i++){const up=T.sel===i;
 /* ----- stage 3 ----- */
 const brkOn=i=>()=>!!(T.power||(T.bs||[]).includes(i+1));
 PSTATE.lab={k0:brkOn(0),k1:brkOn(1),k2:brkOn(2),k3:brkOn(3)};
+/* Corked glass and a ruled paper label, in the same light as the room. */
+function paintBottle(c,k,i,x,y){
+  const letter='ABC'[i];
+  piece(c,k,'b'+letter,x-BPOS0[i][0],y-BPOS0[i][1],'lab');
+  c.save();c.translate(x+8,y+27.5);
+  for(const dy of [-3.3,3.5])line(c,[[-5,dy-.7],[0,dy],[5,dy-.7]],k?'#55341e':'#160f09',.45);
+  txt(c,letter,0,2.5,8,k?'#201309':'#080603',F_OLD);
+  c.restore();
+}
 PMORE.lab={back(c,k){
   for(let i=0;i<4;i++){letters(c,k,i+1,246+i*44,57,8.5,'#c3b48a',F_OLD,.35);if(brkOn(i)())rglow(c,257+i*44,22,9,'127,227,160',.5)}
-  ROOMS.lab.objs.forEach(o=>{const t=labelOf(o),i=/^Pick up bottle/.test(t)?'ABC'.indexOf(t.slice(-1)):-1;if(i>=0&&visO(o)){piece(c,k,'b'+'ABC'[i],o.x-BPOS0[i][0],o.y-BPOS0[i][1]);letters(c,k,'ABC'[i],o.x+8,o.y+26,9,'#1d130a',F_OLD,.6)}});
+  ROOMS.lab.objs.forEach(o=>{const t=labelOf(o),i=/^Pick up bottle/.test(t)?'ABC'.indexOf(t.slice(-1)):-1;if(i>=0&&visO(o))paintBottle(c,k,i,o.x,o.y)});
   if(T.ink&&redMode){c.save();c.shadowColor='#ff7a5a';c.shadowBlur=8;txt(c,'3  1  4  2',470,37,21,'#ffb09a');c.restore()}else if(T.ink)letters(c,k,'· · · ·',470,36,18,'rgba(130,170,230,.5)');
   const m=T.mix||[];if(m.length||T.ink){ /* what is in the beaker */
     const cs=T.ink?[[58,92,142]]:m.map(q=>hexRgb(BOT[q].c)),q=j=>Math.round(cs.reduce((a,v)=>a+v[j],0)/cs.length*(k?.75:.3)),h=T.ink?10:4+m.length*4,x=337,y=177.5,col=q(0)+','+q(1)+','+q(2);
