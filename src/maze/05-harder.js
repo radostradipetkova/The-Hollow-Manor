@@ -188,25 +188,32 @@ function gardenUpdate(){
 /* a soft light over each pot and the notes, so the flowers can be told apart in the dark */
 {const L=ROOMS.m6.lights;ROOMS.m6.lights=()=>[...L(),...GDN.map(([,x])=>({x,y:118,r:52,a:.32})),{x:240,y:40,r:46,a:.3}]}
 PSTATE.m6={cmp1:()=>!T.p6&&!!T.gdone&&GOPEN>0&&time-GOPEN>.8&&time-GOPEN<1.9,cmp2:()=>!T.p6&&!!T.gdone&&!(GOPEN>0&&time-GOPEN<1.9),cmp3:()=>!!T.p6};
+/* Growth frames include the floor. Paint them behind her, then let only the
+   plant silhouettes hide her when she walks behind a pot. */
+GDN.forEach(([name],k)=>{
+  for(let stage=1;stage<=4;stage++)PSTATE.m6[name+stage]=mask=>mask&&gStage(k)===stage;
+});
 PMORE.m6={
-  back(c,k){ /* the engraved plaques, and the note's faded writing */
-    GDN.forEach(([name,x])=>letters(c,k,name.toUpperCase(),x,168.4,7,'#1c1206',F_OLD,.7));
-    c.save();c.globalAlpha=k?.55:.25;for(let i=0;i<7;i++){const y=17+i*5.5,w=i===0?40:56-(i*7)%17;line(c,[[214,y],[214+w,y+.4]],'#3a2a18',.6)}c.restore()},
-  figs:()=>{
-    const out=(T.can||0)>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[];
+  back(c,K){
     GDN.forEach(([name,x,need,sy,sw],k)=>{
-      const s=gStage(k),bl=GBLOOM[k]&&time-GBLOOM[k]<.9?(time-GBLOOM[k])/.9:1,dr=!GDROWN[k]||time-GDROWN[k]<1.6?1:Math.max(0,1-(time-GDROWN[k]-1.6)/.5);
-      let from=null;if(s===3&&bl<1)from=GPOUR&&GPOUR.k===k?GPOUR.from:2;
-      const lastDrown=s===0&&GDROWN[k]&&dr>0;
-      if(!s&&!lastDrown&&!gw()[k])return;
-      out.push([150,x,(c,K)=>{
-        if(lastDrown){c.globalAlpha=dr;piece(c,K,name+'4');c.globalAlpha=1;return}
-        if(from){if(from>0)piece(c,K,name+from);c.globalAlpha=bl;piece(c,K,name+'3');c.globalAlpha=1}
-        else if(s>0)piece(c,K,name+s);
-        if(gw()[k]>0&&s<3){c.save();c.globalAlpha=Math.min(.35,.12+gw()[k]*.06);oval(c,x,140-sy,sw,sw*.45,'#050302');c.restore()}
-      }]);
+      const s=gStage(k),wet=gw()[k],elapsed=time-GDROWN[k];
+      c.save();
+      if(!s&&GDROWN[k]&&elapsed<2.1){
+        c.globalAlpha=clamp(1-(elapsed-1.6)/.5,0,1);piece(c,K,name+'4');
+      }else if(s){
+        if(s===3&&GBLOOM[k]&&time-GBLOOM[k]<.9){
+          const from=GPOUR&&GPOUR.k===k?GPOUR.from:2;
+          if(from>0)piece(c,K,name+from);
+          c.globalAlpha=(time-GBLOOM[k])/.9;
+        }
+        piece(c,K,name+s);
+        if(wet&&s<3){c.globalAlpha=Math.min(.35,.12+wet*.06);oval(c,x,140-sy,sw,sw*.45,'#050302')}
+      }
+      c.restore();
+      letters(c,K,name.toUpperCase(),x,168.4,7,'#1c1206',F_OLD,.7);
     });
-    return out},
+    c.save();c.globalAlpha=K?.55:.25;for(let i=0;i<7;i++){const y=17+i*5.5,w=i===0?40:56-(i*7)%17;line(c,[[214,y],[214+w,y+.4]],'#3a2a18',.6)}c.restore()},
+  figs:()=>T.can>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[],
   over(c){
     /* water from the can into the pot */
     if(GPOUR&&time-GPOUR.t<.6){const t=(time-GPOUR.t)/.6,[,x,,sy]=GDN[GPOUR.k],hx=player.x+(player.x<x?8:-8),hy=player.y-30,tx=x,ty=140-sy-4,a=Math.sin(Math.min(1,t*1.4)*Math.PI);

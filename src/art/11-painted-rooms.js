@@ -21,6 +21,7 @@ let paintAt='';
 function paintNear(){
   if(paintAt===roomId)return;paintAt=roomId;
   const near=new Set([roomId,...((ROOMS[roomId]||{objs:[]}).objs.map(o=>o.to).filter(Boolean))]);
+  if(chapter===3&&T.held!=null)near.add('lab'); /* carried glass uses the lab sheets */
   for(const id in PIMG)if(!near.has(id)){for(const n of PAINTED[id].f)PIMG[id][n].removeAttribute('src');delete PIMG[id]} /* phones are short of memory */
   paintLoad(roomId);const go=()=>{if(paintAt===roomId)near.forEach(paintLoad)};if(PIMG[roomId]&&PIMG[roomId].left)setTimeout(go,400);else go();
 }
@@ -49,10 +50,10 @@ function standing(c,y,x,fn,tint){
   g.save();fn(g);g.restore();
   if(tint){g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(X,Y,200,220)}
   g.globalCompositeOperation='destination-out';
-  for(const m of PAINTED[roomId].m)if(m[0]>y&&m[1]<X+200&&m[1]+m[3]>X&&m[2]<Y+220&&m[2]+m[4]>Y&&(!m[7]||pieceOn(m[7])))g.drawImage(PIMG[roomId].mask,m[5],m[6],m[3]*2,m[4]*2,m[1],m[2],m[3],m[4]);
+  for(const m of PAINTED[roomId].m)if(m[0]>y&&m[1]<X+200&&m[1]+m[3]>X&&m[2]<Y+220&&m[2]+m[4]>Y&&(!m[7]||pieceOn(m[7],true)))g.drawImage(PIMG[roomId].mask,m[5],m[6],m[3]*2,m[4]*2,m[1],m[2],m[3],m[4]);
   c.drawImage(FIG,X,Y,200,220);
 }
-const pieceOn=n=>{const f=(PSTATE[roomId]||{})[n];return !!(f&&f())};
+const pieceOn=(n,mask=false)=>{const f=(PSTATE[roomId]||{})[n];return !!(f&&f(mask))};
 /* k: 0 the night painting, 1 the lantern painting */
 function paintBack(c,k){
   const r=PIMG[roomId],t=k?'lit':'night',v=!k&&PVAR[roomId]&&PVAR[roomId]();
@@ -65,7 +66,7 @@ function paintBack(c,k){
   chalkMarks(c,k);
 }
 /* draw a cut-out piece; x,y move it from where it was painted */
-function piece(c,k,n,x=0,y=0){const s=PAINTED[roomId].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[roomId]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}
+function piece(c,k,n,x=0,y=0,id=roomId){const s=PAINTED[id].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[id]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}
 /* engraved or chalked lettering, dim by night */
 function letters(c,k,t,x,y,size,col,font,night=.3){c.save();c.globalAlpha=k?1:night;txt(c,t,x,y,size,col,font);c.restore()}
 const liveObj=o=>{const L=LIVE[roomId];if(!L||!o.draw||!visO(o))return false;const t=typeof o.label==='function'?o.label():o.label||'';return L.test?L.test(t):L(o,t)};
@@ -79,7 +80,7 @@ function drawPaintedRoom(){
   if(PMORE[roomId]&&PMORE[roomId].figs)figs.push(...PMORE[roomId].figs());
   if(!T.hide){
     const p=player,x=Math.round(p.x*2)/2,y=Math.round(p.y*2)/2,hurt=invuln>0&&!OPT.calm&&Math.sin(time*26)>.55?.6:1;
-    figs.push([p.y,x,(g,k)=>{g.globalAlpha=hurt;if(!k)herShade(g,x,y);heroine(g,k?'heroine-lamp':'heroine-amb',x,y,p.dir,p.step,p.moving);if(chapter===3&&T.held!=null)drawHeld(g)}]);
+    figs.push([p.y,x,(g,k)=>{g.globalAlpha=hurt;if(!k)herShade(g,x,y);heroine(g,k?'heroine-lamp':'heroine-amb',x,y,p.dir,p.step,p.moving);if(chapter===3&&T.held!=null)drawHeld(g,k)}]);
   }
   if(T.dop&&(roomId==='hallR'||roomId==='hallM')&&T.h[0]){const d=T.h[0];figs.push([d[2],640-d[1],g=>drawDouble(640-d[1],d[2],g),'rgba(6,16,20,.45)'])}
   if(ghost.on&&ghostRoom())figs.push([ghost.y+26,ghost.x,g=>drawGhost(g),'rgba(5,6,9,.5)']);

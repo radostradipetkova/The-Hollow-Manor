@@ -3565,7 +3565,17 @@ function openLogForm(ok){
 /* ===== Stage 3: carry the bottles to the table and pour them into the beaker (no counters) ===== */
 const BPOS0=[[70,24],[500,296],[200,24]],BLBL=['Acid. Handle with care.','Base. Clear as water.','Reagent. Yellow as old teeth.'];
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-function drawHeld(X=ctx){const c=BOT[T.held].c;rect(X,player.x+6,player.y-32,8,6,'#ccc');rect(X,player.x+4,player.y-26,12,16,c);X.fillStyle='#fff';X.font='bold 9px Georgia';X.textAlign='center';X.fillText('ABC'[T.held],player.x+10,player.y-14)}
+/* Keep the free hand opposite the lantern as she turns. */
+const GRIP={up:[-10,-30],down:[9,-30],left:[6,-29],right:[-6,-29]};
+function drawHeld(c=ctx,k){
+  const [x,y]=GRIP[player.dir],swing=player.moving?Math.sin(player.step):0;
+  c.save();c.translate(player.x+x,player.y+y-Math.abs(swing));c.rotate(swing*.08);
+  const lab=PIMG.lab;
+  if(k!=null&&lab&&!lab.left&&!lab.bad){
+    c.scale(.72,.72);paintBottle(c,k,T.held,-8,-7);
+  }else flask(c,T.held,-5.2,-2,.65);
+  c.restore();
+}
 function dropBottle(){
   if(T.held==null)return;
   const i=T.held;(T.bp=T.bp||BPOS0.map(a=>a.slice()))[i]=[clamp(player.x-8,40,570),clamp(player.y-18,70,320)];
@@ -4228,6 +4238,7 @@ let paintAt='';
 function paintNear(){
   if(paintAt===roomId)return;paintAt=roomId;
   const near=new Set([roomId,...((ROOMS[roomId]||{objs:[]}).objs.map(o=>o.to).filter(Boolean))]);
+  if(chapter===3&&T.held!=null)near.add('lab'); /* carried glass uses the lab sheets */
   for(const id in PIMG)if(!near.has(id)){for(const n of PAINTED[id].f)PIMG[id][n].removeAttribute('src');delete PIMG[id]} /* phones are short of memory */
   paintLoad(roomId);const go=()=>{if(paintAt===roomId)near.forEach(paintLoad)};if(PIMG[roomId]&&PIMG[roomId].left)setTimeout(go,400);else go();
 }
@@ -4256,10 +4267,10 @@ function standing(c,y,x,fn,tint){
   g.save();fn(g);g.restore();
   if(tint){g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(X,Y,200,220)}
   g.globalCompositeOperation='destination-out';
-  for(const m of PAINTED[roomId].m)if(m[0]>y&&m[1]<X+200&&m[1]+m[3]>X&&m[2]<Y+220&&m[2]+m[4]>Y&&(!m[7]||pieceOn(m[7])))g.drawImage(PIMG[roomId].mask,m[5],m[6],m[3]*2,m[4]*2,m[1],m[2],m[3],m[4]);
+  for(const m of PAINTED[roomId].m)if(m[0]>y&&m[1]<X+200&&m[1]+m[3]>X&&m[2]<Y+220&&m[2]+m[4]>Y&&(!m[7]||pieceOn(m[7],true)))g.drawImage(PIMG[roomId].mask,m[5],m[6],m[3]*2,m[4]*2,m[1],m[2],m[3],m[4]);
   c.drawImage(FIG,X,Y,200,220);
 }
-const pieceOn=n=>{const f=(PSTATE[roomId]||{})[n];return !!(f&&f())};
+const pieceOn=(n,mask=false)=>{const f=(PSTATE[roomId]||{})[n];return !!(f&&f(mask))};
 /* k: 0 the night painting, 1 the lantern painting */
 function paintBack(c,k){
   const r=PIMG[roomId],t=k?'lit':'night',v=!k&&PVAR[roomId]&&PVAR[roomId]();
@@ -4272,7 +4283,7 @@ function paintBack(c,k){
   chalkMarks(c,k);
 }
 /* draw a cut-out piece; x,y move it from where it was painted */
-function piece(c,k,n,x=0,y=0){const s=PAINTED[roomId].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[roomId]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}
+function piece(c,k,n,x=0,y=0,id=roomId){const s=PAINTED[id].s.find(q=>q[0]===n);if(s)c.drawImage(PIMG[id]['bits-'+(k?'lit':'night')],s[6],s[7],s[3]*2,s[4]*2,s[1]+x,s[2]+y,s[3],s[4])}
 /* engraved or chalked lettering, dim by night */
 function letters(c,k,t,x,y,size,col,font,night=.3){c.save();c.globalAlpha=k?1:night;txt(c,t,x,y,size,col,font);c.restore()}
 const liveObj=o=>{const L=LIVE[roomId];if(!L||!o.draw||!visO(o))return false;const t=typeof o.label==='function'?o.label():o.label||'';return L.test?L.test(t):L(o,t)};
@@ -4286,7 +4297,7 @@ function drawPaintedRoom(){
   if(PMORE[roomId]&&PMORE[roomId].figs)figs.push(...PMORE[roomId].figs());
   if(!T.hide){
     const p=player,x=Math.round(p.x*2)/2,y=Math.round(p.y*2)/2,hurt=invuln>0&&!OPT.calm&&Math.sin(time*26)>.55?.6:1;
-    figs.push([p.y,x,(g,k)=>{g.globalAlpha=hurt;if(!k)herShade(g,x,y);heroine(g,k?'heroine-lamp':'heroine-amb',x,y,p.dir,p.step,p.moving);if(chapter===3&&T.held!=null)drawHeld(g)}]);
+    figs.push([p.y,x,(g,k)=>{g.globalAlpha=hurt;if(!k)herShade(g,x,y);heroine(g,k?'heroine-lamp':'heroine-amb',x,y,p.dir,p.step,p.moving);if(chapter===3&&T.held!=null)drawHeld(g,k)}]);
   }
   if(T.dop&&(roomId==='hallR'||roomId==='hallM')&&T.h[0]){const d=T.h[0];figs.push([d[2],640-d[1],g=>drawDouble(640-d[1],d[2],g),'rgba(6,16,20,.45)'])}
   if(ghost.on&&ghostRoom())figs.push([ghost.y+26,ghost.x,g=>drawGhost(g),'rgba(5,6,9,.5)']);
@@ -4357,9 +4368,18 @@ PMORE.archive={back(c,k){for(let i=0;i<5;i++){const up=T.sel===i;
 /* ----- stage 3 ----- */
 const brkOn=i=>()=>!!(T.power||(T.bs||[]).includes(i+1));
 PSTATE.lab={k0:brkOn(0),k1:brkOn(1),k2:brkOn(2),k3:brkOn(3)};
+/* Corked glass and a ruled paper label, in the same light as the room. */
+function paintBottle(c,k,i,x,y){
+  const letter='ABC'[i];
+  piece(c,k,'b'+letter,x-BPOS0[i][0],y-BPOS0[i][1],'lab');
+  c.save();c.translate(x+8,y+27.5);
+  for(const dy of [-3.3,3.5])line(c,[[-5,dy-.7],[0,dy],[5,dy-.7]],k?'#55341e':'#160f09',.45);
+  txt(c,letter,0,2.5,8,k?'#201309':'#080603',F_OLD);
+  c.restore();
+}
 PMORE.lab={back(c,k){
   for(let i=0;i<4;i++){letters(c,k,i+1,246+i*44,57,8.5,'#c3b48a',F_OLD,.35);if(brkOn(i)())rglow(c,257+i*44,22,9,'127,227,160',.5)}
-  ROOMS.lab.objs.forEach(o=>{const t=labelOf(o),i=/^Pick up bottle/.test(t)?'ABC'.indexOf(t.slice(-1)):-1;if(i>=0&&visO(o)){piece(c,k,'b'+'ABC'[i],o.x-BPOS0[i][0],o.y-BPOS0[i][1]);letters(c,k,'ABC'[i],o.x+8,o.y+26,9,'#1d130a',F_OLD,.6)}});
+  ROOMS.lab.objs.forEach(o=>{const t=labelOf(o),i=/^Pick up bottle/.test(t)?'ABC'.indexOf(t.slice(-1)):-1;if(i>=0&&visO(o))paintBottle(c,k,i,o.x,o.y)});
   if(T.ink&&redMode){c.save();c.shadowColor='#ff7a5a';c.shadowBlur=8;txt(c,'3  1  4  2',470,37,21,'#ffb09a');c.restore()}else if(T.ink)letters(c,k,'· · · ·',470,36,18,'rgba(130,170,230,.5)');
   const m=T.mix||[];if(m.length||T.ink){ /* what is in the beaker */
     const cs=T.ink?[[58,92,142]]:m.map(q=>hexRgb(BOT[q].c)),q=j=>Math.round(cs.reduce((a,v)=>a+v[j],0)/cs.length*(k?.75:.3)),h=T.ink?10:4+m.length*4,x=337,y=177.5,col=q(0)+','+q(1)+','+q(2);
@@ -4789,25 +4809,32 @@ function gardenUpdate(){
 /* a soft light over each pot and the notes, so the flowers can be told apart in the dark */
 {const L=ROOMS.m6.lights;ROOMS.m6.lights=()=>[...L(),...GDN.map(([,x])=>({x,y:118,r:52,a:.32})),{x:240,y:40,r:46,a:.3}]}
 PSTATE.m6={cmp1:()=>!T.p6&&!!T.gdone&&GOPEN>0&&time-GOPEN>.8&&time-GOPEN<1.9,cmp2:()=>!T.p6&&!!T.gdone&&!(GOPEN>0&&time-GOPEN<1.9),cmp3:()=>!!T.p6};
+/* Growth frames include the floor. Paint them behind her, then let only the
+   plant silhouettes hide her when she walks behind a pot. */
+GDN.forEach(([name],k)=>{
+  for(let stage=1;stage<=4;stage++)PSTATE.m6[name+stage]=mask=>mask&&gStage(k)===stage;
+});
 PMORE.m6={
-  back(c,k){ /* the engraved plaques, and the note's faded writing */
-    GDN.forEach(([name,x])=>letters(c,k,name.toUpperCase(),x,168.4,7,'#1c1206',F_OLD,.7));
-    c.save();c.globalAlpha=k?.55:.25;for(let i=0;i<7;i++){const y=17+i*5.5,w=i===0?40:56-(i*7)%17;line(c,[[214,y],[214+w,y+.4]],'#3a2a18',.6)}c.restore()},
-  figs:()=>{
-    const out=(T.can||0)>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[];
+  back(c,K){
     GDN.forEach(([name,x,need,sy,sw],k)=>{
-      const s=gStage(k),bl=GBLOOM[k]&&time-GBLOOM[k]<.9?(time-GBLOOM[k])/.9:1,dr=!GDROWN[k]||time-GDROWN[k]<1.6?1:Math.max(0,1-(time-GDROWN[k]-1.6)/.5);
-      let from=null;if(s===3&&bl<1)from=GPOUR&&GPOUR.k===k?GPOUR.from:2;
-      const lastDrown=s===0&&GDROWN[k]&&dr>0;
-      if(!s&&!lastDrown&&!gw()[k])return;
-      out.push([150,x,(c,K)=>{
-        if(lastDrown){c.globalAlpha=dr;piece(c,K,name+'4');c.globalAlpha=1;return}
-        if(from){if(from>0)piece(c,K,name+from);c.globalAlpha=bl;piece(c,K,name+'3');c.globalAlpha=1}
-        else if(s>0)piece(c,K,name+s);
-        if(gw()[k]>0&&s<3){c.save();c.globalAlpha=Math.min(.35,.12+gw()[k]*.06);oval(c,x,140-sy,sw,sw*.45,'#050302');c.restore()}
-      }]);
+      const s=gStage(k),wet=gw()[k],elapsed=time-GDROWN[k];
+      c.save();
+      if(!s&&GDROWN[k]&&elapsed<2.1){
+        c.globalAlpha=clamp(1-(elapsed-1.6)/.5,0,1);piece(c,K,name+'4');
+      }else if(s){
+        if(s===3&&GBLOOM[k]&&time-GBLOOM[k]<.9){
+          const from=GPOUR&&GPOUR.k===k?GPOUR.from:2;
+          if(from>0)piece(c,K,name+from);
+          c.globalAlpha=(time-GBLOOM[k])/.9;
+        }
+        piece(c,K,name+s);
+        if(wet&&s<3){c.globalAlpha=Math.min(.35,.12+wet*.06);oval(c,x,140-sy,sw,sw*.45,'#050302')}
+      }
+      c.restore();
+      letters(c,K,name.toUpperCase(),x,168.4,7,'#1c1206',F_OLD,.7);
     });
-    return out},
+    c.save();c.globalAlpha=K?.55:.25;for(let i=0;i<7;i++){const y=17+i*5.5,w=i===0?40:56-(i*7)%17;line(c,[[214,y],[214+w,y+.4]],'#3a2a18',.6)}c.restore()},
+  figs:()=>T.can>0?[[337,96,(c,k)=>piece(c,k,'can')]]:[],
   over(c){
     /* water from the can into the pot */
     if(GPOUR&&time-GPOUR.t<.6){const t=(time-GPOUR.t)/.6,[,x,,sy]=GDN[GPOUR.k],hx=player.x+(player.x<x?8:-8),hy=player.y-30,tx=x,ty=140-sy-4,a=Math.sin(Math.min(1,t*1.4)*Math.PI);
