@@ -6,7 +6,7 @@ function lfGo(){
   if(!rig||!tm||!bed){f.textContent='Fill every field before restoring the record.';f.style.color='#6b4a12';sfx.bad();return}
   if(rig==='08'&&tm==='07:00'&&bed==='BED 6'){
     LF.done=true;f.textContent='Archive integrity: restored';f.style.color='#27502c';sfx.solve();
-    setTimeout(()=>{if(modal&&modal.id==='logform'){closeModal();LF.ok()}},900);
+    finishModal(LF.ok,900);
   }else{f.textContent='Entry rejected: it does not fit the pattern of the other records.';f.style.color='#8e2413';sfx.bad();shake=.2}
 }
 function openLogForm(ok){

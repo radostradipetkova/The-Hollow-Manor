@@ -61,8 +61,8 @@ An automated player ran the local build in Chrome on Windows. It walked with the
 
 ### Known limits
 
-- `audio/mara4.mp3`, `audio/whisper.mp3` and `audio/child.mp3` are requested but do not exist in the repository, so the console shows a 404 and the browser's voice reads those lines. Production does the same.
-- The title counts endings "of 5", but three can be reached.
+- The transmission, whisper and child's voice use browser speech synthesis. The text remains available when the browser has no voice.
+- The title counts the three reachable outcomes. Older save flags for `destroy` and `together` are preserved.
 
 Before and after pictures are in [docs/remaster](remaster).
 

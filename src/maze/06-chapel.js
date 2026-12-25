@@ -126,7 +126,7 @@ function blLoop(){
   const a=BL.anim;
   if(a){const p=(now-a.t0)/a.d;
     if(a.k==='no'){BL.lev=p<.3?p/.3*.5:.5*(1-(p-.3)/.7);if(p>=1){BL.anim=null;BL.lev=0}}
-    else{BL.lev=Math.min(1,p*2.5);if(p>=1){BL.anim=null;const h=bHooks();T.bal=BW[h[0]]===2?'A':'B';const f=BL.ok;closeModal();setTimeout(f,250)}}}
+    else{BL.lev=Math.min(1,p*2.5);if(p>=1){BL.anim=null;const h=bHooks();T.bal=BW[h[0]]===2?'A':'B';const f=BL.ok;closeModal();afterPlay(f,250)}}}
   blDraw();BL.raf=requestAnimationFrame(blLoop);
 }
 function openBalance(){

@@ -98,10 +98,11 @@ function updateHUD(){document.body.dataset.chapter=chapter;$('stageName').textCo
   if(typeof T!=='undefined'&&T&&T.dolls&&!T.dollsDone&&T.dolls.some(Boolean))h+='<span class="chip key">Dolls '+T.dolls.filter(Boolean).length+'/5</span>';
   if(typeof T!=='undefined'&&T&&T.obj)h+='<span class="chip key">Objective: '+T.obj+'</span>';
   if(typeof T!=='undefined'&&T&&T.parts&&T.parts.filter(Boolean).length)h+='<span class="chip key">Maze finds '+T.parts.filter(Boolean).length+'/10</span>';
-  if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h+='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>';
-  for(const f of HUDX)h+=f()||'';
+  if(typeof T!=='undefined'&&T&&chapter===3&&T.held!=null)h='<span class="chip key">Holding: bottle '+'ABC'[T.held]+'</span>'+h;
+  for(const f of HUDX)h=(f()||'')+h;
   if(notes.length)h+='<span class="chip">'+notes.length+(notes.length>1?' notes':' note')+'</span>';
-  setHtml($('inv'),h.replace(/class="chip( key)?"/g,'class="tag"'));
+  const inventory=$('inv'),tags=h.replace(/class="chip( key)?"/g,'class="tag"');
+  if(inventory._h!==tags){setHtml(inventory,tags);inventory.scrollLeft=0}
 }
 function say(t,sec=4){const m=$('msg');m.textContent=t;m.classList.add('show');msgT=sec}
 function heal(){if(hearts<3){hearts++;updateHUD()}}

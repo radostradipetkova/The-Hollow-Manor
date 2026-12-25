@@ -35,8 +35,8 @@ function givePart(i){
   const p=T.parts=T.parts||[];if(p[i])return;p[i]=1;
   const n=p.filter(Boolean).length;heal();sfx.solve();shake=.3;updateHUD();addNote(i<4?'Unwinder part: '+MZP[i][0]:'Lullaby note '+(i+1),MZP[i][1]);
   say((i<4?'You take '+MZP[i][0]:'You find a note of Wren\u2019s lullaby')+'. '+n+' of 10.',5);
-  if(i>=4)setTimeout(()=>showNote('Lullaby note '+(i+1),MZP[i][1]),900);
-  if(n===10)setTimeout(()=>say('Deep in the maze, stone grinds against stone. A staircase has opened somewhere to the south-east.',9),2600);
+  if(i>=4)afterPlay(()=>showNote('Lullaby note '+(i+1),MZP[i][1]),900);
+  if(n===10)afterPlay(()=>say('Deep in the maze, stone grinds against stone. A staircase has opened somewhere to the south-east.',9),2600);
 }
 function hurt(){
   if(invuln>0)return;

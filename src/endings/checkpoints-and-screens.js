@@ -12,7 +12,8 @@ const ACCEPT_CARDS=[
   ['CYCLE 02','You are back in the entrance hall.',null,45]
 ];
 function markEnding(k){try{const e=JSON.parse(localStorage.getItem('hmEnd')||'{}');e[k]=1;localStorage.setItem('hmEnd',JSON.stringify(e))}catch(x){}}
-function endingsFound(){try{const e=JSON.parse(localStorage.getItem('hmEnd')||'{}');return['destroy','rescue','accept','remember','together'].filter(k=>e[k]).length}catch(x){return 0}}
+const ACTIVE_ENDINGS=['accept','rescue','remember'];
+function endingsFound(){try{const e=JSON.parse(localStorage.getItem('hmEnd')||'{}');return ACTIVE_ENDINGS.filter(k=>e[k]).length}catch(x){return 0}}
 function saveCheckpoint(){try{localStorage.setItem('hmCP',JSON.stringify({n:notes}))}catch(e){}}
 function playCards(deck,done){closeModal();$('msg').classList.remove('show');noise(.8,.2,2500);runIntro(deck,done)}
 function chooseEnding(k){
@@ -25,7 +26,7 @@ function startFromCheckpoint(){
   let d=null;try{d=JSON.parse(localStorage.getItem('hmCP'))}catch(e){}
   if(!d)return;
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
-  reset();notes=Array.isArray(d.n)?d.n:[];chapter=6;mode='play';initAudio();
+  reset();notes=Array.isArray(d.n)?d.n.filter(validNote):[];chapter=6;mode='play';initAudio();
   T={lure:0,hide:0,seals:true,mem:true};roomId='machine';player.x=320;player.y=300;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=2.5;hearts=3;updateHUD();
   say('Your memories are whole again. The machine waits. Face it when you are ready.',6);
@@ -43,5 +44,5 @@ function refreshTitleExtras(){
   b2.hidden=!acc;
   let c=$('endCount');
   if(!c){c=document.createElement('p');c.id='endCount';c.className='small';row.parentNode.appendChild(c)}
-  const n=endingsFound();c.textContent=n?('Endings found: '+n+' of 5'):'';
+  const n=endingsFound();c.textContent=n?('Endings found: '+n+' of '+ACTIVE_ENDINGS.length):'';
 }

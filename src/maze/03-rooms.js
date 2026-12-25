@@ -8,7 +8,7 @@ mz('m1','The Dead Switchboard',['#2a2c30','#25272b','#1c1f24','#15181c','#0e1013
 mz('m2','The Boiler Room',['#3a2a24','#33251f','#2a1d19','#201512','#150d0b'],[
   {x:60,y:280,w:70,h:40,solid:true,label:'Shovel coal',act:()=>{if(T.coal){say('Your shovel is already full.',2);return}T.coal=1;say('You shovel a load of coal. Keep it clear of the steam.',3)}},
   {x:270,y:8,w:100,h:56,label:'Feed the furnace',
-    act:()=>{if(T.p2){say('The furnace roars.',2);return}if(!T.coal){say('The furnace is hungry. Fetch coal from the pile.',3);return}T.coal=0;T.fed=(T.fed||0)+1;sfx.light();say('You feed the furnace. '+T.fed+' of 3.',3);if(T.fed>=3){T.p2=1;setTimeout(()=>givePart(1),600)}}}
+    act:()=>{if(T.p2){say('The furnace roars.',2);return}if(!T.coal){say('The furnace is hungry. Fetch coal from the pile.',3);return}T.coal=0;T.fed=(T.fed||0)+1;sfx.light();say('You feed the furnace. '+T.fed+' of 3.',3);if(T.fed>=3){T.p2=1;afterPlay(()=>givePart(1),600)}}}
 ],{haz:()=>[{x:176,y:66,w:44,h:286,a:pulse(2.4,1.1,0)},{x:298,y:66,w:44,h:286,a:pulse(2.4,1.1,.8)},{x:420,y:66,w:44,h:286,a:pulse(2.4,1.1,1.6)}]});
 mz('m3','The Searchlight Hall',['#262a30','#20242a','#191d22','#13161a','#0c0e11'],[
   {x:548,y:110,w:36,h:56,solid:true,label:'Open the locker',draw:drawLocker,act:()=>{if(T.p3){say('The locker is empty.',2);return}T.p3=1;givePart(2)}}
@@ -20,7 +20,7 @@ mz('m4','The Chapel',['#2c2a34','#26242e','#1f1d28','#181620','#100f16'],[
   {x:400,y:90,w:100,h:56,solid:true,label:'Study the scales',
     act:()=>{const s=sumPan();say(T.p4?'The scales rest, perfectly level.':(s<6?'The offering side sinks. You need more weight.':s>6?'Your side sinks. Too much.':'Level.'),4)}},
   ...[0,1,2].map(k=>({x:230+k*70,y:200,w:36,h:30,solid:true,label:'Place or remove a stone weight',
-    act:()=>{if(T.p4){say('The scales are balanced.',2);return}if(!(T.wt||[])[k]){say('You have not found the weight marked '+WT[k]+' yet.',3);return}(T.pan=T.pan||[])[k]=!T.pan[k];sfx.light();if(sumPan()===6){T.p4=1;say('The scales settle, level. Something in the altar clicks.',4);setTimeout(()=>givePart(3),700)}}}))
+    act:()=>{if(T.p4){say('The scales are balanced.',2);return}if(!(T.wt||[])[k]){say('You have not found the weight marked '+WT[k]+' yet.',3);return}(T.pan=T.pan||[])[k]=!T.pan[k];sfx.light();if(sumPan()===6){T.p4=1;say('The scales settle, level. Something in the altar clicks.',4);afterPlay(()=>givePart(3),700)}}}))
 ]);
 const TRW=[[4,6],[7,9],[2,3.5]];
 mz('m5','The Darkroom',['#3a1f24','#33191e','#2a1318','#200d11','#15070a'],[
@@ -32,7 +32,7 @@ mz('m5','The Darkroom',['#3a1f24','#33191e','#2a1318','#200d11','#15070a'],[
       if(t.ok){say('Print '+'ABC'[k]+' is developed and drying.',3);return}
       if(t.s==null){t.s=time;sfx.light();say('You slide the paper into tray '+'ABC'[k]+'. The image begins to surface. Watch the clock.',4);return}
       const e=time-t.s,w=TRW[k];t.s=null;
-      if(e>=w[0]&&e<=w[1]){t.ok=1;sfx.pick();say('Print '+'ABC'[k]+' is perfect. '+tr.filter(x=>x.ok).length+' of 3.',3);if(tr.every(x=>x.ok)){T.p5=1;setTimeout(()=>givePart(4),700)}}
+      if(e>=w[0]&&e<=w[1]){t.ok=1;sfx.pick();say('Print '+'ABC'[k]+' is perfect. '+tr.filter(x=>x.ok).length+' of 3.',3);if(tr.every(x=>x.ok)){T.p5=1;afterPlay(()=>givePart(4),700)}}
       else say(e<w[0]?'Pulled too soon. The image is a grey blur. Start again.':'Left too long. The paper has gone black. Start again.',4);
     }}))
 ]);
@@ -47,7 +47,7 @@ mz('m6','The Greenhouse',['#1f3226','#1a2a20','#16241b','#101c14','#0b130e'],[
       const pw=T.pw=T.pw||[0,0,0];T.can--;pw[k]++;sfx.light();
       if(pw[k]>NEEDW[k]){pw[k]=0;say('Too much. The roots rot and the pot resets.',4);return}
       say('You water the plant. The can has '+T.can+' left.',3);
-      if(pw.every((v,i)=>v===NEEDW[i])){T.p6=1;setTimeout(()=>givePart(5),700)}
+      if(pw.every((v,i)=>v===NEEDW[i])){T.p6=1;afterPlay(()=>givePart(5),700)}
     }}))
 ],{haz:()=>[{x:34,y:178,w:572,h:30,a:pulse(3,1.2,0)}]});
 mz('m7','The Weeping Statues',['#2a2a2e','#242428','#1d1d21','#16161a','#0e0e11'],[
@@ -63,7 +63,7 @@ mz('m9','The Elevator Shaft',['#2a2d2a','#242724','#1c1f1c','#151815','#0d0f0d']
   gl(80,300,'Take the counterweight',()=>!T.cw,()=>{T.cw=1;sfx.pick();say('A heavy iron counterweight. It drags at your arm.',3)},'#6a6a70'),
   gl(520,110,'Take the fuse',()=>!T.fuse,()=>{T.fuse=1;sfx.pick();say('A ceramic fuse, still intact.',3)},'#d8d0c0'),
   {x:270,y:8,w:100,h:56,label:'Run the lift',
-    act:()=>{if(T.p9){say('The lift is down at the bottom of the shaft.',3);return}if(!T.cw||!T.fuse){say('The lift needs '+(!T.cw&&!T.fuse?'a counterweight and a fuse':!T.cw?'a counterweight':'a fuse')+'.',4);return}T.p9=1;sfx.door();say('The counterweight settles, the fuse sparks, and the lift drops away into the dark.',5);setTimeout(()=>givePart(8),900)}}
+    act:()=>{if(T.p9){say('The lift is down at the bottom of the shaft.',3);return}if(!T.cw||!T.fuse){say('The lift needs '+(!T.cw&&!T.fuse?'a counterweight and a fuse':!T.cw?'a counterweight':'a fuse')+'.',4);return}T.p9=1;sfx.door();say('The counterweight settles, the fuse sparks, and the lift drops away into the dark.',5);afterPlay(()=>givePart(8),900)}}
 ],{haz:()=>[{x:116,y:64,w:50,h:288,a:pulse(2.8,.9,0)},{x:290,y:64,w:50,h:288,a:pulse(2.8,.9,.9)},{x:464,y:64,w:50,h:288,a:pulse(2.8,.9,1.8)}]});
 mz('m10','The Hall of Footsteps',['#22222a','#1d1d25','#17171e','#121217','#0b0b0f'],[
   lockerO(44,250),lockerO(560,110),lureO(180,100,'Drop the bucket','A bucket clatters across the stone. The footsteps turn toward the sound.'),
@@ -82,11 +82,14 @@ ROOMS.base={name:'The Basement',paint:PAINT.base,lights:()=>[{x:320,y:110,r:240,
     act:()=>{if(T.asm){say('The Unwinder sits on the bench, ready.',3);return}if((T.parts||[]).filter(Boolean).length<10){say('You are still missing parts of the Unwinder.',4);return}T.asm=true;sfx.solve();addNote('The Unwinder',UWTXT);showNote('The Unwinder',UWTXT,()=>say('Face the machine and play the lullaby backwards.',6))}}]};
 function startMaze(keep){
   ['title','over','win'].forEach(i=>$(i).classList.remove('on'));
-  if(keep===true&&chapter===8&&T.parts){hearts=3;T.sp=[320,300];T.coal=0;T.st=null}
-  else{T={vis:{},parts:[],sp:[320,300]}}
+  const retry=keep===true&&chapter===8&&T.parts;
+  // Retain solved rooms, but leave the locker and abandon the previous attempt's timers.
+  T=retry?{...T,sp:[320,300],coal:0,st:null,sc:null,hide:0,lure:0}:{vis:{},parts:[],sp:[320,300]};
+  near=null;
   chapter=8;mode='play';roomId='m0';player.x=320;player.y=300;player.dir='up';
   ghost.on=false;ghost.timer=Infinity;fade=1;roomT=3;hearts=3;invuln=0;updateHUD();chapterPlate();
   say('The machine is not here. It is beneath the house, and the house has built a maze around the stairs. Ten rooms. Ten parts.',8);
+  if(retry)repairProgress();
   saveGame();
 }
 function hint8(){

@@ -29,7 +29,7 @@ function eCross(){const d=2*(ECAGE+EBZ)+20,ta=EVM/EACC,da=EVM*ta/2;return d<=da?
    if(e.asc){say('The cage hangs still. It has done enough. So have you.',4);return}
    boardCage()};
  R.objs.push({x:426,y:40,w:36,h:26,label:()=>T.p9?'The compartment is empty':'Take the winding key',when:()=>e9S().asc&&!T.p9,
-   act:()=>{if(T.p9)return;T.p9=1;sfx.pick();say('Behind the little iron door, on a bed of grease-black felt: the winding key.',4);setTimeout(()=>givePart(8),900)},
+   act:()=>{if(T.p9)return;T.p9=1;updateHUD();sfx.pick();say('Behind the little iron door, on a bed of grease-black felt: the winding key.',4);afterPlay(()=>givePart(8),900)},
    draw:(c,o)=>{rect(c,o.x+2,o.y+2,32,22,'#26282a');rect(c,o.x+6,o.y+6,24,14,'#050505');if(!T.p9)rect(c,o.x+10,o.y+11,16,4,'#c9a24a')}});
  MZP[8][2]='An elevator shaft. Repair the lift, then ride it down blind to four floors, steering every trip. Each floor hides one inspection seal. With all four, the lift will try to bring you home.';
 }
@@ -49,13 +49,13 @@ function erNext(){if(ER.step>=3||ER.anim<1)return;const el=$('erBox');ER.step++;
   if(ER.step===1){tone(60,.3,'sine',.25,-10);noise(.2,.2,300);el.out.textContent='The counterweight drops into its cradle with a sound you feel in your teeth.'}
   if(ER.step===2){tone(900,.05,'square',.06);noise(.1,.15,1200);el.out.textContent='The fuse seats. The cover swings shut and latches.'}
   if(ER.step===3){noise(.3,.3,2400);tone(120,.6,'sawtooth',.06,40);setTimeout(()=>{sfx.door();noise(1,.12,200)},500);
-    const e=e9S();e.rep=1;e.at=0;saveGame();el.out.textContent='The relay snaps in. Somewhere above, a motor coughs and runs. The battered gate folds open.'}}
+    const e=e9S();e.rep=1;e.at=0;updateHUD();saveGame();el.out.textContent='The relay snaps in. Somewhere above, a motor coughs and runs. The battered gate folds open.'}}
 /* erDraw, the painted machine: src/maze/11-closeups.js */
 
 /* ---------- boarding and the cage panel ---------- */
 function boardCage(){
   const e=e9S(),sp=ESP[roomId];player.x=sp[0];player.y=Math.max(76,sp[1]-26);player.dir='up';sfx.door();  /* 76: the gate's sill, not inside the wall, or you could not walk out again */
-  setTimeout(()=>{if(mode==='play')openPanel()},380);
+  const landing=roomId;afterPlay(()=>{if(roomId===landing)openPanel()},380);
 }
 const EP={raf:0,last:0};
 function openPanel(){
@@ -71,7 +71,7 @@ function openPanel(){
 function ePick(f){const e=e9S(),el=$('esBox');
   if(f===e.at){el.out.textContent='You are already at '+EFN[f]+'.';return}
   if(f===0&&eTok()<4){el.out.textContent='The upper landing button is held down by a small iron plate with four empty recesses.';tone(150,.15,'square',.05);return}
-  closeModal();sfx.door();setTimeout(()=>f===0?openTrip(e.at,0,true):openTrip(e.at,f,false),250)}
+  closeModal();sfx.door();afterPlay(()=>{if(ERM[e.at]===roomId)openTrip(e.at,f,f===0)},250)}
 /* esDraw, the painted cage panel: src/maze/11-closeups.js */
 
 /* ---------- the shaft: every trip, and the climb home ---------- */
@@ -132,7 +132,8 @@ const ESEG=[0,.3,.65,1];
 function eAscReset(seg){Object.assign(ET,{p:ESEG[seg],seg,s:0,lev:2,heat:12,strain:14,red:0,ev:0,kind:-1,surT:3,stall:0,dark:0,fail:0,dock:0});ET.br=[.18,.42,.55,.76,.87].map((p,i)=>({p,per:4.1,live:1.3,warn:.9,ph:i*.37}))}
 function eLever(d){if(!ET.asc||ET.dock)return;const n=Math.max(0,Math.min(4,ET.lev+d));if(n!==ET.lev){ET.lev=n;tone(300+n*60,.05,'square',.05);noise(.05,.08,900)}}
 function eAscStep(dt,now){
-  if(ET.done)return;ET.t+=dt;
+  if(ET.done||dt<=0)return; // vxLoop starts with a zero-length frame
+  ET.t+=dt;
   if(ET.fail>0){ET.fail-=dt;if(ET.fail<=0){eAscReset(ET.seg);$('etBox').out.textContent='The brakes catch. The cage hangs, swaying, at the start of the stretch. Try it again.'}return}
   if(ET.dock){ET.dock+=dt;ET.s=Math.max(0,ET.s-80*dt);if(ET.dock>2.2){ET.done=1;eHome()}return}
   /* the drive: the lever sets what it tries for; surges push it past that */

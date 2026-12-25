@@ -169,8 +169,8 @@ function asmPinNote(j,s){
 function asmCheck(){
   if(T.asmP.every(Boolean)&&T.asmN.every(Boolean)){
     AS.done=1;asmMsg('The last piece is in. Somewhere inside the box, a tune you know is waiting.');
-    setTimeout(()=>{const f=AS.ok;closeModal();if(f)setTimeout(f,200)},1500);
-  }else if(T.asmP.every(Boolean)&&!T.asmN.some(Boolean))setTimeout(()=>{if(!AS.done&&!T.asmN.some(Boolean))asmMsg('The mechanism is whole. Now pin the six notes of the second verse to the rack.')},1600);
+    finishModal(AS.ok,1500);
+  }else if(T.asmP.every(Boolean)&&!T.asmN.some(Boolean))modalDelay(()=>{if(!AS.done&&!T.asmN.some(Boolean))asmMsg('The mechanism is whole. Now pin the six notes of the second verse to the rack.')},1600);
 }
 function openAssemble(ok){
   let el=$('asm');

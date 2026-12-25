@@ -4,16 +4,28 @@ function openModal(id,keyfn){
   $(id).classList.add('on');modal={id,key:keyfn};mode='modal';
   for(const k in keys)keys[k]=false;
 }
-function closeModal(){if(modal&&modal.id==='note'&&noteCb){const f=noteCb;noteCb=null;setTimeout(f,300)}
+/* An animation must never close the next puzzle or menu. Stepping back
+   during a success animation commits the solved puzzle exactly once. */
+function modalDelay(fn,ms){
+  const panel=modal;
+  setTimeout(()=>{if(panel&&modal===panel)fn()},ms);
+}
+function finishModal(fn,ms){
+  modal.finish=fn;modalDelay(closeModal,ms);
+}
+function closeModal(){
+  const finish=modal&&modal.finish;
+  if(modal&&modal.id==='note'&&noteCb){const f=noteCb;noteCb=null;afterPlay(f,300)}
   if(modal){$(modal.id).classList.remove('on');modal=null}
   if(mode==='modal')mode='play';
+  if(finish){finish();saveGame()}
 }
 function showNote(title,text,cb){noteCb=cb||null;
   $('noteT').textContent=title;$('noteB').textContent=text;
   openModal('note',c=>{if(c==='KeyE'||c==='Escape'||c==='Enter'||c==='Space')closeModal()});
 }
 function openJournal(){
-  $('jInv').textContent='Carrying: '+([S.brass&&'brass key',S.iron&&'iron key'].filter(Boolean).join(', ')||'nothing but a lantern');
+  $('jInv').textContent='Carrying: '+([S.brass&&'brass key',S.iron&&'iron key',chapter===3&&T.held!=null&&'bottle '+'ABC'[T.held]].filter(Boolean).join(', ')||'nothing but a lantern');
   const box=$('jNotes'),ix=$('jIndex');box.innerHTML=ix.innerHTML='';let at=notes.length-1;
   const turn=i=>{
     at=i;box.innerHTML='';const n=notes[i],b=document.createElement('b'),t=document.createElement('div');b.textContent=n.title;t.textContent=n.text;box.append(b,t);box.parentNode.scrollTop=0;
@@ -48,14 +60,15 @@ function openClock(){openClockFace()}
 function setClock(){
   S.clockHour=clkH;closeModal();
   const n=clkH;
-  for(let i=0;i<n;i++)setTimeout(sfx.bell,i*420);
+  for(let i=0;i<n;i++)afterPlay(sfx.bell,i*420);
   if(n===7){
-    setTimeout(()=>{
+    afterPlay(()=>{
+      if(S.clock)return;
       S.clock=true;S.brass=true;heal();updateHUD();sfx.solve();shake=.3;
       say('After the seventh chime the case clicks. A hidden drawer slides open. Inside: a brass key. You take it.',6);
     },n*420+300);
   }else{
-    setTimeout(()=>{lightsOut=.35;say('The clock strikes '+n+'. The lights gutter... then nothing else happens.',4)},n*420+200);
+    afterPlay(()=>{lightsOut=.35;say('The clock strikes '+n+'. The lights gutter... then nothing else happens.',4)},n*420+200);
   }
 }
 

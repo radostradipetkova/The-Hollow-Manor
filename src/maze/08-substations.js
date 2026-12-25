@@ -148,11 +148,11 @@ function sbEnergize(){
   tone(140,.12,'square',.05,-40);noise(.1,.1,900);
   if(!ok){const n=Object.keys(SB.conn).length;sbSparks(...SBJ,34);setTimeout(()=>{noise(.3,.25,3000);tone(70,.3,'sawtooth',.07,-20)},120);
     sbReturn((n<4?(n?['','Only one of the four is plugged in. ','Only two of the four are plugged in. ','Only three of the four are plugged in. '][n]:'Nothing is plugged in. '):'')+'Sparks leap the junction and every conductor springs loose, back to where it lay.');return}
-  SB.anim={t0:performance.now()/1000};swNeed(k).forEach(i=>T.wf[i]=2);T.ss[k]=1;SB.mode='look';
+  SB.anim={t0:performance.now()/1000};swNeed(k).forEach(i=>T.wf[i]=2);T.ss[k]=1;T.mc[k]=1;saveGame();SB.mode='look';
   setTimeout(()=>{noise(.08,.3,2200);tone(260,.08,'square',.06,-90)},350);setTimeout(()=>{tone(60,1.2,'sine',.1,0);tone(120,1.2,'sine',.03,0)},900);
   setTimeout(()=>{noise(.15,.22,1400);tone(330,.1,'square',.05,-60)},1200);
   sbMsg('The relay snaps over. The pilot glows a dim green, and a small door in the cabinet clicks open.');
-  setTimeout(()=>{T.mc[k]=1;SB.anim=null;sbMsg('A heavy cloth-bound cable, tagged '+SBN[k]+', lies coiled in the compartment. You take it. '+T.mc.filter(Boolean).length+' of 4 master cables.');sfx.pick();sbButtons()},2300);
+  modalDelay(()=>{SB.anim=null;sbMsg('A heavy cloth-bound cable, tagged '+SBN[k]+', lies coiled in the compartment. You take it. '+T.mc.filter(Boolean).length+' of 4 master cables.');sfx.pick();sbButtons()},2300);
   sbButtons();
 }
 function sbButtons(){const el=$('sbBox');if(!el)return;const fix=SB.mode==='fix',done=swS().ss[SB.k];
@@ -244,7 +244,7 @@ function mbThrow(){
   MB.anim={t0:performance.now()/1000};noise(.2,.3,1200);tone(110,.3,'square',.08,-40);
   setTimeout(()=>{tone(55,2.2,'sine',.16,0);tone(110,2.2,'sine',.05,0)},400);for(let r=0;r<4;r++)setTimeout(()=>{noise(.07,.22,2600);tone(300+r*40,.08,'square',.04,-80)},700+r*260);
   el$('mbBox').out.textContent='The breaker drives home. Needles climb, relays lock one after another, and the old hum comes back into the walls.';
-  setTimeout(()=>{T.mopen=1;MB.anim=null;closeModal();masterOpened()},2700);
+  finishModal(()=>{T.mopen=1;MB.anim=null;masterOpened()},2700);
 }
 function masterOpened(){
   SWMOPEN=time;sfx.light();noise(.3,.3,2400);setTimeout(()=>{noise(.2,.22,700);tone(150,.2,'square',.05,-50)},300);
@@ -293,7 +293,7 @@ function openMaster(){
    act:()=>{const s=swS(),h=swHazAt(i);
      if(swCarry().length>=4){sfx.bad();say('Your hands are full. Four wires is all you can carry.',3);return}
      if(h){if(!swOnHaz(h)){say('The '+w[1]+' wire lies out on the live plate. You will have to step onto it while it is dead.',4);return}
-       if(h.a===2){sfx.bad();say('Sparks crawl over the wire. Not now.',2);return}}
+       if(h.a!==0){sfx.bad();say('Sparks crawl over the wire. Not now.',2);return}}
      s.wf[i]=1;sfx.pick();say('You take the '+w[1]+' wire, '+w[0]+'. '+swCarry().length+' of 4 in hand.',3)},
    draw:(c,o)=>swCoil(c,i,o.x+13,o.y+10,1)})});
  R.objs.push({x:40,y:178,w:34,h:30,solid:true,label:()=>swCarry().length?'Lay the wires back where they lay':'A cable drum',
